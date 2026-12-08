@@ -3,6 +3,7 @@ import { JOB_NAMES } from '@/constants/jobNames'
 import type { Db, Tx } from '@/db/client'
 import { clocks } from '@/db/schema'
 import type { ClockRow } from '@/features/clocks/adjustClock'
+import { isPastDue, requireDue } from '@/features/clocks/clockDue'
 import { type CaseRef, caseLabel } from '@/features/lifecycle/caseRef'
 import { evaluateCondition, loadFactContext } from '@/features/lifecycle/facts/evaluate'
 import { heldCaseRefs, releaseElapsedHoldsOf } from '@/features/lifecycle/holds/holdSweep'
@@ -53,9 +54,7 @@ function firstMatching(lifecycle: Lifecycle, clock: ClockRow, state: string) {
 async function stillPastDue(tx: Tx, clock: ClockRow, today: CivilDate): Promise<ClockRow | null> {
   const [fresh] = await tx.select().from(clocks).where(eq(clocks.id, clock.id)).for('update')
   const open = fresh?.status === 'running' || fresh?.status === 'overdue'
-  return fresh !== undefined && open && compareCivil(fresh.currentDue as CivilDate, today) === -1
-    ? fresh
-    : null
+  return fresh !== undefined && open && isPastDue(fresh.currentDue, today) ? fresh : null
 }
 
 async function fire(
@@ -71,7 +70,7 @@ async function fire(
   signal: AbortSignal,
   now: Date,
 ) {
-  const due = scope.clock.currentDue as CivilDate
+  const due = requireDue(scope.clock)
   const moved = await runMoveWith(
     tx,
     {

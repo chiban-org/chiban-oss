@@ -1,3 +1,4 @@
+import { type CountingProfiles, policyFor } from '@/features/clocks/countingProfile'
 import { type HolidayCalendar, makeHolidayCalendar } from '@/features/clocks/holidayCalendar'
 import type { CountingPolicy, StatePack } from '@/features/packs/schema'
 import type { CivilDate } from '@/types/civilDate'
@@ -16,6 +17,7 @@ export type OfficeClosureRecord =
 
 export interface TownCalendar {
   policy: CountingPolicy
+  profiles?: CountingProfiles
   current: HolidayCalendar
   asOf(periodStart: CivilDate): HolidayCalendar
 }
@@ -65,7 +67,7 @@ function calendarFor(
 }
 
 export function buildTownCalendar(
-  pack: Pick<StatePack, 'holidays' | 'counting'>,
+  pack: Pick<StatePack, 'holidays' | 'counting' | 'countingProfiles'>,
   records: readonly OfficeClosureRecord[],
 ): TownCalendar {
   const current = calendarFor(
@@ -75,6 +77,7 @@ export function buildTownCalendar(
   const byStart = new Map<string, HolidayCalendar>()
   return {
     policy: pack.counting,
+    ...(pack.countingProfiles === undefined ? {} : { profiles: pack.countingProfiles }),
     current,
     asOf(periodStart) {
       const cached = byStart.get(periodStart)
@@ -87,4 +90,11 @@ export function buildTownCalendar(
       return built
     },
   }
+}
+
+export function calendarPolicy(
+  calendar: Pick<TownCalendar, 'policy' | 'profiles'>,
+  profile: string | null | undefined,
+): CountingPolicy {
+  return policyFor({ counting: calendar.policy, countingProfiles: calendar.profiles }, profile)
 }

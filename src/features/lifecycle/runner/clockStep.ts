@@ -135,6 +135,11 @@ interface StartOne {
   startDate: CivilDate
 }
 
+function statedDueOf(event: CaseEventRow): CivilDate | undefined {
+  const stated = event.payload?.stated_due
+  return typeof stated === 'string' ? (stated as CivilDate) : undefined
+}
+
 async function startOne(tx: Tx, start: StartOne, signal: AbortSignal): Promise<string> {
   const { input, pack, ctx, rule, event, startDate } = start
   const id = await createClock(
@@ -148,6 +153,7 @@ async function startOne(tx: Tx, start: StartOne, signal: AbortSignal): Promise<s
       pack,
       startedByEventSeq: event.seq,
       factContext: { ...ctx, moveOn: event.effectiveOn },
+      statedDue: statedDueOf(event),
     },
     signal,
   )

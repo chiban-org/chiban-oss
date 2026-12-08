@@ -11,6 +11,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
+import { CASE_KINDS } from '@/features/lifecycle/caseRef'
 import { boardDecisions } from './decisions'
 import { documents } from './documents'
 import { applications, projectParties } from './projects'
@@ -38,9 +39,9 @@ export const notificationOutbox = pgTable(
   {
     id: uuid('id').primaryKey().defaultRandom(),
     event: text('event', { enum: NOTIFICATION_EVENTS }).notNull(),
-    applicationId: uuid('application_id')
-      .notNull()
-      .references(() => applications.id),
+    applicationId: uuid('application_id').references(() => applications.id),
+    caseKind: text('case_kind', { enum: CASE_KINDS }).notNull(),
+    caseId: uuid('case_id').notNull(),
     recipientUserId: uuid('recipient_user_id'),
     recipientPartyId: uuid('recipient_party_id').references(() => projectParties.id),
     payload: jsonb('payload').notNull().default({}),
@@ -55,19 +56,25 @@ export const notificationOutbox = pgTable(
   (t) => [
     uniqueIndex('notification_outbox_dedup_idx').on(
       t.event,
-      t.applicationId,
+      t.caseKind,
+      t.caseId,
       t.recipientUserId,
       sql`coalesce(${t.payload}->>'discriminator', '')`,
     ),
     uniqueIndex('notification_outbox_party_dedup_idx')
       .on(
         t.event,
-        t.applicationId,
+        t.caseKind,
+        t.caseId,
         t.recipientPartyId,
         sql`coalesce(${t.payload}->>'discriminator', '')`,
       )
       .where(sql`${t.recipientPartyId} is not null`),
     index('notification_outbox_status_idx').on(t.status, t.createdAt),
+    check(
+      'notification_outbox_application_owner_check',
+      sql`${t.caseKind} <> 'application' or (${t.applicationId} is not null and ${t.applicationId} = ${t.caseId})`,
+    ),
     check(
       'notification_outbox_one_recipient',
       sql`(${t.recipientUserId} is null) <> (${t.recipientPartyId} is null)`,

@@ -19,6 +19,7 @@ import {
 import { loadApplicationContext } from '@/features/applications/context'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
+import { requireDue } from '@/features/clocks/clockDue'
 import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { clockRuleIs } from '@/features/clocks/ruleKeyIs'
 import type { TownCalendar } from '@/features/clocks/townCalendar'
@@ -102,15 +103,15 @@ export interface FilingDue {
 
 async function filingDue(db: Db, applicationId: string, today: string): Promise<FilingDue | null> {
   const [clock] = await db
-    .select({ currentDue: clocks.currentDue, status: clocks.status })
+    .select({ id: clocks.id, currentDue: clocks.currentDue, status: clocks.status })
     .from(clocks)
     .where(and(clocksOfApplication(applicationId), clockRuleIs(packRoles().rules.decisionFiling)))
     .orderBy(desc(clocks.createdAt))
     .limit(1)
   if (clock === undefined) return null
   const overdue =
-    clock.status === 'overdue' || (clock.status === 'running' && clock.currentDue < today)
-  return { text: formatCivilDate(clock.currentDue), overdue }
+    clock.status === 'overdue' || (clock.status === 'running' && requireDue(clock) < today)
+  return { text: formatCivilDate(requireDue(clock)), overdue }
 }
 
 export async function toGraphNodes(

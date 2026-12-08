@@ -9,6 +9,7 @@ import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { boardOfApplication } from '@/features/boards/boardOf'
 import { getMeeting } from '@/features/boards/meetings'
+import { requireDue } from '@/features/clocks/clockDue'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import {
   type FollowUpEvidenceRefusal,
@@ -169,7 +170,7 @@ export async function recordReviewHearingNotice(
     const refusal = await followUpEvidenceRefusal(tx, review.applicationId, input.documentId)
     if (refusal !== null) return err(refusal)
     const clock = await hearingNoticeClock(tx, hearing.noticeClockId)
-    const late = clock !== null && compareCivil(input.sentOn, clock.currentDue as CivilDate) > 0
+    const late = clock !== null && compareCivil(input.sentOn, requireDue(clock)) > 0
     await tx
       .update(permitReviewHearings)
       .set({ noticeSentOn: input.sentOn, noticeDocumentId: input.documentId, updatedAt: now })

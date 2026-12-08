@@ -1,3 +1,4 @@
+import { NO_FIXED_DATE } from '@/features/clocks/clockDue'
 import { dueNext } from '@/features/clocks/clockSummary'
 import type { ClockExplanation } from '@/features/clocks/explainClock'
 import type { ApplicationStatus } from '@/features/lifecycle/caseStatus'
@@ -51,6 +52,9 @@ type Clock = Pick<ClockExplanation, 'status' | 'daysRemaining' | 'ruleLabel' | '
 export function duePhrase(clocks: readonly Clock[]): string | null {
   const clock = dueNext(clocks)
   if (clock === null) return null
+  if (clock.currentDue === null || clock.daysRemaining === null) {
+    return `${clock.ruleLabel}: ${NO_FIXED_DATE}.`
+  }
   const left = daysLeftPhrase(clock.daysRemaining)
   return `${clock.ruleLabel}: ${formatCivilDate(clock.currentDue.value)}, ${left}.`
 }

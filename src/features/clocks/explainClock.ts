@@ -1,5 +1,6 @@
 import type { clockAdjustments, clocks } from '@/db/schema'
 import { adjustmentAllowed } from '@/features/clocks/adjustmentKinds'
+import { dueOf } from '@/features/clocks/clockDue'
 import type { Sourced } from '@/features/fees/sourced'
 import { APPLICATION_EVENT_LABELS } from '@/features/lifecycle/events/applicationEvents'
 import { loadPack } from '@/features/packs/loadPack'
@@ -60,8 +61,9 @@ export interface ClockExplanation {
   startEvent: string
   startDate: CivilDate
   countingMethod: string
-  computedDue: CivilDate
-  currentDue: Sourced<CivilDate>
+  computedDue: CivilDate | null
+  currentDue: Sourced<CivilDate> | null
+  targetDue: CivilDate | null
   rolledFrom: CivilDate | null
   adjustments: {
     kind: string
@@ -80,7 +82,7 @@ export interface ClockExplanation {
   status: ClockRow['status']
   supersededReason: string | null
   metOn: CivilDate | null
-  daysRemaining: number
+  daysRemaining: number | null
 }
 
 export type AdjustmentKind = 'extension' | 'waiver' | 'statutory_exception'
@@ -103,8 +105,9 @@ export function extensionPolicyText(rule: ClockRule): string {
   return 'May be extended by renewal.'
 }
 
-function currentDueOf(clock: ClockRow, adjusted: boolean): Sourced<CivilDate> {
-  const due = clock.currentDue as CivilDate
+function currentDueOf(clock: ClockRow, adjusted: boolean): Sourced<CivilDate> | null {
+  const due = dueOf(clock)
+  if (due === null) return null
   if (adjusted) {
     return {
       value: due,
@@ -143,7 +146,8 @@ export function explainClock(
       clock.startEvent,
     startDate: clock.startDate as CivilDate,
     countingMethod: clock.countingMethod,
-    computedDue: clock.computedDue as CivilDate,
+    computedDue: clock.computedDue as CivilDate | null,
+    targetDue: clock.targetDue as CivilDate | null,
     currentDue: currentDueOf(
       clock,
       live.some((a) => a.newDue !== null),
@@ -162,10 +166,13 @@ export function explainClock(
     consequenceKind: rule.consequence.kind,
     whose: rule.whose,
     extensionPolicy: extensionPolicyText(rule),
-    allowedAdjustments: allowedAdjustmentKinds(rule),
+    allowedAdjustments: allowedAdjustmentKinds(rule).filter(
+      (kind) => clock.currentDue !== null || kind === 'waiver',
+    ),
     status: clock.status,
     supersededReason: clock.supersededReason,
     metOn: clock.metOn as CivilDate | null,
-    daysRemaining: daysBetween(today, clock.currentDue as CivilDate),
+    daysRemaining:
+      clock.currentDue === null ? null : daysBetween(today, clock.currentDue as CivilDate),
   }
 }

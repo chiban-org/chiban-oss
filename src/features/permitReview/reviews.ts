@@ -5,6 +5,7 @@ import { transactionResult } from '@/db/transactionResult'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
+import { requireDue } from '@/features/clocks/clockDue'
 import { startNextPeriod } from '@/features/clocks/recurrence'
 import {
   type FollowUpEvidenceRefusal,
@@ -106,7 +107,10 @@ export async function recordCompliantReview(
       .select({ due: clocks.currentDue })
       .from(clocks)
       .where(eq(clocks.id, next))
-    return ok({ reviewId, nextDueOn: (started?.due ?? input.reviewedOn) as CivilDate })
+    return ok({
+      reviewId,
+      nextDueOn: started === undefined ? input.reviewedOn : requireDue({ currentDue: started.due }),
+    })
   })
 }
 

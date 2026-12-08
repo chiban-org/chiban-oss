@@ -2,8 +2,9 @@ import { and, eq, sql } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { notificationOutbox, projectParties, users } from '@/db/schema'
 import { canViewApplication } from '@/features/access/queries'
-import { loadActor } from '@/features/auth/actor'
+import { type Actor, loadActor } from '@/features/auth/actor'
 import { mintSystemClaim, type SystemClaimLink } from '@/features/contractors/systemClaim'
+import { caseVisibility } from '@/features/lifecycle/panel/viewableCasePanel'
 import type { NotificationPayload } from '@/features/notifications/queue'
 import { isRemovalNoticeToFormerContractor } from '@/features/notifications/removedContractor'
 
@@ -17,6 +18,18 @@ export type Delivery =
 
 const drop = (reason: DropReason): Delivery => ({ kind: 'drop', reason })
 
+async function mayViewOwner(
+  db: DbOrTx,
+  row: OutboxRow,
+  actor: Actor,
+  signal: AbortSignal,
+): Promise<boolean> {
+  if (row.applicationId !== null)
+    return await canViewApplication(db, actor, row.applicationId, signal)
+  const ref = { kind: row.caseKind, id: row.caseId }
+  return (await caseVisibility(db, ref, actor, signal)) === 'visible'
+}
+
 export async function accountDelivery(
   db: DbOrTx,
   row: OutboxRow,
@@ -26,7 +39,7 @@ export async function accountDelivery(
   const actor = await loadActor(db, userId, signal)
   if (actor === null) return drop('inactive_user')
   const allowed =
-    (await canViewApplication(db, actor, row.applicationId, signal)) ||
+    (await mayViewOwner(db, row, actor, signal)) ||
     (await isRemovalNoticeToFormerContractor(db, { ...row, recipientUserId: userId }))
   if (!allowed) return drop('no_access')
   const [user] = await db.select({ email: users.email }).from(users).where(eq(users.id, userId))
@@ -41,7 +54,8 @@ async function accountAlreadyQueued(db: DbOrTx, row: OutboxRow, userId: string):
     .where(
       and(
         eq(notificationOutbox.event, row.event),
-        eq(notificationOutbox.applicationId, row.applicationId),
+        eq(notificationOutbox.caseKind, row.caseKind),
+        eq(notificationOutbox.caseId, row.caseId),
         eq(notificationOutbox.recipientUserId, userId),
         sql`coalesce(${notificationOutbox.payload}->>'discriminator', '') = ${discriminator}`,
       ),
@@ -60,7 +74,9 @@ export async function partyDelivery(
     .select()
     .from(projectParties)
     .where(eq(projectParties.id, context.partyId))
-  if (party === undefined || party.removedAt !== null) return drop('no_access')
+  if (party === undefined || party.removedAt !== null || row.applicationId === null) {
+    return drop('no_access')
+  }
   if (party.userId !== null) {
     if (await accountAlreadyQueued(db, row, party.userId)) return drop('claimed')
     return await accountDelivery(db, row, party.userId, signal)

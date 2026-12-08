@@ -1,8 +1,9 @@
-import { and, asc, eq, inArray } from 'drizzle-orm'
+import { and, asc, eq, inArray, sql } from 'drizzle-orm'
 import type { Db } from '@/db/client'
 import { boardDecisions, boardMeetings, boards, clocks, hearings, noticeItems } from '@/db/schema'
 import { canViewApplication } from '@/features/access/queries'
 import type { Actor } from '@/features/auth/actor'
+import { dueText } from '@/features/clocks/clockDue'
 import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { OUTCOME_LABELS } from '@/features/decisions/labels'
 import { servesApplication } from '@/features/hearings/caseOwner'
@@ -116,14 +117,17 @@ export async function loadPortalBoardRecord(
     .select()
     .from(clocks)
     .where(and(clocksOfApplication(applicationId), inArray(clocks.status, ['running', 'overdue'])))
-    .orderBy(asc(clocks.currentDue))
+    .orderBy(sql`${clocks.currentDue} asc nulls last`)
   const pack = loadPack()
   const shown = packRoles().ruleGroups.portalBoardDeadlines
   const deadlines = running
     .filter((c) => inRuleGroup(c.ruleKey, shown))
     .flatMap((c) => {
       const rule = ruleByKey(pack, c.ruleKey, c.ruleVersion)
-      return rule.kind === 'clock' ? [`${rule.label}, due ${formatCivilDate(c.currentDue)}.`] : []
+      if (rule.kind !== 'clock') return []
+      return c.currentDue === null
+        ? [`${rule.label}: ${dueText(c, formatCivilDate)}.`]
+        : [`${rule.label}, due ${formatCivilDate(c.currentDue)}.`]
     })
   const pending = await pendingWindowLines(db, decisions.at(-1), signal)
   return ok({

@@ -1,6 +1,7 @@
 import type { DbOrTx } from '@/db/client'
 import type { ApplicationContext } from '@/features/applications/context'
 import type { Actor } from '@/features/auth/actor'
+import { dueOf } from '@/features/clocks/clockDue'
 import type { FormField } from '@/features/forms/formSchema'
 import { type BlockedMove, blockedMoves } from '@/features/lifecycle/blockedMoves'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
@@ -89,7 +90,10 @@ async function lapsedDue(db: DbOrTx, ref: CaseRef, t: LifecycleTransition, today
   const named = (t.action.clocks as string[] | undefined) ?? []
   const due = (await clocksForCase(db, ref))
     .filter((c) => named.includes(c.ruleKey) && (c.status === 'running' || c.status === 'overdue'))
-    .map((c) => c.currentDue as CivilDate)
+    .flatMap((c) => {
+      const due = dueOf(c)
+      return due === null ? [] : [due]
+    })
     .filter((d) => d < today)
     .sort()
   return due[0] ?? null

@@ -2,6 +2,7 @@ import { and, asc, eq, inArray } from 'drizzle-orm'
 import { z } from 'zod'
 import type { Tx } from '@/db/client'
 import { clocks } from '@/db/schema'
+import { isPastDue } from '@/features/clocks/clockDue'
 import { townToday } from '@/features/town/today'
 import { civilDateField, dateField, NO_REFS, noteField, noteSchema } from './fields'
 import { STEP_PARAMS, type StepAction } from './params'
@@ -45,7 +46,7 @@ export const RECORD_LAPSE: StepTypeDef = {
     if (open.length !== 1 || clock === undefined)
       return waived ? 'clock_waived' : 'clock_not_lapsed'
     const today = await townToday(tx, ctx.now, ctx.signal)
-    if (clock.currentDue >= today) return 'clock_not_lapsed'
+    if (!isPastDue(clock.currentDue, today)) return 'clock_not_lapsed'
     return payload.lapsed_on === clock.currentDue ? null : 'effective_date_not_due'
   },
   async afterWrite(tx, ctx) {

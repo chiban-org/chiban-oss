@@ -1,6 +1,7 @@
 import { and, desc, eq, inArray } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
 import { appealNodes, caseTransitions, clocks } from '@/db/schema'
+import { requireDue } from '@/features/clocks/clockDue'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { lockCaseRow } from '@/features/lifecycle/store/caseRow'
 import type { AppealRoute } from '@/features/packs/schema'
@@ -83,7 +84,7 @@ async function lockedOverdue(tx: Tx, ref: CaseRef, ruleKey: string, route: Appea
     .orderBy(desc(clocks.createdAt))
     .limit(1)
   if (clock === undefined) return null
-  const opensOn = addDays(clock.currentDue as CivilDate, 1)
+  const opensOn = addDays(requireDue(clock), 1)
   const parent: LockedParent = {
     case: ref,
     node: null,

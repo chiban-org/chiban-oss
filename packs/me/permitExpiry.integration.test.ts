@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { clocks, codeEditionRecords, inspections } from '@/db/schema'
 import type { ApplicationTypeBody } from '@/features/applications/applicationTypeSchema'
 import type { Actor } from '@/features/auth/actor'
+import { requireDue } from '@/features/clocks/clockDue'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { getPublished } from '@/features/config/store'
 import { recordInspectionResult } from '@/features/inspections/recordResult'
@@ -121,7 +122,7 @@ async function dueOf(applicationId: string, ruleKey: string): Promise<string> {
       ),
     )
   if (clock === undefined) throw new Error(`no ${ruleKey} clock`)
-  return formatCivilDate(clock.due)
+  return formatCivilDate(requireDue({ currentDue: clock.due }))
 }
 
 function expiresLine(text: string): string {

@@ -5,6 +5,7 @@ import { transactionResult } from '@/db/transactionResult'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { getRegionalContacts } from '@/features/boards/regionalContacts'
+import { requireDue } from '@/features/clocks/clockDue'
 import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { clockRuleIs } from '@/features/clocks/ruleKeyIs'
 import { markClockMet } from '@/features/clocks/startClocks'
@@ -45,13 +46,7 @@ export async function syncTransmittalClock(tx: Tx, setId: string, signal: AbortS
       .flatMap((i) => (i.proof === null ? [] : [i.proof.effectiveOn]))
       .sort((x, y) => compareCivil(x, y))
       .at(-1)
-    await markClockMet(
-      tx,
-      set.applicationId,
-      clock.ruleKey,
-      last ?? (clock.currentDue as CivilDate),
-      signal,
-    )
+    await markClockMet(tx, set.applicationId, clock.ruleKey, last ?? requireDue(clock), signal)
   }
   if (!status.properlyNoticed && clock.status === 'met') {
     await tx.update(clocks).set({ status: 'running', metOn: null }).where(eq(clocks.id, clock.id))
@@ -150,7 +145,7 @@ export async function recordRegionalTransmittal(
             recipientName: r.name,
             recipientAddress: r.mailingAddress,
             roles: [r.role],
-            dueOn: clock.currentDue,
+            dueOn: requireDue(clock),
             countingMethod: clock.countingMethod,
           })),
         )

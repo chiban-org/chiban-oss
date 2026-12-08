@@ -5,10 +5,11 @@ import type { NotificationPayload } from '@/features/notifications/queue'
 
 export async function isRemovalNoticeToFormerContractor(
   db: DbOrTx,
-  row: { event: string; applicationId: string; recipientUserId: string; payload: unknown },
+  row: { event: string; applicationId: string | null; recipientUserId: string; payload: unknown },
 ): Promise<boolean> {
   const payload = row.payload as NotificationPayload
   if (row.event !== 'permit_corrected' || payload.contractorRemoved !== true) return false
+  if (row.applicationId === null) return false
   const [former] = await db
     .select({ id: projectParties.id })
     .from(applications)

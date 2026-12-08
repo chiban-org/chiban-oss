@@ -101,12 +101,12 @@ function runningDecisionCopy(due: string | null): CompletenessCopy {
 export interface CompletenessView {
   isBuildingPermit: boolean
   classification?: string | null
-  clocks?: readonly { ruleKey: string; currentDue: { value: string } }[]
+  clocks?: readonly { ruleKey: string; currentDue: { value: string } | null }[]
 }
 
 function decisionDue(view: CompletenessView, pack: Pack): string | null {
   const key = pack.roles.rules.buildingPermitDecision
-  return view.clocks?.find((c) => c.ruleKey === key)?.currentDue.value ?? null
+  return view.clocks?.find((c) => c.ruleKey === key)?.currentDue?.value ?? null
 }
 
 export function completenessCopy(

@@ -3,6 +3,7 @@ import type { Db } from '@/db/client'
 import { clocks, type FollowUpKind, followUpFilings, followUpReleases } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
+import { requireDue } from '@/features/clocks/clockDue'
 import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { consentDocumentChoices, type DocumentChoice } from '@/features/clocks/consentDocuments'
 import { followUpRuleKeys } from '@/features/clocks/followUpKeys'
@@ -95,7 +96,7 @@ async function followUpItems(db: Db, applicationId: string, keys: string[]) {
       kind: kindOfRuleKey(c.ruleKey),
       label: rule.label,
       citation: rule.citation,
-      dueOn: c.currentDue as CivilDate,
+      dueOn: requireDue(c),
       status: c.status,
       filing: filingView(
         filings.find((f) => f.clockId === c.id),

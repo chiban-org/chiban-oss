@@ -143,7 +143,7 @@ describe('the completeness step on a Maine building permit', () => {
     const applicationId = await submitted()
     const view = await getStaffApplicationView(handle.db, world.staff, applicationId, NOW, signal)
     if (view === null) throw new Error('missing view')
-    const due = view.clocks.find((c) => c.ruleKey === 'me.bp.decision')?.currentDue.value
+    const due = view.clocks.find((c) => c.ruleKey === 'me.bp.decision')?.currentDue?.value
     expect(due).toBe('2027-04-01')
     expect(completenessCopy(view).detail).toBe(
       `The decision deadline runs from filing and falls on ${formatCivilDate('2027-04-01')}. Marking the application complete does not change it.`,

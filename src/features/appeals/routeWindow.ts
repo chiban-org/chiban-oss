@@ -11,6 +11,7 @@ import {
 import { nodeRouteParent, routesWriting } from '@/features/appeals/routes'
 import { windowAnchor } from '@/features/appeals/windowAnchor'
 import { WAITING_START_EVENTS } from '@/features/appeals/windowStart'
+import { requireDue } from '@/features/clocks/clockDue'
 import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { hasWindowLength, resolvedLength } from '@/features/clocks/resolvedLength'
 import { computeRuleDue } from '@/features/clocks/ruleEngine'
@@ -80,7 +81,7 @@ export interface WindowClock {
   ruleKey: string
   startEvent: string
   startDate: string
-  currentDue: string
+  currentDue: string | null
 }
 
 function laterStartEvent(ruleKey: string): string | null {
@@ -101,7 +102,7 @@ export function clockedWindowDue(
       c.ruleKey === ruleKey &&
       (later === null ? c.startDate === parent.occurredOn : c.startEvent === later),
   )
-  return clock === undefined ? null : (clock.currentDue as CivilDate)
+  return clock === undefined ? null : requireDue(clock)
 }
 
 export async function ruleWindowDue(
@@ -140,7 +141,7 @@ async function startedClockDue(
     )
     .orderBy(desc(clocks.createdAt))
     .limit(1)
-  return clock === undefined ? null : (clock.currentDue as CivilDate)
+  return clock === undefined ? null : requireDue(clock)
 }
 
 export async function windowDue(

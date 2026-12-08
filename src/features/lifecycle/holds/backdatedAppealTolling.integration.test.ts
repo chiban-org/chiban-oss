@@ -41,7 +41,7 @@ const uphold = (applicationId: string, resolvedOn: string) =>
     NOW,
   )
 
-async function expirationDue(applicationId: string): Promise<string | undefined> {
+async function expirationDue(applicationId: string): Promise<string | null | undefined> {
   const [row] = await handle.db
     .select({ due: clocks.currentDue })
     .from(clocks)

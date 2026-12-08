@@ -1,8 +1,9 @@
 import { checkAdjustment, recordAdjustment } from '@/features/clocks/adjustClock'
 import { adjustmentAllowed } from '@/features/clocks/adjustmentKinds'
+import { requireDue } from '@/features/clocks/clockDue'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import type { ClockRule } from '@/features/packs/schema'
-import { addDays, type CivilDate } from '@/types/civilDate'
+import { addDays } from '@/types/civilDate'
 import { err, ok } from '@/types/result'
 import { EFFECT_PARAMS } from './params'
 import type { EffectDef } from './types'
@@ -17,6 +18,7 @@ export const ADJUST_CLOCK: EffectDef = {
   async apply(tx, ctx, params) {
     const clock = await ctx.openClock(params.clock as string)
     if (clock === null) return err('clock_not_open')
+    if (clock.currentDue === null) return err('adjustment_refused')
     const rule = ruleByKey(loadPack(), clock.ruleKey, clock.ruleVersion)
     const kind = params.kind as 'extension' | 'tolling'
     if (rule.kind !== 'clock' || refused(rule, kind)) return err('adjustment_refused')
@@ -28,7 +30,7 @@ export const ADJUST_CLOCK: EffectDef = {
       {
         kind,
         days,
-        newDue: addDays(clock.currentDue as CivilDate, days),
+        newDue: addDays(requireDue(clock), days),
         reason: params.reason as string,
       },
       ctx.signal,

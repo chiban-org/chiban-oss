@@ -6,6 +6,7 @@ import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { getMeeting } from '@/features/boards/meetings'
+import { requireDue } from '@/features/clocks/clockDue'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { restartAfterReview } from '@/features/permitReview/nextPeriod'
 import { hearingNoticeClock } from '@/features/permitReview/noticeRule'
@@ -79,7 +80,7 @@ export async function recordReviewBoardResult(
     const clock = await hearingNoticeClock(tx, hearing.noticeClockId)
     if (clock === null) return err('notice_deadline_missing')
     if (hearing.noticeSentOn === null) return err('notice_missing')
-    if (compareCivil(hearing.noticeSentOn as CivilDate, clock.currentDue as CivilDate) > 0) {
+    if (compareCivil(hearing.noticeSentOn as CivilDate, requireDue(clock)) > 0) {
       return err('notice_late')
     }
     await tx

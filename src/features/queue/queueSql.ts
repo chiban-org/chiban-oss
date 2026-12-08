@@ -12,7 +12,7 @@ export const NEXT_DUE = sql<string | null>`(
 
 export const NEXT_DUE_RULE_KEY = sql<string | null>`(
   select c.rule_key from clocks c where ${OPEN_CLOCK}
-  order by c.current_due asc, c.id asc limit 1)`
+  order by c.current_due asc nulls last, c.id asc limit 1)`
 
 export const NOTICE_DUE = sql<string | null>`(
   select min(i.due_on) ${unprovedHearingNotice(applications.id)})`

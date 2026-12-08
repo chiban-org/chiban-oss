@@ -21,7 +21,7 @@ export interface FactEvent {
 export interface FactClock {
   ruleKey: string
   status: ClockStatus
-  currentDue: CivilDate
+  currentDue: CivilDate | null
 }
 
 export interface FactLink {

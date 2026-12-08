@@ -26,6 +26,7 @@ const BASE: ClockExplanation & { clockId: string } = {
     source: 'manual_override',
     replaced: { value: d('2027-03-31'), source: 'pack_rule' },
   },
+  targetDue: null,
   rolledFrom: null,
   adjustments: [
     {

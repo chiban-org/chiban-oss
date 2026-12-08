@@ -1,6 +1,7 @@
 import { and, desc, eq, ne } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import { clocks, codeEditionRecords, regionalImpactNotices } from '@/db/schema'
+import { requireDue } from '@/features/clocks/clockDue'
 import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { clockRuleIs } from '@/features/clocks/ruleKeyIs'
 import { satisfactionOf } from '@/features/determinations/answers'
@@ -83,10 +84,10 @@ const regionalImpactCleared: GateEvaluator = async (tx, app, today) => {
     )
     .orderBy(desc(clocks.createdAt))
     .limit(1)
-  if (clock !== undefined && today <= clock.currentDue) {
+  if (clock !== undefined && today <= requireDue(clock)) {
     return {
       status: 'blocked',
-      reason: `Comment period open through ${formatCivilDate(clock.currentDue)}.`,
+      reason: `Comment period open through ${formatCivilDate(requireDue(clock))}.`,
     }
   }
   return { status: 'pass' }

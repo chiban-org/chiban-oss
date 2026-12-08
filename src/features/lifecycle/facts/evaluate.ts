@@ -29,6 +29,7 @@ function clockHolds(clock: FactClock, status: 'running' | 'met' | 'elapsed', ctx
   return (
     clock.status === 'running' &&
     ctx.today !== null &&
+    clock.currentDue !== null &&
     compareCivil(clock.currentDue, ctx.today) === -1
   )
 }

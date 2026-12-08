@@ -23,6 +23,10 @@ export interface SubjectDueContext {
   packVersion: string
 }
 
+export function statedDateCounting(statedDue: CivilDate): string {
+  return `The date the town stated in writing, ${statedDue}. No counting applies.`
+}
+
 function statedDateDue(
   rule: ClockRule,
   startDate: CivilDate,
@@ -40,7 +44,7 @@ function statedDateDue(
     packVersion: ctx.packVersion,
     startEvent: rule.startEvent,
     startDate,
-    countingMethod: `The date the town stated in writing, ${statedDue}. No counting applies.`,
+    countingMethod: statedDateCounting(statedDue),
     due: statedDue,
     rolledFrom: null,
     consequence: rule.consequence.text,

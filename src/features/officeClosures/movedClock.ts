@@ -1,4 +1,5 @@
 import type { ClockRow } from '@/features/clocks/adjustClock'
+import { type CountedLength, countedLengthOf } from '@/features/clocks/clockDue'
 import { landingHolidays } from '@/features/clocks/closureCounting'
 import { computeDue, isNonBusinessDay, rollToOpenDay } from '@/features/clocks/computeDue'
 import { closedDayMove } from '@/features/clocks/countingRules'
@@ -21,6 +22,12 @@ export interface ClosureCalendars {
   after: TownCalendar
 }
 
+function movableLength(clock: ClockRow): CountedLength | null {
+  const open = clock.status === 'running' || clock.status === 'overdue'
+  if (!open || clock.currentDue === null || clock.computedDue === null) return null
+  return countedLengthOf(clock)
+}
+
 export function movedClock(
   clock: ClockRow,
   rule: ClockRule,
@@ -29,9 +36,15 @@ export function movedClock(
 ): ClockMove | null {
   const calendar = calendars.after
   if (rule.direction !== 'after') return null
-  if (clock.status !== 'running' && clock.status !== 'overdue') return null
-  const length = { unit: clock.lengthUnit, value: clock.lengthValue }
-  const input = dueInputFor(rule, length, clock.startDate as CivilDate, calendar)
+  const length = movableLength(clock)
+  if (length === null) return null
+  const input = dueInputFor(
+    rule,
+    length,
+    clock.startDate as CivilDate,
+    calendar,
+    clock.countingProfile,
+  )
   const recomputed = computeDue(input)
   const storedComputed = clock.computedDue as CivilDate
   const baseMoved = compareCivil(recomputed.due, storedComputed) > 0
@@ -40,7 +53,7 @@ export function movedClock(
   const landingBefore = landingHolidays({ ...input, holidays: calendars.before.asOf(input.start) })
   const closedByChange =
     isNonBusinessDay(stored, landing) && !isNonBusinessDay(stored, landingBefore)
-  const rolls = closedDayMove(calendar.policy, rule) === 'next' && closedByChange
+  const rolls = closedDayMove(input.policy, rule) === 'next' && closedByChange
   const kept = rolls ? rollToOpenDay(stored, 1, landing) : stored
   const currentDue = baseMoved && compareCivil(recomputed.due, kept) > 0 ? recomputed.due : kept
   if (!baseMoved && compareCivil(currentDue, stored) === 0) return null

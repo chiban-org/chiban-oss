@@ -3,6 +3,7 @@ import { JOB_NAMES } from '@/constants/jobNames'
 import type { Tx } from '@/db/client'
 import { clocks } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
+import { isPastDue } from '@/features/clocks/clockDue'
 import { emitCaseEvent } from '@/features/lifecycle/events/caseEvents'
 import { moveApplication } from '@/features/lifecycle/kinds/applicationMoves'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
@@ -46,7 +47,7 @@ export async function expirePinnedPermit(
     if (row === null || row.lifecycleKey === null || row.lifecycleVersion === null) {
       return ok(false)
     }
-    if (live?.status !== 'running' || live.currentDue >= today) return ok(false)
+    if (live?.status !== 'running' || !isPastDue(live.currentDue, today)) return ok(false)
     if (!EXPIRABLE_CATEGORIES.includes(row.stateCategory)) return ok(false)
     if (await hasUnresolvedReliance(tx, lapsed.applicationId)) return ok(false)
     const lifecycle = pinnedLifecycle(loadPack(), row.lifecycleKey, row.lifecycleVersion)

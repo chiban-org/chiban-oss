@@ -2,6 +2,7 @@ import { and, desc, eq, inArray, isNull } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
 import { caseTransitions, legislativeHearings } from '@/db/schema'
 import { loadApplicationContext } from '@/features/applications/context'
+import { requireDue } from '@/features/clocks/clockDue'
 import {
   decidingBoardId,
   disqualifiedSeatedCountOn,
@@ -152,7 +153,7 @@ async function lateVote(
   const clock = (await clocksForCase(tx, ctx.case))
     .filter((c) => c.ruleKey === deadline.clock)
     .at(-1)
-  return clock !== undefined && (payload.voted_on as CivilDate) > (clock.currentDue as CivilDate)
+  return clock !== undefined && (payload.voted_on as CivilDate) > requireDue(clock)
 }
 
 export async function bodyVoteDerive(

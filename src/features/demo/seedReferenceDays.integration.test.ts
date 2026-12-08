@@ -2,6 +2,7 @@ import { and, eq, inArray } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { appeals, applications, caseHolds, clocks } from '@/db/schema'
 import { type Actor, loadActor } from '@/features/auth/actor'
+import { isPastDue } from '@/features/clocks/clockDue'
 import { seedDemo } from '@/features/demo/seedDemo'
 import { findApplication } from '@/features/demo/seedPermitSupport'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
@@ -85,7 +86,7 @@ describe.each([
         const rule = ruleByKey(pack, c.ruleKey, c.ruleVersion)
         return rule.kind === 'clock' && rule.clockType === 'filing_window'
       })
-      .filter((c) => c.currentDue < today)
+      .filter((c) => isPastDue(c.currentDue, today))
       .map((c) => `${c.ruleKey} ${c.currentDue}`)
     expect(ended).toEqual([])
   })

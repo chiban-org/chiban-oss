@@ -47,7 +47,7 @@ describe('the application rail after a ZBA decision clock is extended', () => {
         source: 'manual_override',
       })
       const next = dueNext(clocksShown)
-      expect([next?.ruleKey, next?.currentDue.value, next?.daysRemaining]).toEqual([
+      expect([next?.ruleKey, next?.currentDue?.value, next?.daysRemaining]).toEqual([
         'nh.zba.hearing',
         '2027-04-16',
         3,

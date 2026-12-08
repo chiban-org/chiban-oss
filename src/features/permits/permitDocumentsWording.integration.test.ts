@@ -1,6 +1,7 @@
 import { and, eq, isNull } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { applicationConditions, clocks } from '@/db/schema'
+import { requireDue } from '@/features/clocks/clockDue'
 import { startClocksFor } from '@/features/clocks/startClocks'
 import { adoptStarter } from '@/features/config/adoptStarter'
 import { recordCounterPayment } from '@/features/counter/counterPayment'
@@ -210,7 +211,7 @@ async function clockDue(applicationId: string, ruleKey: string): Promise<string>
       ),
     )
   if (clock === undefined) throw new Error(`no ${ruleKey} clock`)
-  return formatCivilDate(clock.due)
+  return formatCivilDate(requireDue({ currentDue: clock.due }))
 }
 
 describe('the expiry date on registrations and temporary permits', () => {

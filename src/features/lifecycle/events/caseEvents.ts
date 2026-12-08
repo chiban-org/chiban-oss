@@ -17,7 +17,7 @@ export async function emitCaseEvent(
   key: string,
   effectiveOn: CivilDate,
   signal: AbortSignal,
-  options: { decisionFacts?: DecisionFacts; now?: Date } = {},
+  options: { decisionFacts?: DecisionFacts; now?: Date; payload?: Record<string, unknown> } = {},
 ): Promise<{ seq: number }> {
   await lockClosuresShared(tx)
   await lockVestingPartners(tx, ref)
@@ -26,7 +26,7 @@ export async function emitCaseEvent(
   const [event] = await appendCaseEvents(
     tx,
     ref,
-    [{ key, effectiveOn, source: 'reserved', sourceId: null }],
+    [{ key, effectiveOn, source: 'reserved', sourceId: null, payload: options.payload }],
     now,
   )
   if (row !== null && row.lifecycleKey !== null && row.lifecycleVersion !== null && event) {

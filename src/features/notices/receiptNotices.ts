@@ -9,6 +9,7 @@ import { lockApplication } from '@/features/applications/lockApplication'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
+import { requireDue } from '@/features/clocks/clockDue'
 import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { markClockMet } from '@/features/clocks/startClocks'
 import { type DeriveError, deriveNoticeItems } from '@/features/notices/deriveItems'
@@ -153,7 +154,7 @@ export async function syncReceiptClocks(tx: Tx, setId: string, signal: AbortSign
       )
     if (clock === undefined) continue
     const noticed = items.every((i) => i.state === 'proved_on_time')
-    const last = latestProofDate(items) ?? (clock.currentDue as CivilDate)
+    const last = latestProofDate(items) ?? requireDue(clock)
     if (noticed && clock.status !== 'met') {
       await markClockMet(tx, set.applicationId, leadKey, last, signal)
     }

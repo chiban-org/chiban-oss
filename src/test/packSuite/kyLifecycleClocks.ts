@@ -2,6 +2,7 @@ import { and, asc, eq } from 'drizzle-orm'
 import type { Db } from '@/db/client'
 import { clocks } from '@/db/schema'
 import { getStaffApplicationView } from '@/features/applications/staffApplicationView'
+import { NO_FIXED_DATE } from '@/features/clocks/clockDue'
 import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { publishLocalOptions } from '@/test/localOptionFixtures'
 import { moveCase } from '@/test/mapAmendmentMoves'
@@ -66,7 +67,7 @@ export async function kyLifecycleClocks(
       c.ruleLabel,
       c.startEvent,
       c.startDate,
-      c.currentDue.value,
+      c.currentDue?.value ?? NO_FIXED_DATE,
       c.status,
     ]),
   }

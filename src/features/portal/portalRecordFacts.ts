@@ -5,6 +5,7 @@ import { type ApplicationStage, isUnderReview } from '@/features/applications/ap
 import { boardKindOf } from '@/features/applications/applicationTypeSchema'
 import { completenessStepFor } from '@/features/applications/completenessStep'
 import type { ApplicationContext } from '@/features/applications/context'
+import { requireDue } from '@/features/clocks/clockDue'
 import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { isDecisionDeadline } from '@/features/portal/decisionDeadline'
 import { townToday } from '@/features/town/today'
@@ -60,7 +61,7 @@ export async function decisionDue(
     .orderBy(desc(clocks.createdAt))
   const clock = open.find(isDecisionDeadline)
   if (clock === undefined) return null
-  const date = clock.currentDue as CivilDate
+  const date = requireDue(clock)
   const today = await townToday(db, new Date(), signal)
   return { date, late: compareCivil(today, date) > 0 }
 }

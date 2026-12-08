@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { StatusChip } from '@/components/StatusChip'
 import { DescriptionList } from '@/components/ui/description-list'
 import { adjustmentKindLabel } from '@/features/clocks/adjustmentKinds'
+import { dueText, NO_FIXED_DATE } from '@/features/clocks/clockDue'
 import type { ClockExplanation } from '@/features/clocks/explainClock'
 import { formatCivilDate, humanizeIsoDates } from '@/lib/formatDate'
 import { daysBetween } from '@/types/civilDate'
@@ -34,7 +35,8 @@ function plural(n: number): string {
 }
 
 function metChip(clock: ClockExplanation) {
-  const late = clock.metOn === null ? 0 : daysBetween(clock.currentDue.value, clock.metOn)
+  const due = clock.currentDue
+  const late = clock.metOn === null || due === null ? 0 : daysBetween(due.value, clock.metOn)
   return late > 0 ? (
     <StatusChip status="overdue" label={`Met late, ${late} ${plural(late)} after the due date`} />
   ) : (
@@ -43,7 +45,8 @@ function metChip(clock: ClockExplanation) {
 }
 
 function statusChip(clock: ClockExplanation) {
-  const days = Math.abs(clock.daysRemaining)
+  const remaining = clock.daysRemaining
+  const days = Math.abs(remaining ?? 0)
   switch (clock.status) {
     case 'overdue':
       return <StatusChip status="overdue" label={`Overdue by ${days} ${plural(days)}`} />
@@ -56,11 +59,12 @@ function statusChip(clock: ClockExplanation) {
     case 'stopped':
       return <StatusChip status="neutral" label="Stopped" />
     case 'running':
+      if (remaining === null) return <StatusChip status="neutral" label={NO_FIXED_DATE} />
       return (
         <StatusChip
-          status={clock.daysRemaining < 0 ? 'overdue' : 'neutral'}
+          status={remaining < 0 ? 'overdue' : 'neutral'}
           label={
-            clock.daysRemaining < 0
+            remaining < 0
               ? `Past due by ${days} ${plural(days)}`
               : `${days} ${plural(days)} remaining`
           }
@@ -70,6 +74,7 @@ function statusChip(clock: ClockExplanation) {
 }
 
 function dueNote(clock: ClockExplanation): string | null {
+  if (clock.currentDue === null) return null
   const { source, replaced } = clock.currentDue
   if (source === 'manual_override' && replaced !== null)
     return `Adjusted from ${formatCivilDate(replaced.value)}.`
@@ -78,6 +83,10 @@ function dueNote(clock: ClockExplanation): string | null {
   }
   if (source === 'town_setting') return 'Town setting.'
   return null
+}
+
+function dueRow(clock: ClockExplanation) {
+  return { currentDue: clock.currentDue?.value ?? null, targetDue: clock.targetDue }
 }
 
 const COLLAPSED: readonly ClockExplanation['status'][] = ['met', 'stopped', 'superseded']
@@ -108,7 +117,7 @@ function ClockDetails({ clock }: ClockProps) {
             label: 'Due',
             value: (
               <>
-                <strong>{formatCivilDate(clock.currentDue.value)}</strong>
+                <strong>{dueText(dueRow(clock), formatCivilDate)}</strong>
                 {note === null ? null : ` ${note}`}
                 {clock.rolledFrom === null
                   ? null
@@ -145,7 +154,9 @@ function CollapsedClock({ clock, children }: CardProps) {
           <span className="font-semibold">{clock.ruleLabel}</span>
           {statusChip(clock)}
           <span className="text-sm text-muted-foreground">
-            {`Due ${formatCivilDate(clock.currentDue.value)}`}
+            {clock.currentDue === null
+              ? dueText(dueRow(clock), formatCivilDate)
+              : `Due ${formatCivilDate(clock.currentDue.value)}`}
           </span>
         </summary>
         <p className="m-0 text-sm text-muted-foreground">

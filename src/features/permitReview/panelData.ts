@@ -3,6 +3,7 @@ import { loadApplicationContext } from '@/features/applications/context'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import { boardOfApplication } from '@/features/boards/boardOf'
+import { requireDue } from '@/features/clocks/clockDue'
 import { consentDocumentChoices, type DocumentChoice } from '@/features/clocks/consentDocuments'
 import {
   type HearingRow,
@@ -105,7 +106,7 @@ export async function loadPermitReviewPanel(
         ? null
         : {
             clockId: clock.id,
-            dueOn: clock.currentDue as CivilDate,
+            dueOn: requireDue(clock),
             status: clock.status,
             startEvent: clock.startEvent,
           },

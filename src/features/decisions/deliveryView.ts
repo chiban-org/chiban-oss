@@ -1,6 +1,7 @@
 import { and, asc, desc, eq } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { clocks, decisionDeliveries } from '@/db/schema'
+import { requireDue } from '@/features/clocks/clockDue'
 import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import {
   DELIVERY_ROLE_LABELS,
@@ -52,7 +53,7 @@ async function dueTextFor(
     )
     .orderBy(desc(clocks.createdAt))
     .limit(1)
-  return clock === undefined ? null : formatCivilDate(clock.currentDue)
+  return clock === undefined ? null : formatCivilDate(requireDue(clock))
 }
 
 export async function loadDeliveryGroups(

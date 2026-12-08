@@ -106,8 +106,8 @@ export async function processingTimeReport(
       round((percentile_cont(0.9) within group (order by a.issued_on - a.received_date))::numeric, 1)::text as p90,
       round((percentile_cont(0.5) within group (order by a.decided_on - a.completed_date)
         filter (where c.id is not null and a.decided_on is not null and a.completed_date is not null))::numeric, 1)::text as med_decision,
-      (count(*) filter (where c.met_on is not null and c.met_on <= c.current_due))::int as on_time,
-      (count(*) filter (where c.met_on is not null and c.met_on > c.current_due))::int as late,
+      (count(*) filter (where c.met_on is not null and c.current_due is not null and c.met_on <= c.current_due))::int as on_time,
+      (count(*) filter (where c.met_on is not null and c.current_due is not null and c.met_on > c.current_due))::int as late,
       bool_or(c.id is not null) as has_clock
     from applications a
     ${clockJoin}

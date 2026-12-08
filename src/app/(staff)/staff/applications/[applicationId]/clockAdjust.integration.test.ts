@@ -37,7 +37,7 @@ async function zbaDecisionClock(): Promise<string> {
   return clock?.id ?? ''
 }
 
-async function dueOf(clockId: string): Promise<string | undefined> {
+async function dueOf(clockId: string): Promise<string | null | undefined> {
   const [clock] = await h.db
     .select({ due: clocks.currentDue })
     .from(clocks)

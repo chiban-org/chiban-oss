@@ -1,4 +1,5 @@
-import { and, eq, gte, inArray, lte, notInArray, type SQL, sql } from 'drizzle-orm'
+import { and, eq, gte, inArray, isNotNull, lte, ne, notInArray, type SQL, sql } from 'drizzle-orm'
+import type { Capability } from '@/constants/capabilities'
 import type { Tx } from '@/db/client'
 import {
   applications,
@@ -9,8 +10,10 @@ import {
   users,
 } from '@/db/schema'
 import { FULL_RECORD_ROLES } from '@/features/access/roles'
-import { clockApplicationId } from '@/features/clocks/clockOwner'
-import { queueNotification } from '@/features/notifications/queue'
+import { requireDue } from '@/features/clocks/clockDue'
+import type { CaseKind, CaseRef } from '@/features/lifecycle/caseRef'
+import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
+import { queueCaseNotification } from '@/features/notifications/queue'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import { WARNING_DAYS } from '@/features/queue/workQueue'
@@ -20,10 +23,24 @@ export type ClockNoticeEvent = 'clock_due_soon' | 'clock_overdue'
 
 export interface NoticeClock {
   id: string
-  applicationId: string
+  owner: CaseRef
   ruleKey: string
   ruleVersion: number
   currentDue: string
+}
+
+const APPLICATION_MANAGE: Capability = 'application.manage'
+
+const MANAGER_CAPABILITY: Record<CaseKind, Capability> = {
+  application: APPLICATION_MANAGE,
+  appeal: APPLICATION_MANAGE,
+  project_case: APPLICATION_MANAGE,
+  town_case: APPLICATION_MANAGE,
+  inspection: APPLICATION_MANAGE,
+  enforcement_case: 'enforcement.manage',
+  enforcement_order: 'enforcement.manage',
+  citation: 'enforcement.manage',
+  records_request: 'rtk.manage',
 }
 
 export function isActionDue(clock: Pick<NoticeClock, 'ruleKey' | 'ruleVersion'>): boolean {
@@ -46,7 +63,8 @@ async function alreadyQueued(tx: Tx, event: ClockNoticeEvent, clock: NoticeClock
     .where(
       and(
         eq(notificationOutbox.event, event),
-        eq(notificationOutbox.applicationId, clock.applicationId),
+        eq(notificationOutbox.caseKind, clock.owner.kind),
+        eq(notificationOutbox.caseId, clock.owner.id),
         sql`${notificationOutbox.payload}->>'discriminator' = ${discriminatorOf(clock)}`,
       ),
     )
@@ -54,35 +72,44 @@ async function alreadyQueued(tx: Tx, event: ClockNoticeEvent, clock: NoticeClock
   return found !== undefined
 }
 
-async function applicationManagers(tx: Tx): Promise<string[]> {
+async function managersOf(tx: Tx, capability: Capability): Promise<string[]> {
   const rows = await tx
     .selectDistinct({ id: users.id })
     .from(users)
     .innerJoin(userRoles, eq(userRoles.userId, users.id))
     .innerJoin(roleCapabilities, eq(roleCapabilities.role, userRoles.role))
-    .where(and(eq(users.isActive, true), eq(roleCapabilities.capability, 'application.manage')))
+    .where(and(eq(users.isActive, true), eq(roleCapabilities.capability, capability)))
   return rows.map((r) => r.id)
 }
 
-function staffResolver(tx: Tx): (applicationId: string) => Promise<string[]> {
-  let managers: Promise<string[]> | null = null
-  return async (applicationId) => {
-    const [staff] = await tx
-      .select({ id: users.id })
-      .from(applications)
-      .innerJoin(users, eq(users.id, applications.responsibleUserId))
-      .innerJoin(userRoles, eq(userRoles.userId, users.id))
-      .where(
-        and(
-          eq(applications.id, applicationId),
-          eq(users.isActive, true),
-          inArray(userRoles.role, [...FULL_RECORD_ROLES]),
-        ),
-      )
-      .limit(1)
-    if (staff !== undefined) return [staff.id]
-    managers ??= applicationManagers(tx)
-    return await managers
+async function responsibleStaff(tx: Tx, applicationId: string): Promise<string | null> {
+  const [staff] = await tx
+    .select({ id: users.id })
+    .from(applications)
+    .innerJoin(users, eq(users.id, applications.responsibleUserId))
+    .innerJoin(userRoles, eq(userRoles.userId, users.id))
+    .where(
+      and(
+        eq(applications.id, applicationId),
+        eq(users.isActive, true),
+        inArray(userRoles.role, [...FULL_RECORD_ROLES]),
+      ),
+    )
+    .limit(1)
+  return staff?.id ?? null
+}
+
+function staffResolver(tx: Tx): (owner: CaseRef) => Promise<string[]> {
+  const managers = new Map<Capability, Promise<string[]>>()
+  return async (owner) => {
+    if (owner.kind === 'application') {
+      const staff = await responsibleStaff(tx, owner.id)
+      if (staff !== null) return [staff]
+    }
+    const capability = MANAGER_CAPABILITY[owner.kind]
+    const found = managers.get(capability) ?? managersOf(tx, capability)
+    managers.set(capability, found)
+    return await found
   }
 }
 
@@ -94,12 +121,12 @@ async function queueClockNotices(
   const staffFor = staffResolver(tx)
   for (const clock of input.clocks) {
     if (await alreadyQueued(tx, input.event, clock)) continue
-    await queueNotification(
+    await queueCaseNotification(
       tx,
       {
         event: input.event,
-        applicationId: clock.applicationId,
-        recipientUserIds: await staffFor(clock.applicationId),
+        owner: clock.owner,
+        recipientUserIds: await staffFor(clock.owner),
         discriminator: discriminatorOf(clock),
         extra: { clockLabel: clockLabel(clock), dueOn: clock.currentDue },
       },
@@ -112,22 +139,59 @@ const FINISHED_CATEGORIES: readonly StateCategory[] = ['closed_approved', 'close
 
 const OPEN_APPLICATION = notInArray(applications.stateCategory, [...FINISHED_CATEGORIES])
 
-async function noticeClocks(tx: Tx, where: SQL | undefined): Promise<NoticeClock[]> {
-  const rows = await tx
-    .select({
-      id: clocks.id,
-      applicationId: clocks.caseId,
-      ruleKey: clocks.ruleKey,
-      ruleVersion: clocks.ruleVersion,
-      currentDue: clocks.currentDue,
-    })
+const NOTICE_COLUMNS = {
+  id: clocks.id,
+  caseKind: clocks.caseKind,
+  caseId: clocks.caseId,
+  ruleKey: clocks.ruleKey,
+  ruleVersion: clocks.ruleVersion,
+  currentDue: clocks.currentDue,
+}
+
+interface NoticeRow {
+  id: string
+  caseKind: CaseKind
+  caseId: string
+  ruleKey: string
+  ruleVersion: number
+  currentDue: string | null
+}
+
+function noticeClockOf(row: NoticeRow): NoticeClock {
+  return {
+    id: row.id,
+    owner: { kind: row.caseKind, id: row.caseId },
+    ruleKey: row.ruleKey,
+    ruleVersion: row.ruleVersion,
+    currentDue: requireDue(row),
+  }
+}
+
+async function caseStillOpen(tx: Tx, owner: CaseRef): Promise<boolean> {
+  const row = await loadCaseRow(tx, owner)
+  return row !== null && !FINISHED_CATEGORIES.includes(row.stateCategory)
+}
+
+async function noticeClocks(tx: Tx, condition: SQL | undefined): Promise<NoticeClock[]> {
+  const where = and(condition, isNotNull(clocks.currentDue))
+  const ofApplications = await tx
+    .select(NOTICE_COLUMNS)
     .from(clocks)
     .innerJoin(
       applications,
       and(eq(clocks.caseKind, 'application'), eq(applications.id, clocks.caseId)),
     )
     .where(and(where, OPEN_APPLICATION))
-  return rows.map((row) => ({ ...row, applicationId: clockApplicationId(row) }))
+  const ofOtherKinds = await tx
+    .select(NOTICE_COLUMNS)
+    .from(clocks)
+    .where(and(where, ne(clocks.caseKind, 'application')))
+  const others: NoticeClock[] = []
+  for (const row of ofOtherKinds) {
+    const clock = noticeClockOf(row)
+    if (await caseStillOpen(tx, clock.owner)) others.push(clock)
+  }
+  return [...ofApplications.map(noticeClockOf), ...others]
 }
 
 export async function warnClocksDueSoon(

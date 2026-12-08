@@ -1,6 +1,7 @@
 import { and, eq, inArray, isNotNull, or } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { appealNodes, appeals, clocks } from '@/db/schema'
+import { dueOf } from '@/features/clocks/clockDue'
 import { clocksOfApplication } from '@/features/clocks/clockOwner'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
@@ -105,10 +106,13 @@ export async function finality(
   const running = windows.filter(
     (c) =>
       (c.status === 'running' || c.status === 'overdue') &&
-      compareCivil(c.currentDue as CivilDate, today) >= 0,
+      (c.currentDue === null || compareCivil(c.currentDue as CivilDate, today) >= 0),
   )
   const ends = windows
-    .map((c) => c.currentDue as CivilDate)
+    .flatMap((c) => {
+      const due = dueOf(c)
+      return due === null ? [] : [due]
+    })
     .sort((a, b) => compareCivil(a, b))
     .at(-1)
   const final = pending.length === 0 && running.length === 0

@@ -2,6 +2,7 @@ import { and, eq, inArray, isNotNull, lt } from 'drizzle-orm'
 import type { DbOrTx, Tx } from '@/db/client'
 import { applications, clocks } from '@/db/schema'
 import type { ClockRow } from '@/features/clocks/adjustClock'
+import { requireDue } from '@/features/clocks/clockDue'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
 import { OTHER_CASE_KINDS, pinnedLifecycleOf } from '@/features/lifecycle/store/caseRow'
@@ -106,7 +107,7 @@ export function certifiedRequest(
       row.supersededBy === null &&
       isRequest(row) &&
       on !== null &&
-      compareCivil(on, clock.currentDue as CivilDate) === 1
+      compareCivil(on, requireDue(clock)) === 1
     )
   })
   const latest = eligible.reduce<CaseTransitionRow | null>(
