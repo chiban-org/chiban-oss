@@ -1,15 +1,12 @@
+import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
+import { moveEnforcementCase, openEnforcementCase } from '@/features/enforcement/cases'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
-import { openCase } from '@/features/lifecycle/runner/openCase'
 import { runMove } from '@/features/lifecycle/runner/runMove'
 import { setActivePackForTest } from '@/features/packs/registry'
 import type { StatePack } from '@/features/packs/schema'
-import { insertFixtureCase } from '@/test/lifecycleKindFixtures'
-import {
-  XX_DISCLOSURE_CASE_KEY,
-  XX_DISCLOSURE_CASE_LIFECYCLE,
-  XX_DISCLOSURE_PACK,
-} from '@/test/packs/xx/disclosure'
+import { setupEnforcementWorld } from '@/test/enforcementFixtures'
+import { XX_DISCLOSURE_PACK } from '@/test/packs/xx/disclosure'
 import { staffActor } from '@/test/parcels'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -21,25 +18,25 @@ export async function openDisclosureCase(
   openedOn: string,
   pack: StatePack = XX_DISCLOSURE_PACK,
 ): Promise<CaseRef> {
-  const staff = await staffActor(db, 'staff')
-  setActivePackForTest({
-    ...pack,
-    manifest: {
-      ...pack.manifest,
-      lifecycles: (pack.manifest.lifecycles ?? []).filter((l) => l.key !== XX_DISCLOSURE_CASE_KEY),
-    },
-  })
-  const ref = await insertFixtureCase(db, XX_DISCLOSURE_CASE_LIFECYCLE)
-  await db.transaction((tx) =>
-    openCase(
-      tx,
-      staff,
-      { case: ref, onDate: openedOn as CivilDate, expectedRowVersion: 1 },
-      signal,
-      at(openedOn),
-    ),
+  setActivePackForTest(pack)
+  const { staff } = await setupEnforcementWorld(db)
+  const opened = await openEnforcementCase(
+    db,
+    staff,
+    { locationText: '3 Disclosure Way' },
+    signal,
+    at(openedOn),
   )
-  return ref
+  if (!opened.ok) throw new AppError(ErrorIds.DB_INVARIANT, 'disclosure case not opened')
+  const moved = await moveEnforcementCase(
+    db,
+    staff,
+    { caseId: opened.value.caseId, purpose: 'investigate', expectedRowVersion: 1 },
+    signal,
+    at(openedOn),
+  )
+  if (!moved.ok) throw new AppError(ErrorIds.DB_INVARIANT, 'disclosure case not investigated')
+  return { kind: 'enforcement_case', id: opened.value.caseId }
 }
 
 export async function moveDisclosureCase(
