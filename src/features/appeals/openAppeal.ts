@@ -71,7 +71,8 @@ async function refusal(
 ): Promise<OpenAppealError | null> {
   const { filedOn } = filing
   if (compareCivil(filedOn, parent.occurredOn) < 0) return 'before_parent'
-  if ('transitions' in route.from && !(await parentActive(tx, parent))) return 'not_issued'
+  const issuance = 'transitions' in route.from && parent.case.kind === 'application'
+  if (issuance && !(await parentActive(tx, parent))) return 'not_issued'
   const late = filing.appealsPermit ? await filingDateRefusal(tx, parent, filedOn) : null
   if (late !== null) return late
   const node = parent.node
@@ -107,7 +108,7 @@ async function insertAppeal(
   const [row] = await tx
     .insert(appeals)
     .values({
-      applicationId: parent.case.id,
+      applicationId: parent.case.kind === 'application' ? parent.case.id : null,
       filedOn: input.filedOn,
       appellantName: input.appellantName,
       recordedBy: actor.kind === 'system' ? null : actor.userId,
