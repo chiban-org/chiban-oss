@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { caseTransitionsFor } from '@/features/lifecycle/store/transitions'
 import { setActivePackForTest } from '@/features/packs/registry'
+import type { StatePack } from '@/features/packs/schema'
 import { bindingInForce } from '@/features/slots/caseBindings'
 import { type AppLifecycleWorld, setupAppLifecycleWorld } from '@/test/appLifecycleWorld'
 import { makeApplication } from '@/test/applicationFixtures'
@@ -11,7 +12,11 @@ import { boardIdOf, boardTypeBody } from '@/test/boardFixtures'
 import { saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { bindSlot } from '@/test/packSuite/fitCheckMoves'
-import { XX_DECIDING_SLOT, XX_SLOT_BOARD_DECISION } from '@/test/packs/xx/slotBoardDecision'
+import {
+  XX_DECIDING_SLOT,
+  XX_SLOT_BOARD_DECISION,
+  XX_SLOT_NO_MAJORITY,
+} from '@/test/packs/xx/slotBoardDecision'
 import { XX_TWO_BOARD_SITE_KEY } from '@/test/packs/xx/twoBoardDecision'
 import { postAction } from '@/test/panelForm'
 import type { CivilDate } from '@/types/civilDate'
@@ -28,17 +33,17 @@ const VOTES = [
 let handle: TestDb
 let world: AppLifecycleWorld
 
-beforeEach(async () => {
+async function setUp(pack: StatePack): Promise<void> {
   handle = await makeTestDb()
-  world = await setupAppLifecycleWorld(handle.db, XX_SLOT_BOARD_DECISION)
+  world = await setupAppLifecycleWorld(handle.db, pack)
   await saveAndPublish(
     handle.db,
     world.admin,
     'application_type',
     TYPE,
-    boardTypeBody(XX_TWO_BOARD_SITE_KEY, TYPE, TYPE, {}, XX_SLOT_BOARD_DECISION),
+    boardTypeBody(XX_TWO_BOARD_SITE_KEY, TYPE, TYPE, {}, pack),
   )
-})
+}
 
 afterEach(async () => {
   setActivePackForTest(null)
@@ -64,7 +69,7 @@ async function landBoardMeeting(date: string): Promise<string> {
   return rows[0]?.id ?? ''
 }
 
-async function decideAtLandBoard(ref: CaseRef) {
+async function decideAtLandBoard(ref: CaseRef, vote = { outcome: 'approved', votes: VOTES }) {
   const { recordDecisionWithoutHearingAction } = await import(
     '@/app/(staff)/staff/boards/hearings/decisionActions'
   )
@@ -76,9 +81,9 @@ async function decideAtLandBoard(ref: CaseRef) {
       applicationId: ref.id,
       meetingId: await landBoardMeeting('2027-04-14'),
       votedOn: '2027-04-14',
-      outcome: 'approved',
+      outcome: vote.outcome,
       motion: 'Move to approve.',
-      votes: VOTES,
+      votes: vote.votes,
       findings: 'The proposal meets each criterion of the ordinance.',
     },
     at('2027-04-14'),
@@ -86,6 +91,8 @@ async function decideAtLandBoard(ref: CaseRef) {
 }
 
 describe('a board decision by the board an authority slot is bound to', () => {
+  beforeEach(() => setUp(XX_SLOT_BOARD_DECISION))
+
   it('names the slot the meeting’s board holds as the decider', async () => {
     const ref = await caseUnderReview()
     expect(
@@ -111,5 +118,31 @@ describe('a board decision by the board an authority slot is bound to', () => {
     ).toEqual({ error: null })
     expect(await decideAtLandBoard(ref)).toMatchObject({ ok: false })
     expect(await caseTransitionsFor(handle.db, ref)).toEqual([])
+  })
+})
+
+describe('a vote with no majority at the board an authority slot is bound to', () => {
+  beforeEach(() => setUp(XX_SLOT_NO_MAJORITY))
+
+  it('names the slot as the decider of the no-majority move', async () => {
+    const ref = await caseUnderReview()
+    expect(
+      await bindSlot(handle.db, world, { [XX_DECIDING_SLOT]: 'land_board' }, '2027-03-10'),
+    ).toEqual({ error: null })
+    const split = ['Avery Stone: for', 'Robin Vale: for', 'Morgan Reed: for', 'Casey Lund: against']
+    expect(
+      await decideAtLandBoard(ref, { outcome: 'no_majority', votes: split.join('\n') }),
+    ).toEqual({ ok: true, message: expect.any(String) })
+    const binding = await bindingInForce(
+      handle.db,
+      ref,
+      XX_DECIDING_SLOT,
+      '2027-04-14' as CivilDate,
+    )
+    expect((await caseTransitionsFor(handle.db, ref)).at(-1)).toMatchObject({
+      transitionKey: 'decide',
+      outcome: 'no_majority',
+      decidedBy: { kind: 'slot', slot: XX_DECIDING_SLOT, bindingId: binding?.id },
+    })
   })
 })
