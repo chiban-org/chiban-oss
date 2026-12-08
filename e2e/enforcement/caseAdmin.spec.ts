@@ -38,7 +38,7 @@ test.describe('moving, assigning and locating a case', () => {
 
     await close.getByRole('button', { name: 'Close the case', exact: true }).click()
     await dialog.getByRole('button', { name: 'Close the case' }).click()
-    await expectConfirmation(page, 'Status changed.')
+    await expectConfirmation(page, 'Case closed.')
     await expect
       .poll(async () => (await db.one<{ status: string }>(CASE_STATUS, [caseId])).status)
       .toBe('closed')

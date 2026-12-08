@@ -45,6 +45,12 @@ const MOVE_BUTTONS = new Map([
   ['Resolved', 'Resolve the case'],
 ])
 
+const PANEL_MOVES = new Map([
+  ['Under investigation', 'Record: Start the investigation'],
+  ['No violation found', 'Record: Find no violation'],
+  ['Resolved', 'Record: Resolve'],
+])
+
 export function doThisNow(page: Page): Locator {
   return region(page, 'Do this now')
 }
@@ -73,11 +79,13 @@ export async function formFor(
 export async function moveCaseTo(page: Page, label: string) {
   const name = MOVE_BUTTONS.get(label) ?? label
   const inCard = doThisNow(page).getByRole('button', { name, exact: true })
-  const button =
-    (await inCard.count()) > 0
-      ? inCard
-      : (await moreActions(page)).getByRole('button', { name, exact: true })
-  await button.click()
+  if ((await inCard.count()) === 0) {
+    const panelMove = PANEL_MOVES.get(label) ?? label
+    await region(page, 'Case moves').getByRole('button', { name: panelMove, exact: true }).click()
+    await expect(page.getByRole('main').getByText(label, { exact: true }).first()).toBeVisible()
+    return
+  }
+  await inCard.click()
   if (label === 'No violation found') {
     await page
       .getByRole('dialog', { name: /^Record no violation for / })

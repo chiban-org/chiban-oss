@@ -108,6 +108,7 @@ test.describe
     test('makes the case private only after a confirmed dialog', async ({ page, db }) => {
       await page.goto(`/staff/enforcement/${caseId}`)
       const rail = visibility(page)
+      await rail.getByLabel(/^Reason for hiding the case/).fill('Pending referral')
       await rail.getByRole('button', { name: 'Hide the case from the public site' }).click()
       const dialog = page.getByRole('dialog', { name: 'Hide this case from the public site?' })
       await dialog.getByRole('button', { name: 'Cancel' }).click()

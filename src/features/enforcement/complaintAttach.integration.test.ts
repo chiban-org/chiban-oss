@@ -9,6 +9,7 @@ import { attachableComplaints } from '@/features/enforcement/complaintCandidates
 import { recordComplaint } from '@/features/enforcement/complaints'
 import { addNote } from '@/features/enforcement/notes'
 import { publishCase } from '@/features/enforcement/publicText'
+import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { markCaseDisclosed } from '@/test/enforcementCaseFixtures'
@@ -163,7 +164,7 @@ describe('attaching a complaint to an existing case', () => {
     const other = await complaint('3 Mill Brook Lane')
     await handle.db
       .update(enforcementCases)
-      .set({ status: 'closed', closureReason: 'Done' })
+      .set({ ...withStatus('enforcement_case', 'closed'), closureReason: 'Done' })
       .where(eq(enforcementCases.id, caseId))
     expect(
       await attachComplaint(handle.db, staff, { caseId, complaintId: other.complaintId }, signal),
