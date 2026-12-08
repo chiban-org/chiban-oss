@@ -18,6 +18,7 @@ const EXPECTED_BY_LAW_EDGES: Record<string, [string, string][]> = {
   'me.board_appeal': [],
   'me.reconsideration': [],
   'me.court_petition': [],
+  'me.enforcement': [],
 }
 
 describe('the Maine lifecycles against the core graph', () => {
