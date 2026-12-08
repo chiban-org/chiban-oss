@@ -1,12 +1,6 @@
-import { and, asc, eq, inArray, ne } from 'drizzle-orm'
-import type { Db, DbOrTx, Tx } from '@/db/client'
-import {
-  cureNotices,
-  enforcementCases,
-  enforcementOrders,
-  violationFindings,
-  violationNotices,
-} from '@/db/schema'
+import { and, asc, eq, inArray } from 'drizzle-orm'
+import type { Db, DbOrTx } from '@/db/client'
+import { cureNotices, enforcementCases, violationFindings } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
@@ -34,67 +28,7 @@ interface Recipient {
   mailingAddress: string
 }
 
-export async function applyCureProcedure(
-  db: Db,
-  actor: Actor,
-  input: { caseId: string; ruleKey: string | null },
-  signal: AbortSignal,
-): Promise<
-  Result<void, 'forbidden' | 'not_found' | 'unknown_rule' | 'notice_sent' | 'case_closed'>
-> {
-  signal.throwIfAborted()
-  const allowed = await requireCapability(db, actor.userId, 'enforcement.manage', signal)
-  if (!allowed.ok) return err('forbidden')
-  if (input.ruleKey !== null && cureRuleByKey(input.ruleKey) === null) return err('unknown_rule')
-  return await transactionResult(db, async (tx) => {
-    const [row] = await tx
-      .select()
-      .from(enforcementCases)
-      .where(eq(enforcementCases.id, input.caseId))
-      .for('update')
-    if (row === undefined) return err('not_found')
-    if (row.status === 'closed') return err('case_closed')
-    if (await noticeOrOrderExists(tx, input.caseId)) return err('notice_sent')
-    await tx
-      .update(enforcementCases)
-      .set({ cureRuleKey: input.ruleKey, updatedAt: new Date() })
-      .where(eq(enforcementCases.id, input.caseId))
-    await writeAudit(
-      tx,
-      {
-        actor: { kind: 'user', userId: actor.userId },
-        action: 'enforcement.cure_procedure_set',
-        entityType: 'enforcement_case',
-        entityId: input.caseId,
-        before: { cureRuleKey: row.cureRuleKey },
-        after: { cureRuleKey: input.ruleKey },
-      },
-      signal,
-    )
-    return ok(undefined)
-  })
-}
-
-async function noticeOrOrderExists(tx: Tx, caseId: string): Promise<boolean> {
-  const [[cure], [violation], [order]] = await Promise.all([
-    tx
-      .select({ id: cureNotices.id })
-      .from(cureNotices)
-      .where(eq(cureNotices.caseId, caseId))
-      .limit(1),
-    tx
-      .select({ id: violationNotices.id })
-      .from(violationNotices)
-      .where(eq(violationNotices.caseId, caseId))
-      .limit(1),
-    tx
-      .select({ id: enforcementOrders.id })
-      .from(enforcementOrders)
-      .where(and(eq(enforcementOrders.caseId, caseId), ne(enforcementOrders.status, 'withdrawn')))
-      .limit(1),
-  ])
-  return cure !== undefined || violation !== undefined || order !== undefined
-}
+export { applyCureProcedure } from '@/features/enforcement/cureProcedure'
 
 export async function sendCureNotice(
   db: Db,
