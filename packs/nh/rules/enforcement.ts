@@ -42,6 +42,7 @@ function ceaseAndDesist(
     courtFilingLeadDays: 5,
     judgmentAppealRuleKey: `nh.enf.judgment_appeal_${suffix}`,
     penaltyRuleKey: `nh.enf.penalty_${suffix}`,
+    lifecycle: `nh.${suffix}_order`,
     overridePolicy: { policy: 'fixed' },
   }
 }

@@ -2,6 +2,7 @@ import { AppError, ErrorIds } from '@/constants/errorIds'
 import { cureLinks, cureMethodPhrase, cureRecipientRoles } from '@/features/enforcement/cureRules'
 import { finesNeedJudgment } from '@/features/enforcement/fines'
 import { motionBlocks } from '@/features/enforcement/motionGate'
+import { orderLifecycleFor } from '@/features/enforcement/orderLifecycle'
 import { missingOrderContent } from '@/features/enforcement/orderPdf'
 import { issuerAuthorized } from '@/features/enforcement/orders'
 import { penaltyExposure } from '@/features/enforcement/penaltyExposure'
@@ -84,6 +85,7 @@ function observeCd(rule: CeaseAndDesistRule): unknown {
     })
   return {
     generic: observeRule(rule, rule),
+    lifecycle: attempt(() => orderLifecycleFor(rule).key),
     links:
       links === 'throws' ? links : [links.answer.key, links.judgmentAppeal.key, links.penalty.key],
     empty: serviceStatus(rule, { checks: [], recipients: [], events: [] }),
@@ -271,6 +273,7 @@ export function enforcementProbes(): Record<string, FieldProbe> {
       ...r,
       judgmentAppealRuleKey: 'nh.enf.judgment_appeal_building',
     })),
+    'cease_and_desist.lifecycle': cdProbe((r) => ({ ...r, lifecycle: 'nh.building_order' })),
     'cease_and_desist.penaltyRuleKey': cdProbe((r) => ({
       ...r,
       penaltyRuleKey: 'nh.enf.penalty_building',

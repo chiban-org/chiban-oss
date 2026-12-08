@@ -46,6 +46,7 @@ import { lifecycleIssues } from './lifecycleIssues'
 import { type LocalOptionsDeclaration, LocalOptionsDeclarationSchema } from './localOptions'
 import { contractReferenceIssues } from './manifestReferences'
 import { mapAmendmentIssues } from './mapAmendmentIssues'
+import { orderLifecycleIssues } from './orderLifecycleIssues'
 import { phaseFourIssues } from './phaseFourChecks'
 import { type PhaseFourManifest, PhaseFourManifestFields } from './phaseFourManifest'
 import {
@@ -252,6 +253,7 @@ export const PackManifestSchema = z
       ...lifecycleIssues(m),
       ...phaseFourIssues(m),
       ...disclosureIssues(m),
+      ...orderLifecycleIssues(m),
       ...caseKindRequirementIssues(m),
     ]
     for (const message of issues) ctx.addIssue({ code: 'custom', message })
