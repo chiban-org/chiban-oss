@@ -41,7 +41,7 @@ afterEach(async () => {
 })
 
 async function override(disclosed: boolean, ground: string, day = '2027-03-02') {
-  const staff = await staffActor(handle.db, 'admin')
+  const staff = await staffActor(handle.db, 'staff')
   return await handle.db.transaction((tx) =>
     recordDisclosure(
       tx,
@@ -171,7 +171,7 @@ describe('disclosure of a case', () => {
     expect(await clearedFieldsOf(handle.db, ref, 'public', signal)).toEqual({}))
 
   it('waits for an office closure edit before it locks the case', async () => {
-    const staff = await staffActor(handle.db, 'admin')
+    const staff = await staffActor(handle.db, 'staff')
     const { waited, free, result } = await closureLockFirst(handle.db, ref, () =>
       handle.db.transaction((t) =>
         recordDisclosure(

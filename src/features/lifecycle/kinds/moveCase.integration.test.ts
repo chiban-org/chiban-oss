@@ -34,7 +34,7 @@ describe('moveCase', () => {
 
   it('moves a case by purpose and reads its row version under the lock', async () => {
     const ref = await openedPurposeCase(handle.db, 'enforcement_case', '2027-01-05')
-    const staff = await staffActor(handle.db, 'admin')
+    const staff = await staffActor(handle.db, 'staff')
     const moved = await handle.db.transaction((tx) =>
       moveCase(
         tx,
@@ -126,7 +126,7 @@ describe('moveCase', () => {
 
   it('waits for an office closure edit before it locks the case', async () => {
     const ref = await openedPurposeCase(handle.db, 'enforcement_case', '2027-01-05')
-    const staff = await staffActor(handle.db, 'admin')
+    const staff = await staffActor(handle.db, 'staff')
     const { waited, free, result } = await closureLockFirst(handle.db, ref, () =>
       handle.db.transaction((t) =>
         moveCase(

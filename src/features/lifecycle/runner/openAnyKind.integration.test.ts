@@ -1,4 +1,6 @@
+import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { enforcementCases } from '@/db/schema'
 import { openCase as openEnforcementCase } from '@/features/enforcement/cases'
 import type { CaseKind, CaseRef } from '@/features/lifecycle/caseRef'
 import { loadFactContext } from '@/features/lifecycle/facts/evaluate'
@@ -63,7 +65,7 @@ describe('every tabled case kind on the runner', () => {
     expect(await caseEventsFor(handle.db, ref)).toContainEqual(
       expect.objectContaining({ key: 'received', effectiveOn: '2027-01-05' }),
     )
-    const staff = await staffActor(handle.db, 'admin')
+    const staff = await staffActor(handle.db, kind === 'enforcement_case' ? 'staff' : 'admin')
     const moved = await handle.db.transaction((tx) =>
       runMove(
         tx,
@@ -126,7 +128,7 @@ describe('every tabled case kind on the runner', () => {
     })
   })
 
-  it('reads a case its kind stream has not pinned yet as no runner row', async () => {
+  it('reads a case row with no pinned lifecycle as no runner row', async () => {
     const world = await setupEnforcementWorld(handle.db)
     const opened = await openEnforcementCase(
       handle.db,
@@ -135,9 +137,12 @@ describe('every tabled case kind on the runner', () => {
       signal,
     )
     if (!opened.ok) throw new Error('case not opened')
-    expect(
-      await loadCaseRow(handle.db, { kind: 'enforcement_case', id: opened.value.caseId }),
-    ).toBeNull()
+    const ref: CaseRef = { kind: 'enforcement_case', id: opened.value.caseId }
+    await handle.db
+      .update(enforcementCases)
+      .set({ lifecycleKey: null, lifecycleVersion: null })
+      .where(eq(enforcementCases.id, ref.id))
+    expect(await loadCaseRow(handle.db, ref)).toBeNull()
   })
 
   it('opens a case only after a transaction holding its row lets go', async () => {
