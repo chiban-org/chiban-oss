@@ -7,8 +7,9 @@ import { isPastDue, requireDue } from '@/features/clocks/clockDue'
 import { type CaseRef, caseLabel } from '@/features/lifecycle/caseRef'
 import { evaluateCondition, loadFactContext } from '@/features/lifecycle/facts/evaluate'
 import { heldCaseRefs, releaseElapsedHoldsOf } from '@/features/lifecycle/holds/holdSweep'
+import { lockParentFirst } from '@/features/lifecycle/links/parentLocks'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
-import { lockCaseRow } from '@/features/lifecycle/store/caseRow'
+import { loadCaseRow, lockCaseRow } from '@/features/lifecycle/store/caseRow'
 import { caseTransitionsFor } from '@/features/lifecycle/store/transitions'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack } from '@/features/packs/loadPack'
@@ -155,6 +156,17 @@ async function sweepOne(
     result.feesDeferred.push(label)
 }
 
+async function lockParentsOfDueMoves(tx: Tx, ref: CaseRef, today: CivilDate): Promise<void> {
+  if (!packFiresLifecycleOutcomes(loadPack())) return
+  const row = await loadCaseRow(tx, ref)
+  if (row === null || row.lifecycleKey === null || row.lifecycleVersion === null) return
+  const lifecycle = pinnedLifecycle(loadPack(), row.lifecycleKey, row.lifecycleVersion)
+  for (const candidate of await lifecycleCandidates(tx, today, ref)) {
+    const transition = firstMatching(lifecycle, candidate.clock, row.state)
+    if (transition !== undefined) await lockParentFirst(tx, ref, transition)
+  }
+}
+
 function casesInIdOrder(refs: readonly CaseRef[]): CaseRef[] {
   const byLabel = new Map(refs.map((r) => [caseLabel(r), r]))
   return [...byLabel.values()].sort((a, b) =>
@@ -171,6 +183,7 @@ interface CasePass {
 
 async function sweepCaseIn(tx: Tx, ref: CaseRef, pass: CasePass): Promise<void> {
   const { today, signal, now, result } = pass
+  await lockParentsOfDueMoves(tx, ref, today)
   await lockVestingPartners(tx, ref)
   const failure = await releaseElapsedHoldsOf(tx, ref, today, signal)
   if (failure !== null) result.failures.push(failure)
@@ -238,6 +251,7 @@ export async function sweepCase(
 ): Promise<SweepResult> {
   const result: SweepResult = { fired: [], noOutcome: [], feesDeferred: [], failures: [] }
   await lockClosuresShared(tx)
+  await lockParentsOfDueMoves(tx, ref, today)
   await lockVestingPartners(tx, ref)
   for (const candidate of await lifecycleCandidates(tx, today, ref)) {
     signal.throwIfAborted()
