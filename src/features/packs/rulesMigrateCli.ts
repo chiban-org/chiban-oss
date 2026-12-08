@@ -37,7 +37,9 @@ export async function runRulesMigrate(
       const preview = await previewRuleTransition(db, t, today, signal)
       print(`${t.id}: ${preview.affected.length} running clocks affected (${t.policy})`)
       for (const row of preview.affected) {
-        print(`  ${row.applicationId} ${row.oldDue} -> ${row.newDue ?? 'unchanged'}`)
+        print(
+          `  ${row.owner.kind} ${row.owner.id} ${row.oldDue ?? 'no fixed date'} -> ${row.newDue ?? 'unchanged'}`,
+        )
       }
       continue
     }
