@@ -1,4 +1,5 @@
 import type { Tx } from '@/db/client'
+import { applyLinkedBounds } from '@/features/lifecycle/clocks/linkedBounds'
 import { loadFactContext } from '@/features/lifecycle/facts/evaluate'
 import { loadPack } from '@/features/packs/loadPack'
 import type { CivilDate } from '@/types/civilDate'
@@ -27,5 +28,6 @@ export async function runClockPasses(
     await stopClocks(tx, input, signal)
   }
   await startClocks(tx, input, pack, ctx, signal)
+  await applyLinkedBounds(tx, input.ref, pack, signal)
   return { today: ctx.today }
 }

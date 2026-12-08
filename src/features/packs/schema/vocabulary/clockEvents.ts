@@ -4,6 +4,7 @@ import {
   derivedIssues,
   derivedTermEvents,
 } from '@/features/lifecycle/clocks/derivedIssues'
+import { boundEvents, boundIssues } from '@/features/lifecycle/clocks/linkedBoundRule'
 import { restartEvents, restartIssues } from '@/features/lifecycle/clocks/restartRule'
 import type { ClockLength, FactCondition } from '../factConditions'
 import type { Lifecycle } from '../lifecycle'
@@ -30,8 +31,18 @@ export const DerivedEventSchema = z.union([
 ])
 export type DerivedEvent = z.infer<typeof DerivedEventSchema>
 
+const LinkedBoundSchema = z.strictObject({
+  link: z.string().min(1),
+  event: EventKeySchema.optional(),
+  clock: z.string().min(1).optional(),
+  plusDays: z.number().int().min(0).max(365),
+})
+
 export const CLOCK_RULE_FIELDS = {
   restartOn: z.array(EventKeySchema).min(1).optional(),
+  bounds: z
+    .strictObject({ floor: LinkedBoundSchema.optional(), ceiling: LinkedBoundSchema.optional() })
+    .optional(),
 }
 export const LENGTHS = [] as const
 export const LENGTH_UNITS = [] as const
@@ -47,7 +58,7 @@ export type Fact = never
 export const FACT_NAMES = [] as const
 
 export function issues(m: PackManifestData): string[] {
-  return [...restartIssues(m), ...derivedIssues(m)]
+  return [...restartIssues(m), ...derivedIssues(m), ...boundIssues(m)]
 }
 
 export function transitionKeyRefs(_lifecycle: Lifecycle, _m: PackManifestData): TransitionKeyRef[] {
@@ -59,7 +70,7 @@ export function emittedEvents(m: PackManifestData): string[] {
 }
 
 export function usedEvents(m: PackManifestData): string[] {
-  return [...restartEvents(m), ...derivedTermEvents(m)]
+  return [...restartEvents(m), ...derivedTermEvents(m), ...boundEvents(m)]
 }
 
 export function factText(_cond: FactCondition): string | undefined {

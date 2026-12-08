@@ -56,15 +56,17 @@ function knownEvents(m: PackManifestData): ReadonlySet<string> {
   return new Set([...declaredEventKeys(m), ...reservedAliases])
 }
 
+export function unknownPackEvent(m: PackManifestData, key: string): boolean {
+  return !knownEvents(m).has(key) && key.startsWith(`${m.id}.`)
+}
+
 function termIssues(m: PackManifestData, d: Declared): string[] {
-  const known = knownEvents(m)
   const boards = new Set(m.boardTypes.map((b) => b.key))
   return derivedTerms(d.derived).flatMap((term) => {
     const event = termEvent(term)
-    const issues =
-      known.has(event) || !event.startsWith(`${m.id}.`)
-        ? []
-        : [`Derived event ${d.key} waits for event ${event}, which the pack does not declare.`]
+    const issues = !unknownPackEvent(m, event)
+      ? []
+      : [`Derived event ${d.key} waits for event ${event}, which the pack does not declare.`]
     if ('nextRegularMeeting' in term && !boards.has(term.nextRegularMeeting.boardKind)) {
       const kind = term.nextRegularMeeting.boardKind
       issues.push(
