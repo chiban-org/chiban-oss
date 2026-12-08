@@ -49,6 +49,26 @@ describe('decide_parent in a pack', () => {
       'lifecycle xx.hook@1: transition writ_decides is fired by decide_parent with outcome x, which it does not offer',
     ))
 
+  it('refuses a child ruling outcome the parent ruling does not offer, the outcome left implicit', () => {
+    const sustained = {
+      ...manifest,
+      lifecycles: (manifest.lifecycles ?? []).map((l) => ({
+        ...l,
+        transitions: l.transitions.map((t) =>
+          t.key === 'grant_writ'
+            ? {
+                ...t,
+                action: { type: 'court_ruling' as const, outcomes: ['granted', 'sustained'] },
+              }
+            : t,
+        ),
+      })),
+    }
+    expect(issuesOf(sustained)).toContain(
+      'lifecycle xx.hook@1: transition writ_decides is fired by decide_parent from grant_writ, whose outcome sustained it does not offer',
+    )
+  })
+
   it('keeps the decided parent move in a newer parent version', () => {
     const older = (manifest.lifecycles ?? []).find((l) => l.key === XX_HOOK_KEY) as Lifecycle
     const newer = {

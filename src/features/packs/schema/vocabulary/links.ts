@@ -90,9 +90,13 @@ function decideIssues(move: ParentMove, parent: Lifecycle, target: LifecycleTran
       : [`${fired} with outcome ${outcome}, which a staff action does not take`]
   }
   if (outcome === undefined) {
-    return move.transition.action.type === 'court_ruling'
-      ? []
-      : [`${fired} from a move that is not a court ruling, so it must name an outcome`]
+    if (move.transition.action.type !== 'court_ruling') {
+      return [`${fired} from a move that is not a court ruling, so it must name an outcome`]
+    }
+    const offered = outcomesOf(target)
+    return outcomesOf(move.transition)
+      .filter((o) => !offered.includes(o))
+      .map((o) => `${fired} from ${move.transition.key}, whose outcome ${o} it does not offer`)
   }
   return outcomesOf(target).includes(outcome)
     ? []
