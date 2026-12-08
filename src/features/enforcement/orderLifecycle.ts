@@ -129,7 +129,6 @@ export interface OrderMove {
   on: CivilDate
   outcome?: string
   payload?: Record<string, unknown>
-  kindInput?: unknown
 }
 
 export async function moveOrder(
@@ -149,7 +148,7 @@ export async function moveOrder(
     effectiveOn: on,
     ...(move.outcome === undefined ? {} : { outcome: move.outcome }),
     ...(move.payload === undefined ? {} : { payload: move.payload }),
-    ...(move.kindInput === undefined ? {} : { kindInput: move.kindInput }),
+    kindInput: { actualOn: move.on },
   }
   return await moveCase(tx, run.actor, request, run.signal, nowCovering(run.now, on))
 }

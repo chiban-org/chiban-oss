@@ -119,7 +119,8 @@ export async function resolveAppealCase(
     appeal.orderId === null || resolution.purpose !== 'overturn'
       ? null
       : await lastMoveOn(tx, { kind: 'enforcement_order', id: appeal.orderId })
-  const on = laterOf(appeal.resolvedOn, orderOn)
+  const appealOn = await lastMoveOn(tx, { kind: 'appeal', id: appeal.appealId })
+  const on = laterOf(laterOf(appeal.resolvedOn, appealOn), orderOn)
   const moved = await moveCase(
     tx,
     run.actor,

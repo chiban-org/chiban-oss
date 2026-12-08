@@ -34,9 +34,8 @@ async function openOn<T extends { appealId: string | null; resolvedOn: string | 
   const open: T[] = []
   for (const appeal of filed) {
     const resolvedOn =
-      appeal.appealId === null
-        ? appeal.resolvedOn
-        : (await appealStatusOf(db, appeal.appealId)).resolvedOn
+      appeal.resolvedOn ??
+      (appeal.appealId === null ? null : (await appealStatusOf(db, appeal.appealId)).resolvedOn)
     if (resolvedOn === null || resolvedOn > today) open.push(appeal)
   }
   return open

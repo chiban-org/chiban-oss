@@ -5,6 +5,7 @@ import { enforcementOrders } from '@/db/schema'
 import { stayFor } from '@/features/enforcement/stay'
 import type { MovePurpose } from '@/features/lifecycle/purposes'
 import type { LifecycleTransition } from '@/features/packs/schema/lifecycle'
+import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 import type { MoveError } from '../runner/types'
 import { ownedByPurpose } from './ownedByPurpose'
@@ -39,6 +40,12 @@ function recorderCapability(transition: LifecycleTransition): Capability {
   return 'enforcement.manage'
 }
 
+function actualOn(move: PendingMove): CivilDate {
+  const input = move.kindInput
+  if (typeof input !== 'object' || input === null || !('actualOn' in input)) return move.effectiveOn
+  return typeof input.actualOn === 'string' ? (input.actualOn as CivilDate) : move.effectiveOn
+}
+
 async function beforeMove(
   tx: Tx,
   move: PendingMove,
@@ -51,7 +58,7 @@ async function beforeMove(
     .from(enforcementOrders)
     .where(eq(enforcementOrders.id, move.case.id))
   if (order === undefined) return ok(undefined)
-  const stay = await stayFor(tx, order.caseId, move.effectiveOn, signal)
+  const stay = await stayFor(tx, order.caseId, actualOn(move), signal)
   return stay.stayed ? err('blocked_by_hold') : ok(undefined)
 }
 
