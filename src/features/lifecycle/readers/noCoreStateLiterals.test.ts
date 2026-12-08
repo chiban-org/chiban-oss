@@ -60,10 +60,7 @@ const CUTOVER_FILE_VALUES = ['src/features/cutover/columns.ts', 'src/features/cu
 
 const HISTORY_WORDS_FOR_UNDECLARED_STATES = ['src/features/applications/activityPhrase.ts']
 
-const OTHER_RECORD_STATUSES = [
-  'src/app/(staff)/staff/records/requests/requestForms.ts',
-  'src/features/enforcement/findingSettle.ts',
-]
+const OTHER_RECORD_STATUSES = ['src/app/(staff)/staff/records/requests/requestForms.ts']
 
 const NOT_APPLICATION_STATE_READS = [
   ...QUEUE_STATUS_VOCABULARY,
