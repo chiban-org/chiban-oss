@@ -39,6 +39,14 @@ async function rowIsFree(id: string): Promise<boolean> {
   }
 }
 
+async function lowIdDraft(day: string): Promise<string> {
+  let id = await v.draft(day)
+  for (let tries = 0; id >= '4' && tries < 24; tries += 1) {
+    id = await v.draft(day)
+  }
+  return id
+}
+
 async function draftOnTheParcel(): Promise<string> {
   const project = await createProject(
     handle.db,
@@ -133,7 +141,8 @@ describe('linking two cases so vesting passes', () => {
   })
 
   it('locks an earlier agreement case before the filing permit on the same parcel', async () => {
-    const agreement = await v.fileFirstPermit('2027-02-01')
+    const agreement = await lowIdDraft('2027-02-01')
+    await fileApplication(handle.db, v.world, agreement, '2027-02-01')
     await v.moveEmitting(agreement, K.agreementRecorded, '2027-02-01')
     let draft = await draftOnTheParcel()
     for (let tries = 0; draft < agreement && tries < 12; tries += 1) {
