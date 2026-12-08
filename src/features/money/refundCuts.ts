@@ -1,4 +1,4 @@
-import { and, eq, isNotNull } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
 import { type LineCut, refundSettlements, townPayables } from '@/db/schema'
 import type { FeeComputation } from '@/features/fees/computeFees'
@@ -68,13 +68,7 @@ async function settledCuts(tx: Tx, applicationId: string): Promise<LineCut[]> {
   const paidOut = await tx
     .select({ cuts: townPayables.lineCuts })
     .from(townPayables)
-    .where(
-      and(
-        eq(townPayables.caseKind, 'application'),
-        eq(townPayables.caseId, applicationId),
-        isNotNull(townPayables.closedOn),
-      ),
-    )
+    .where(and(eq(townPayables.caseKind, 'application'), eq(townPayables.caseId, applicationId)))
   return [...settled, ...paidOut].flatMap((r) => r.cuts)
 }
 

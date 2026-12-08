@@ -1,4 +1,4 @@
-import { and, eq, isNull } from 'drizzle-orm'
+import { and, eq, isNull, sql } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
 import { projectParties, townPayablePayouts, townPayables } from '@/db/schema'
 import { writeAudit } from '@/features/audit/writeAudit'
@@ -45,6 +45,14 @@ async function lockPayable(tx: Tx, payableId: string): Promise<PayableRow | unde
     .where(eq(townPayables.id, payableId))
     .for('update')
   return row
+}
+
+async function paidSoFar(tx: Tx, payableId: string): Promise<number> {
+  const [row] = await tx
+    .select({ cents: sql<number>`coalesce(sum(${townPayablePayouts.cents}), 0)::int` })
+    .from(townPayablePayouts)
+    .where(eq(townPayablePayouts.payableId, payableId))
+  return row?.cents ?? 0
 }
 
 async function payeeName(
@@ -99,30 +107,38 @@ export async function payOut(
           payable.accruesFrom as CivilDate,
           input.paidOn,
         )
+  const paidBefore = await paidSoFar(tx, payable.id)
   const ledger = await reverseLedgerPart(tx, payable, {
     entryId: input.reversesEntryId,
+    wanted: payable.ledgerRefundableCents - paidBefore,
     actor,
     signal,
   })
   if (!ledger.ok) return ledger
+  const settles = paidBefore + ledger.value.cents >= payable.ledgerRefundableCents
+  const cents =
+    ledger.value.cents +
+    (settles ? payable.principalCents - payable.ledgerRefundableCents + accrued : 0)
   const [payout] = await tx
     .insert(townPayablePayouts)
     .values({
       payableId: payable.id,
       paidOn: input.paidOn,
-      cents: payable.principalCents + accrued,
+      cents,
       payeePartyId: payee.value.partyId,
       payeeName: payee.value.name,
       method: input.method,
       reference: input.reference,
-      ledgerEntryId: ledger.value,
+      ledgerEntryId: ledger.value.entryId,
       recordedBy: actor.userId,
     })
     .returning({ id: townPayablePayouts.id })
-  await tx
-    .update(townPayables)
-    .set({ closedOn: input.paidOn })
-    .where(eq(townPayables.id, payable.id))
+  if (settles) {
+    await tx
+      .update(townPayables)
+      .set({ closedOn: input.paidOn })
+      .where(eq(townPayables.id, payable.id))
+  }
   await writeAudit(
     tx,
     {
@@ -130,7 +146,7 @@ export async function payOut(
       action: 'payable.payout',
       entityType: 'town_payable',
       entityId: payable.id,
-      after: { cents: payable.principalCents + accrued, payee: payee.value.name },
+      after: { cents, payee: payee.value.name, closed: settles },
     },
     signal,
   )

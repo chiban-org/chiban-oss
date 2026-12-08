@@ -139,7 +139,7 @@ describe('paying out a refund the town owes', () => {
     await openCase(xxRefundPack('met_late'))
   })
 
-  it('refuses the ledger part past what the named payment paid, and writes nothing', async () => {
+  it('pays what the named payment holds and keeps the rest of the payable open', async () => {
     const small = await pay(4000)
     await pay(6000)
     await decide('2027-02-18')
@@ -151,10 +151,47 @@ describe('paying out a refund the town owes', () => {
         { payableId: payable.id, payeePartyId: party.id, reversesEntryId: small },
         '2027-03-01',
       ),
-    ).toEqual({ ok: false, error: 'That is more than was paid.' })
-    expect(await payouts()).toEqual([])
-    expect(await refunds()).toEqual([])
+    ).toMatchObject({ ok: true })
+    expect(await payouts()).toEqual([[4000, party.name, 'ledger']])
+    expect(await refunds()).toEqual([[-4000, small]])
     expect((await onlyPayable()).closedOn).toBeNull()
+  })
+
+  it('refuses a payment with nothing left on the refund lines, and writes nothing', async () => {
+    const small = await pay(4000)
+    await pay(6000)
+    await decide('2027-02-18')
+    const payable = await onlyPayable()
+    const party = await caseParty()
+    const entries = { payableId: payable.id, payeePartyId: party.id, reversesEntryId: small }
+    expect(await payOut(entries, '2027-03-01')).toMatchObject({ ok: true })
+    expect(await payOut(entries, '2027-03-02')).toEqual({
+      ok: false,
+      error: 'That is more than was paid.',
+    })
+    expect(await payouts()).toHaveLength(1)
+  })
+
+  it('pays a refund funded by two payments in two payouts', async () => {
+    const first = await pay(4000)
+    const second = await pay(6000)
+    await decide('2027-02-18')
+    const payable = await onlyPayable()
+    const party = await caseParty()
+    for (const entry of [first, second]) {
+      expect(
+        await payOut(
+          { payableId: payable.id, payeePartyId: party.id, reversesEntryId: entry },
+          '2027-03-01',
+        ),
+      ).toMatchObject({ ok: true })
+    }
+    expect(await payouts()).toEqual([
+      [4000, party.name, 'ledger'],
+      [1000, party.name, 'ledger'],
+    ])
+    expect((await onlyPayable()).closedOn).toBe('2027-03-01')
+    expect((await feeBalance(handle.db, ref.id, signal)).dueCents).toBe(0)
   })
 
   it('reverses the ledger part, closes the payable and leaves nothing due', async () => {

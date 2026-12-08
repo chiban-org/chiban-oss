@@ -28,9 +28,10 @@ interface Plan {
 async function refundLinePlan(
   tx: Tx,
   payable: PayableRow,
-  entryId: string,
+  scope: { entryId: string; wanted: number },
   rule: RefundRule,
-): Promise<AllocationInput[] | null> {
+): Promise<AllocationInput[]> {
+  const { entryId } = scope
   const net = (await netAllocations(tx, entryId)).filter(
     (n) =>
       n.cents > 0 &&
@@ -38,7 +39,7 @@ async function refundLinePlan(
       n.allocation.applicationId === payable.caseId,
   )
   const out: AllocationInput[] = []
-  let left = payable.ledgerRefundableCents
+  let left = scope.wanted
   for (const code of rule.lines) {
     for (const n of net.filter((x) => x.allocation.feeCode === code)) {
       const cents = Math.min(left, n.cents)
@@ -47,15 +48,26 @@ async function refundLinePlan(
       left -= cents
     }
   }
-  return left > 0 ? null : out
+  return out
 }
 
-function escrowReversal(payable: PayableRow): AllocationInput {
-  return {
-    targetKind: 'escrow_deposit',
-    ...(payable.caseKind === 'application' ? { applicationId: payable.caseId } : {}),
-    amountCents: -payable.ledgerRefundableCents,
-  }
+async function escrowReversal(
+  tx: Tx,
+  payable: PayableRow,
+  scope: { entryId: string; wanted: number },
+): Promise<AllocationInput[]> {
+  const held = (await netAllocations(tx, scope.entryId))
+    .filter((n) => n.allocation.targetKind === 'escrow_deposit')
+    .reduce((sum, n) => sum + n.cents, 0)
+  const cents = Math.min(scope.wanted, held)
+  if (cents <= 0) return []
+  return [
+    {
+      targetKind: 'escrow_deposit',
+      ...(payable.caseKind === 'application' ? { applicationId: payable.caseId } : {}),
+      amountCents: -cents,
+    },
+  ]
 }
 
 async function depositOfAccount(tx: Tx, payable: PayableRow, entryId: string): Promise<boolean> {
@@ -72,21 +84,23 @@ async function depositOfAccount(tx: Tx, payable: PayableRow, entryId: string): P
   return deposit !== undefined
 }
 
+function planned(plan: Plan): Result<Plan, 'over_reversed'> {
+  return plan.allocations.length === 0 ? err('over_reversed') : ok(plan)
+}
+
 async function planFor(
   tx: Tx,
   payable: PayableRow,
-  entryId: string,
+  scope: { entryId: string; wanted: number },
 ): Promise<Result<Plan, 'over_reversed' | 'not_this_account'>> {
   if (payable.kind === 'escrow_refund') {
-    return (await depositOfAccount(tx, payable, entryId))
-      ? ok({ rule: null, allocations: [escrowReversal(payable)] })
-      : err('not_this_account')
+    if (!(await depositOfAccount(tx, payable, scope.entryId))) return err('not_this_account')
+    return planned({ rule: null, allocations: await escrowReversal(tx, payable, scope) })
   }
   const rule =
     payable.kind === 'refund' ? refundRuleIn(loadPack().refunds, payable.sourceKey) : undefined
   if (rule === undefined || payable.caseKind !== 'application') return err('over_reversed')
-  const allocations = await refundLinePlan(tx, payable, entryId, rule)
-  return allocations === null ? err('over_reversed') : ok({ rule, allocations })
+  return planned({ rule, allocations: await refundLinePlan(tx, payable, scope, rule) })
 }
 
 async function lowerRefundedLines(tx: Tx, payable: PayableRow, plan: Plan): Promise<void> {
@@ -101,25 +115,31 @@ async function lowerRefundedLines(tx: Tx, payable: PayableRow, plan: Plan): Prom
   await insertLowered(tx, cuts, plan.rule)
   await tx
     .update(townPayables)
-    .set({ lineCuts: lineCutsOf(cuts) })
+    .set({ lineCuts: [...payable.lineCuts, ...lineCutsOf(cuts)] })
     .where(eq(townPayables.id, payable.id))
+}
+
+export interface LedgerPart {
+  entryId: string | null
+  cents: number
 }
 
 export async function reverseLedgerPart(
   tx: Tx,
   payable: PayableRow,
-  scope: { entryId: string | undefined; actor: Actor; signal: AbortSignal },
-): Promise<Result<string | null, LedgerPartError>> {
-  if (payable.ledgerRefundableCents === 0) return ok(null)
+  scope: { entryId: string | undefined; wanted: number; actor: Actor; signal: AbortSignal },
+): Promise<Result<LedgerPart, LedgerPartError>> {
+  if (scope.wanted <= 0) return ok({ entryId: null, cents: 0 })
   if (scope.entryId === undefined) return err('entry_required')
-  const plan = await planFor(tx, payable, scope.entryId)
+  const plan = await planFor(tx, payable, { entryId: scope.entryId, wanted: scope.wanted })
   if (!plan.ok) return plan
+  const cents = -plan.value.allocations.reduce((sum, a) => sum + a.amountCents, 0)
   const refunded = await refundEntry(
     tx,
     scope.actor,
     {
       entryId: scope.entryId,
-      amountCents: payable.ledgerRefundableCents,
+      amountCents: cents,
       reason: `Town payable ${payable.sourceKey} paid out`,
       allocations: plan.value.allocations,
     },
@@ -130,5 +150,5 @@ export async function reverseLedgerPart(
     return err(error === 'forbidden' || error === 'not_a_payment' ? error : 'over_reversed')
   }
   await lowerRefundedLines(tx, payable, plan.value)
-  return ok(refunded.value.entryId)
+  return ok({ entryId: refunded.value.entryId, cents })
 }

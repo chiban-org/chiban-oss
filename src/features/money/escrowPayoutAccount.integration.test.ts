@@ -63,12 +63,12 @@ async function deposit(accountId: string): Promise<string> {
     at16(DAY),
   )
   expect(sent).toMatchObject({ ok: true })
-  const [row] = await handle.db
+  const rows = await handle.db
     .select()
     .from(escrowEntries)
     .where(and(eq(escrowEntries.accountId, accountId), eq(escrowEntries.kind, 'deposit')))
     .orderBy(asc(escrowEntries.createdAt))
-  return row?.ledgerEntryId ?? ''
+  return rows.at(-1)?.ledgerEntryId ?? ''
 }
 
 async function closeOut(accountId: string): Promise<void> {
@@ -119,5 +119,24 @@ describe('paying out an escrow refund', () => {
       await handle.db.select().from(ledgerEntries).where(eq(ledgerEntries.entryType, 'refund')),
     ).toEqual([])
     expect(await payOutAgainst(first, firstDeposit)).toMatchObject({ ok: true })
+  })
+
+  it('pays a close-out refund funded by two deposits in two payouts', async () => {
+    const account = await openAccount()
+    const first = await deposit(account)
+    const second = await deposit(account)
+    await closeOut(account)
+    expect(await payOutAgainst(account, first)).toMatchObject({ ok: true })
+    const [open] = await handle.db
+      .select()
+      .from(townPayables)
+      .where(eq(townPayables.kind, 'escrow_refund'))
+    expect(open?.closedOn).toBeNull()
+    expect(await payOutAgainst(account, second)).toMatchObject({ ok: true })
+    const [paid] = await handle.db
+      .select()
+      .from(townPayables)
+      .where(eq(townPayables.kind, 'escrow_refund'))
+    expect(paid?.closedOn).toBe('2027-01-05')
   })
 })

@@ -1,7 +1,7 @@
-import { and, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { DbOrTx, Tx } from '@/db/client'
-import { feeAssessments, type LineCut, refundSettlements, townPayables } from '@/db/schema'
+import { feeAssessments, type LineCut, refundSettlements } from '@/db/schema'
 import type { ClockRow } from '@/features/clocks/adjustClock'
 import type { FeeComputation } from '@/features/fees/computeFees'
 import {
@@ -21,6 +21,7 @@ import { addDays, type CivilDate, compareCivil, dayOfWeek, daysBetween } from '@
 import { insertPayable } from './payables'
 import { type RefundInput, refundCents } from './refundAmount'
 import { creditByCode, lowerByCode } from './refundCuts'
+import { refundPayableTotals } from './refundPayables'
 
 export interface RefundSettlement {
   reducedCents: number
@@ -104,46 +105,10 @@ function refundRule(key: string): RefundRule {
   return rule
 }
 
-async function loweredAtPayout(tx: Tx, ref: CaseRef, key: string): Promise<number> {
-  const [row] = await tx
-    .select({
-      cents: sql<number>`coalesce(sum(${townPayables.ledgerRefundableCents}), 0)::int`,
-    })
-    .from(townPayables)
-    .where(
-      and(
-        eq(townPayables.caseKind, ref.kind),
-        eq(townPayables.caseId, ref.id),
-        eq(townPayables.kind, 'refund'),
-        eq(townPayables.sourceKey, key),
-        isNotNull(townPayables.closedOn),
-      ),
-    )
-  return row?.cents ?? 0
-}
-
 function rulesSharingLines(rule: RefundRule): string[] {
   return (loadPack().refunds ?? [])
     .filter((r) => r.lines.some((code) => rule.lines.includes(code)))
     .map((r) => r.key)
-}
-
-async function owedUnpaid(tx: Tx, ref: CaseRef, rule: RefundRule): Promise<number> {
-  const [row] = await tx
-    .select({
-      cents: sql<number>`coalesce(sum(${townPayables.ledgerRefundableCents}), 0)::int`,
-    })
-    .from(townPayables)
-    .where(
-      and(
-        eq(townPayables.caseKind, ref.kind),
-        eq(townPayables.caseId, ref.id),
-        eq(townPayables.kind, 'refund'),
-        inArray(townPayables.sourceKey, rulesSharingLines(rule)),
-        isNull(townPayables.closedOn),
-      ),
-    )
-  return row?.cents ?? 0
 }
 
 async function settledSoFar(tx: Tx, ref: CaseRef, key: string): Promise<RefundSettlement> {
@@ -273,11 +238,13 @@ export async function settleRefund(
   await lockCaseRow(tx, ref)
   const already = await settledSoFar(tx, ref, rule.key)
   const lines = ruleLines(await assessedLines(tx, ref.id), rule)
-  const lowered = already.reducedCents + (await loweredAtPayout(tx, ref, rule.key))
+  const paidOut = (await refundPayableTotals(tx, ref, [rule.key])).paidOutCents
+  const lowered = already.reducedCents + paidOut
   const feeCents = assessedCents(lines) + lowered
   const late = await lateUnitsOf(tx, ref, { rule, on: input.on }, signal)
   const amount = refundCents(rule.amount, { feeCents, ...late })
-  const room = assessedCents(lines) - (await owedUnpaid(tx, ref, rule))
+  const owed = await refundPayableTotals(tx, ref, rulesSharingLines(rule))
+  const room = assessedCents(lines) - owed.unpaidCents
   const due = Math.min(amount - already.reducedCents - already.payableCents, room)
   if (due <= 0) return NOTHING
   const cuts = cutsFor(lines, await paidByLine(tx, ref.id), due)

@@ -45,6 +45,32 @@ async function openCase(pack: StatePack): Promise<void> {
 }
 
 async function payInFull(): Promise<string> {
+  return await payPart(10000)
+}
+
+async function payOutPart(entry: string, day: string): Promise<void> {
+  const [payable] = await handle.db.select().from(townPayables)
+  const party = await handle.db.query.projectParties.findFirst()
+  const { payOutAction } = await import('@/app/(staff)/staff/money/actions')
+  const paidOut = await postAction(
+    handle.db,
+    await staffActor(handle.db, 'finance'),
+    payOutAction,
+    {
+      payableId: payable?.id ?? '',
+      paidOn: day,
+      payeePartyId: party?.id ?? '',
+      method: 'check',
+      reference: 'Check 2214',
+      reversesEntryId: entry,
+    },
+    at16(day),
+  )
+  expect(paidOut).toMatchObject({ ok: true })
+  expect((await handle.db.select().from(townPayables))[0]?.closedOn).toBeNull()
+}
+
+async function payPart(cents: number): Promise<string> {
   const [assessment] = await handle.db
     .select()
     .from(feeAssessments)
@@ -54,7 +80,7 @@ async function payInFull(): Promise<string> {
     world.staff,
     {
       method: 'cash',
-      amountCents: 10000,
+      amountCents: cents,
       payerName: 'Pat Applicant',
       allocations: [
         {
@@ -63,7 +89,7 @@ async function payInFull(): Promise<string> {
           feeAssessmentId: assessment?.id ?? '',
           stage: 'at_intake',
           feeCode: XX_INTAKE_LINE,
-          amountCents: 10000,
+          amountCents: cents,
         },
       ],
     },
@@ -231,5 +257,29 @@ describe('a decision after fees are barred', () => {
       at16('2027-02-18'),
     )
     expect(sent).toMatchObject({ ok: true })
+  })
+})
+
+describe('a refund paid out in part', () => {
+  it('measures a later settlement against the fee as first assessed', async () => {
+    await openCase(xxRateRefundPack())
+    const part = await payPart(2000)
+    await payPart(8000)
+    await runVocabularySweeps(handle.db, '2027-02-18' as CivilDate, signal)
+    await payOutPart(part, '2027-02-19')
+    await runVocabularySweeps(handle.db, '2027-02-20' as CivilDate, signal)
+    expect(await settlements()).toEqual([
+      ['2027-02-18', 0, 3000],
+      ['2027-02-20', 0, 2000],
+    ])
+  })
+
+  it('keeps the paid-out cut on a reassessment', async () => {
+    await openCase(xxRefundPack('met_late'))
+    const part = await payPart(4000)
+    await payPart(6000)
+    await decideLate()
+    await payOutPart(part, '2027-02-19')
+    expect(await reassessIntake()).toBe(6000)
   })
 })
