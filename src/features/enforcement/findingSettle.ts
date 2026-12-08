@@ -51,6 +51,8 @@ async function discardDrafts(tx: Tx, actor: Actor, caseId: string, signal: Abort
     .select()
     .from(enforcementOrders)
     .where(and(eq(enforcementOrders.caseId, caseId), eq(enforcementOrders.state, PRE_FILING_STATE)))
+    .orderBy(enforcementOrders.id)
+    .for('update')
   const run = { actor, signal, now: new Date() }
   for (const draft of drafts) {
     const today = await townToday(tx, run.now, signal)
@@ -145,6 +147,8 @@ export async function settleCompliedOrders(
     .select()
     .from(enforcementOrders)
     .where(and(eq(enforcementOrders.caseId, caseId), eq(enforcementOrders.stateCategory, 'active')))
+    .orderBy(enforcementOrders.id)
+    .for('update')
   if (orders.length === 0) return
   const findings = await tx
     .select({ id: violationFindings.id, status: violationFindings.status })

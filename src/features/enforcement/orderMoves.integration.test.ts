@@ -3,6 +3,7 @@ import { roleCapabilities } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { recordAnswer } from '@/features/enforcement/answers'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
+import { ENFORCEMENT_ORDER_OWNERS } from '@/features/lifecycle/kinds/enforcementOrder'
 import { clocksForCase } from '@/features/lifecycle/store/caseClocks'
 import { caseEventsFor } from '@/features/lifecycle/store/events'
 import { setActivePackForTest } from '@/features/packs/registry'
@@ -154,7 +155,7 @@ describe('order service, answers and court steps as order moves', () => {
 
   it('refuses each order move on the generic action', async () => {
     const { rowVersion } = await orderRowOf(handle.db, order)
-    for (const key of ['record_service', 'answer', 'court_filing', 'enter_judgment']) {
+    for (const key of ['record_service', 'answer', 'court_filing', 'enter_judgment'] as const) {
       expect(
         await postMoveForm(handle.db, world.officer, {
           ref: order,
@@ -163,7 +164,7 @@ describe('order service, answers and court steps as order moves', () => {
           values: { acted_on: '2027-04-01' },
           now: at('2027-04-01'),
         }),
-      ).toMatchObject({ ok: false })
+      ).toMatchObject({ ok: false, error: ENFORCEMENT_ORDER_OWNERS.get(key) })
     }
   })
 

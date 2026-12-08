@@ -11,6 +11,7 @@ import { openAppealCase, resolveAppealCase } from '@/features/enforcement/appeal
 import { targetIssuer } from '@/features/enforcement/appealStayChecks'
 import { lockCase } from '@/features/enforcement/cases'
 import { mustMoveOrder, type OrderRun, orderOffers } from '@/features/enforcement/orderLifecycle'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { civilDateSchema } from '@/features/packs/schema'
 import { townToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
@@ -46,44 +47,49 @@ export async function recordEnforcementAppeal(
   const parsed = AppealSchema.safeParse(input)
   if (!parsed.success) return err('invalid')
   const value = parsed.data
-  return await transactionResult(db, async (tx) => {
-    if (value.filedOn > (await townToday(tx, now, signal))) return err('date_in_future')
-    const issuer = await targetIssuer(tx, value.caseId, value.targetKind, value.targetId)
-    if (issuer === undefined) return err('target_not_found')
-    const appealId = await openAppealCase(
-      tx,
-      {
-        target: { kind: value.targetKind, id: value.targetId, caseId: value.caseId },
-        filedOn: value.filedOn,
-        appellantName: value.appellantName,
-      },
-      { actor, signal, now },
-    )
-    const [row] = await tx
-      .insert(enforcementAppeals)
-      .values({
-        appealId,
-        caseId: value.caseId,
-        targetKind: value.targetKind,
-        targetId: value.targetId,
-        filedOn: value.filedOn,
-        appellantName: value.appellantName,
-        recordedBy: actor.userId,
-      })
-      .returning({ id: enforcementAppeals.id })
-    await writeAudit(
-      tx,
-      {
-        actor: { kind: 'user', userId: actor.userId },
-        action: 'enforcement.appeal_filed',
-        entityType: 'enforcement_case',
-        entityId: value.caseId,
-        after: { appealId: row?.id, targetKind: value.targetKind, filedOn: value.filedOn },
-      },
-      signal,
-    )
-    return ok({ appealId: row?.id ?? '' })
-  })
+  return await transactionResult<{ appealId: string }, 'target_not_found' | 'date_in_future'>(
+    db,
+    async (tx) => {
+      await lockClosuresShared(tx)
+      if (value.filedOn > (await townToday(tx, now, signal))) return err('date_in_future')
+      const issuer = await targetIssuer(tx, value.caseId, value.targetKind, value.targetId)
+      if (issuer === undefined) return err('target_not_found')
+      const opened = await openAppealCase(
+        tx,
+        {
+          target: { kind: value.targetKind, id: value.targetId, caseId: value.caseId },
+          filedOn: value.filedOn,
+          appellantName: value.appellantName,
+        },
+        { actor, signal, now },
+      )
+      if (!opened.ok) return opened
+      const [row] = await tx
+        .insert(enforcementAppeals)
+        .values({
+          appealId: opened.value,
+          caseId: value.caseId,
+          targetKind: value.targetKind,
+          targetId: value.targetId,
+          filedOn: value.filedOn,
+          appellantName: value.appellantName,
+          recordedBy: actor.userId,
+        })
+        .returning({ id: enforcementAppeals.id })
+      await writeAudit(
+        tx,
+        {
+          actor: { kind: 'user', userId: actor.userId },
+          action: 'enforcement.appeal_filed',
+          entityType: 'enforcement_case',
+          entityId: value.caseId,
+          after: { appealId: row?.id, targetKind: value.targetKind, filedOn: value.filedOn },
+        },
+        signal,
+      )
+      return ok({ appealId: row?.id ?? '' })
+    },
+  )
 }
 
 const ResolveSchema = z.object({
@@ -107,7 +113,11 @@ export async function resolveEnforcementAppeal(
   const parsed = ResolveSchema.safeParse(input)
   if (!parsed.success) return err('invalid')
   const value = parsed.data
-  return await transactionResult(db, async (tx) => {
+  return await transactionResult<
+    void,
+    'forbidden' | 'invalid' | 'not_found' | 'already_resolved' | 'date_in_future'
+  >(db, async (tx) => {
+    await lockClosuresShared(tx)
     if (value.resolvedOn > (await townToday(tx, now, signal))) return err('date_in_future')
     const [target] = await tx
       .select({ caseId: enforcementAppeals.caseId })
@@ -130,7 +140,7 @@ export async function resolveEnforcementAppeal(
     const orderId = appeal.targetKind === 'order' ? appeal.targetId : null
     const run = { actor, signal, now }
     if (appeal.appealId !== null) {
-      await resolveAppealCase(
+      const resolved = await resolveAppealCase(
         tx,
         {
           appealId: appeal.appealId,
@@ -140,6 +150,7 @@ export async function resolveEnforcementAppeal(
         },
         run,
       )
+      if (!resolved.ok) return resolved
     } else if (value.outcome === 'annulled' && orderId !== null) {
       await annulWithoutCase(tx, orderId, value.resolvedOn, run)
     }

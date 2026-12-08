@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Tx } from '@/db/client'
 import { caseTransitions, violationNotices } from '@/db/schema'
@@ -10,6 +10,7 @@ import { loadPack } from '@/features/packs/loadPack'
 import { activePack } from '@/features/packs/registry'
 import type { AppealRoute } from '@/features/packs/schema'
 import type { CivilDate } from '@/types/civilDate'
+import { err, ok, type Result } from '@/types/result'
 import { lastMoveOn, laterOf, nowCovering, type OrderRun } from './orderLifecycle'
 
 type TargetKind = 'order' | 'notice'
@@ -38,10 +39,11 @@ async function parentMove(
   const [notice] =
     target.kind === 'notice'
       ? await tx
-          .select({ sentOn: violationNotices.sentOn })
+          .select({ documentId: violationNotices.documentId })
           .from(violationNotices)
           .where(eq(violationNotices.id, target.id))
       : []
+  if (target.kind === 'notice' && (notice?.documentId ?? null) === null) return null
   const [move] = await tx
     .select({ id: caseTransitions.id, effectiveOn: caseTransitions.effectiveOn })
     .from(caseTransitions)
@@ -51,7 +53,9 @@ async function parentMove(
         eq(caseTransitions.caseId, caseId),
         inArray(caseTransitions.transitionKey, keys),
         isNull(caseTransitions.supersededAt),
-        ...(notice === undefined ? [] : [eq(caseTransitions.effectiveOn, notice.sentOn)]),
+        ...(notice === undefined
+          ? []
+          : [sql`${caseTransitions.payload}->>'document_id' = ${notice.documentId}`]),
       ),
     )
     .orderBy(desc(caseTransitions.seq))
@@ -67,11 +71,11 @@ export async function openAppealCase(
     appellantName: string
   },
   run: OrderRun,
-): Promise<string | null> {
+): Promise<Result<string | null, 'target_not_found'>> {
   const route = routeFor(filing.target.kind)
-  if (route === null) return null
+  if (route === null) return ok(null)
   const move = await parentMove(tx, route, filing.target)
-  if (move === null) return null
+  if (move === null) return err('target_not_found')
   const filedOn = laterOf(filing.filedOn, move.effectiveOn as CivilDate)
   const opened = await openAppeal(
     tx,
@@ -94,7 +98,7 @@ export async function openAppealCase(
       },
     )
   }
-  return opened.value.appealId
+  return ok(opened.value.appealId)
 }
 
 const RESOLUTION = new Map<string, { purpose: MovePurpose; outcome?: string }>([
@@ -108,11 +112,11 @@ export async function resolveAppealCase(
   tx: Tx,
   appeal: { appealId: string; orderId: string | null; outcome: string; resolvedOn: CivilDate },
   run: OrderRun,
-): Promise<void> {
+): Promise<Result<void, 'forbidden'>> {
   const resolution = RESOLUTION.get(appeal.outcome)
-  if (resolution === undefined) return
+  if (resolution === undefined) return ok(undefined)
   const orderOn =
-    appeal.orderId === null
+    appeal.orderId === null || resolution.purpose !== 'overturn'
       ? null
       : await lastMoveOn(tx, { kind: 'enforcement_order', id: appeal.orderId })
   const on = laterOf(appeal.resolvedOn, orderOn)
@@ -128,6 +132,7 @@ export async function resolveAppealCase(
     run.signal,
     nowCovering(run.now, on),
   )
+  if (!moved.ok && moved.error === 'forbidden') return err('forbidden')
   if (!moved.ok) {
     throw new AppError(
       ErrorIds.DB_INVARIANT,
@@ -137,4 +142,5 @@ export async function resolveAppealCase(
       },
     )
   }
+  return ok(undefined)
 }

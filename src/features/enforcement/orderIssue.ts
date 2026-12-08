@@ -17,7 +17,7 @@ import { attachDocument } from '@/features/documents/attach'
 import { lockCase } from '@/features/enforcement/cases'
 import { designationOn } from '@/features/enforcement/designations'
 import { contentProblem, issueBlock } from '@/features/enforcement/orderIssueChecks'
-import { mustMoveOrder, openOrder } from '@/features/enforcement/orderLifecycle'
+import { moveOrder, type OrderRun, openOrder } from '@/features/enforcement/orderLifecycle'
 import { renderOrderPdf } from '@/features/enforcement/orderPdf'
 import { provisionKindOpenFor } from '@/features/enforcement/provisionKindCutoff'
 import { stayFor } from '@/features/enforcement/stay'
@@ -34,6 +34,7 @@ import {
 import { documentFrame } from '@/features/pdf/documentFrame'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import { publishedTemplate } from '@/features/templates/findTemplate'
+import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 
 const ORDERABLE_STATUSES: readonly EnforcementStatus[] = ['violation_found', 'order_issued']
@@ -85,6 +86,20 @@ async function lockedDraft(
   if (order.state !== PRE_FILING_STATE) return err('not_a_draft')
   if (order.rowVersion !== value.expectedRowVersion) return err('stale_version')
   return ok(order)
+}
+
+async function issueMove(
+  tx: Tx,
+  orderId: string,
+  issuedOn: CivilDate,
+  run: OrderRun,
+): Promise<Result<void, 'stayed'>> {
+  const moved = await moveOrder(tx, orderId, { purpose: 'issue_order', on: issuedOn }, run)
+  if (moved.ok) return ok(undefined)
+  if (moved.error === 'blocked_by_hold') return err('stayed')
+  throw new AppError(ErrorIds.DB_INVARIANT, 'The order could not be issued', {
+    error: moved.error,
+  })
 }
 
 export async function issueOrder(
@@ -171,7 +186,8 @@ export async function issueOrder(
     )
     const run = { actor, signal, now }
     await openOrder(tx, order, value.issuedOn, run)
-    await mustMoveOrder(tx, order.id, { purpose: 'issue_order', on: value.issuedOn }, run)
+    const issued = await issueMove(tx, order.id, value.issuedOn, run)
+    if (!issued.ok) return issued
     await tx
       .update(enforcementOrders)
       .set({ issuedOn: value.issuedOn, issuedBy: actor.userId, documentId: attached.documentId })
