@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { caseHolds, enforcementFines } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
+import { fineBalance } from '@/features/enforcement/fines'
 import { fineDueCents } from '@/features/ledger/fineDue'
 import { postEntry } from '@/features/ledger/postEntry'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
@@ -145,7 +146,21 @@ describe('a fine that accrues by day', () => {
         ),
       )
     expect(await payClosed(25001)).toEqual({ ok: false, error: 'over_allocated' })
-    expect(await payClosed(25000)).toMatchObject({ ok: true })
+    expect(await payClosed(10000)).toMatchObject({ ok: true })
+    expect(await fineBalance(handle.db, closed, signal)).toEqual({
+      imposedCents: 25000,
+      paidCents: 10000,
+      dueCents: 15000,
+    })
+  })
+
+  it('counts a reduced fine as imposed at its reduced amount', async () => {
+    expect(await vote('100.00')).toMatchObject({ ok: true })
+    expect(await fineBalance(handle.db, fineId, signal)).toEqual({
+      imposedCents: 10000,
+      paidCents: 0,
+      dueCents: 10000,
+    })
   })
 
   it('refuses a reduced amount that is not money', async () => {
