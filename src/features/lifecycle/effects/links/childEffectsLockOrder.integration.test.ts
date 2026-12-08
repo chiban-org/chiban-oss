@@ -8,6 +8,7 @@ import { setActivePackForTest } from '@/features/packs/registry'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { openHookCase, setupHookWorld } from '@/test/hookWorld'
 import { at16, eventRows, type LifecycleWorld } from '@/test/lifecycleFixtures'
+import { runWhileCaseLocked, skipLockedRows } from '@/test/lockOrder'
 import {
   XX_APPEAL_CHILD_OF,
   XX_CHILDREN_PACK,
@@ -109,5 +110,30 @@ describe('child effects run at the same time', () => {
     expect((await eventRows(handle.db, child)).map(([key]) => key)).toContain(
       XX_RECONSIDERATION_OPENED,
     )
+  })
+
+  it('locks the parent before the child when the appeal decision amends the parent', async () => {
+    const outcome = await runWhileCaseLocked(handle.db, parent, decideAppeal, (t) =>
+      skipLockedRows(t, child),
+    )
+    expect(outcome).toMatchObject({ finishedWhileLocked: false, rowFreeToHolder: true })
+    expect(outcome.result).toMatchObject({ ok: true })
+  })
+
+  it('reaches the child after locking the parent on the reconsideration', async () => {
+    const reconsiderOnPanel = () =>
+      submitPanelForm(
+        handle.db,
+        world.staff,
+        parent,
+        'reconsider_children',
+        { acted_on: '2027-05-01' },
+        at16('2027-05-01'),
+      )
+    const outcome = await runWhileCaseLocked(handle.db, child, reconsiderOnPanel, (t) =>
+      skipLockedRows(t, parent),
+    )
+    expect(outcome).toMatchObject({ finishedWhileLocked: false, rowFreeToHolder: false })
+    expect(outcome.result).toMatchObject({ ok: true })
   })
 })
