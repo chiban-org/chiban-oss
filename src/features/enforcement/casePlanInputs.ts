@@ -19,11 +19,12 @@ import { buildOrderDetail } from '@/features/enforcement/caseDetail'
 import { purposesOffered } from '@/features/enforcement/caseLifecycle'
 import { remedyFactsFor, withRemedyFacts } from '@/features/enforcement/caseRemedies'
 import { purposesArriving } from '@/features/enforcement/caseStates'
-import { casePlanCure, packHasCureRules } from '@/features/enforcement/cureRules'
+import { casePlanCure, packHasCureRules, withClockDues } from '@/features/enforcement/cureRules'
 import { serviceStateOf } from '@/features/enforcement/service'
 import { staysFor } from '@/features/enforcement/stay'
 import type { CasePlanInput } from '@/features/enforcement/workPlan'
 import { fineDueByIds } from '@/features/ledger/fineDue'
+import { instanceDuesFor } from '@/features/lifecycle/vocabulary/clockStarts/instanceClocks'
 import type { CivilDate } from '@/types/civilDate'
 
 function groupBy<T>(items: readonly T[], key: (item: T) => string): Map<string, T[]> {
@@ -141,12 +142,16 @@ export async function loadCasePlanInputs(
     db,
     caseRows.filter((r) => r.cureRuleKey !== null).map((r) => r.id),
   )
+  const clockDues = new Map([
+    ...(await instanceDuesFor(db, 'enforcement_order', orderIds)),
+    ...(await instanceDuesFor(db, 'enforcement_case', caseIds)),
+  ])
   const findingsBy = groupBy(findings, (f) => f.caseId)
   const noticesBy = groupBy(notices, (n) => n.caseId)
   const ordersBy = groupBy(orders, (o) => o.caseId)
   const finesBy = groupBy(fines, (f) => f.caseId)
   const referralsBy = groupBy(referrals, (r) => r.caseId)
-  const cureBy = groupBy(cureRows, (r) => r.caseId)
+  const cureBy = groupBy(withClockDues(cureRows, clockDues), (r) => r.caseId)
   const cureKeyBy = new Map(caseRows.map((r) => [r.id, r.cureRuleKey]))
   const stateBy = new Map(stateRows.map((r) => [r.id, r]))
   const citationBy = await casePlanCitationsById(db, caseIds, today, signal)
@@ -180,6 +185,7 @@ export async function loadCasePlanInputs(
           stepsBy.get(row.id) ?? [],
           stay,
           today,
+          clockDues,
         ),
       ),
       fines: (finesBy.get(caseId) ?? []).map((row) => ({ row, dueCents: dues.get(row.id) ?? 0 })),

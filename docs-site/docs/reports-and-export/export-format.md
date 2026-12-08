@@ -1563,6 +1563,12 @@ File: `data/enforcement_fines.ndjson`. Ordered by id.
 - `kind`: text
 - `rule_key`: text, nullable
 - `amount_cents`: integer
+- `per_day_cents`: integer, nullable
+- `accrues_from`: date, nullable
+- `accrues_until`: date, nullable
+- `cap_cents`: integer, nullable
+- `reduced_to_cents`: integer, nullable
+- `reduced_by_transition_id`: uuid, nullable
 - `imposed_on`: date
 - `court`: text, nullable
 - `docket`: text, nullable
@@ -1575,6 +1581,7 @@ File: `data/enforcement_fines.ndjson`. Ordered by id.
 References:
 - `case_id` refers to `enforcement_cases`
 - `order_id` refers to `enforcement_orders`
+- `reduced_by_transition_id` refers to `case_transitions`
 - `judgment_step_id` refers to `order_court_steps`
 - `counsel_outcome_id` refers to `counsel_outcomes`
 - `citation_id` refers to `citations`
@@ -1645,6 +1652,7 @@ File: `data/fee_assessments.ndjson`. Ordered by id.
 - `sequence`: integer
 - `schedule_version_id`: uuid
 - `computation`: jsonb
+- `payer_shares`: jsonb, nullable
 - `total_cents`: integer
 - `assessed_by`: text
 - `assessed_at`: timestamp with time zone

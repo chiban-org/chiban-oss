@@ -4,6 +4,7 @@ import { feeAssessments } from '@/db/schema'
 import { type AnyActor, actorLabel, toAuditActor } from '@/features/audit/actorRef'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { FeeComputation, FeeLineResult } from '@/features/fees/computeFees'
+import { payerSharesOf } from '@/features/fees/payerShares'
 import type { FeeStageKey } from '@/features/ledger/types'
 
 const REFUNDED_STEP = 'Refunded: no land use restriction was imposed'
@@ -19,6 +20,9 @@ function cleared(line: FeeLineResult, codes: ReadonlySet<string>): FeeLineResult
     ...line,
     amount: { value: 0, source: 'manual_override', replaced },
     explanation: [...line.explanation, REFUNDED_STEP],
+    ...(line.payerShares === undefined
+      ? {}
+      : { payerShares: line.payerShares.map((share) => ({ ...share, cents: 0 })) }),
   }
 }
 
@@ -51,6 +55,7 @@ export async function clearRestrictionAssessment(
     sequence: latest.sequence + 1,
     scheduleVersionId: latest.scheduleVersionId,
     computation,
+    payerShares: payerSharesOf(computation),
     totalCents,
     assessedBy: actorLabel(actor),
   })

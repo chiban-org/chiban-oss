@@ -1,0 +1,1 @@
+ALTER TABLE "fee_assessments" ADD COLUMN "payer_shares" jsonb;

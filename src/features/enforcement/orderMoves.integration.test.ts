@@ -28,6 +28,7 @@ import {
   serviceForm,
 } from '@/test/orderServiceFixtures'
 import { XX_PACK } from '@/test/packs/xx'
+import { instanceDueOf } from '@/test/packs/xx/vocabulary/clockStartsDues'
 import { postAction, postMoveForm } from '@/test/panelForm'
 
 const { serviceEventAction, courtStepAction } = await import(
@@ -93,14 +94,18 @@ describe('order service, answers and court steps as order moves', () => {
     expect(await serve(world.officer, tenant, '2027-03-03')).toMatchObject({ ok: true })
     expect(await orderRowOf(handle.db, order)).toMatchObject({ state: 'served' })
     expect(await eventKeysOf(order)).toContain('order_served')
-    expect(await clocksForCase(handle.db, order)).toEqual([])
+    expect((await clocksForCase(handle.db, order)).map((c) => c.instanceKey).sort()).toEqual(
+      [owner, tenant].sort(),
+    )
   })
 
   it('keeps each recipient answer due from its own service date', async () => {
     const [owner, tenant] = await listTwoRecipients(world, order, '2027-02-27')
     await serve(world.officer, owner, '2027-03-01')
     await serve(world.officer, tenant, '2027-03-03')
-    expect((await recipientsOf(handle.db, order)).map((r) => r.answerDue)).toEqual([
+    const recipients = await recipientsOf(handle.db, order)
+    const dues = await Promise.all(recipients.map((r) => instanceDueOf(handle.db, r.id)))
+    expect(dues).toEqual([
       expect.objectContaining({ startDate: '2027-03-03' }),
       expect.objectContaining({ startDate: '2027-03-01' }),
     ])

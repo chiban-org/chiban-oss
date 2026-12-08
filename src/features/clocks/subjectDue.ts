@@ -1,7 +1,7 @@
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import { computeDue } from '@/features/clocks/computeDue'
 import { describeCounting } from '@/features/clocks/describeCounting'
-import { dueInputFor } from '@/features/clocks/ruleEngine'
+import { calendarUnit, dueInputFor } from '@/features/clocks/ruleEngine'
 import type { TownCalendar } from '@/features/clocks/townCalendar'
 import type { ClockRule } from '@/features/packs/schema'
 import { type CivilDate, daysBetween } from '@/types/civilDate'
@@ -58,14 +58,25 @@ export function computeSubjectDue(
   opts?: { statedDue?: CivilDate; officeClosureRelief?: false },
 ): SubjectDue {
   const length = rule.length
-  if ('cases' in length || 'fromSetting' in length || length.unit === 'none') {
+  if (
+    'cases' in length ||
+    'fromSetting' in length ||
+    length.unit === 'none' ||
+    length.unit === 'hours' ||
+    length.unit === 'from_payload'
+  ) {
     throw new AppError(ErrorIds.PACK_INVALID, 'Subject due dates need a fixed-length rule', {
       key: rule.key,
     })
   }
   if (length.unit === 'stated_date') return statedDateDue(rule, startDate, ctx, opts?.statedDue)
   const input = {
-    ...dueInputFor(rule, { unit: length.unit, value: length.value }, startDate, ctx.calendar),
+    ...dueInputFor(
+      rule,
+      { unit: calendarUnit(length.unit), value: length.value },
+      startDate,
+      ctx.calendar,
+    ),
     ...(opts?.officeClosureRelief === false ? { officeClosureRelief: false as const } : {}),
   }
   const result = computeDue(input)
