@@ -25,6 +25,7 @@ import {
 } from '@/features/decisions/significance'
 import { type BoardVoteChoices, boardVoteChoices } from '@/features/decisions/voteChoices'
 import { servesApplication } from '@/features/hearings/caseOwner'
+import { hearingBoardByFact } from '@/features/hearings/hearingAuthority'
 import { HEARING_KIND_LABELS } from '@/features/hearings/labels'
 import { hearingText, loadApplicationAppealNodes } from '@/features/hearings/views'
 import { isFiledIntake } from '@/features/lifecycle/applicationStanding'
@@ -90,6 +91,31 @@ async function noHearingForm(
   }
 }
 
+async function meetingsOf(db: Db, boardId: string | null) {
+  if (boardId === null) return []
+  return await db
+    .select()
+    .from(boardMeetings)
+    .where(eq(boardMeetings.boardId, boardId))
+    .orderBy(asc(boardMeetings.meetingDate))
+}
+
+type Meeting = Awaited<ReturnType<typeof meetingsOf>>[number]
+
+async function hearingBoardOf(
+  db: Db,
+  app: ApplicationContext,
+  classified: { kind: string; row: { id: string } | null; meetings: Meeting[] },
+  signal: AbortSignal,
+): Promise<{ boardId: string; meetings: Meeting[] }> {
+  const kind = await hearingBoardByFact(db, app, signal)
+  if (kind === null || kind === classified.kind) {
+    return { boardId: classified.row?.id ?? '', meetings: classified.meetings }
+  }
+  const row = await boardForKind(db, kind, signal)
+  return { boardId: row?.id ?? '', meetings: await meetingsOf(db, row?.id ?? null) }
+}
+
 export async function loadApplicationHearingsPanel(
   db: Db,
   actor: Actor,
@@ -107,14 +133,13 @@ export async function loadApplicationHearingsPanel(
   const finished = isTerminalCategory(app.stateCategory)
   const canRoute = !finished && (await hasCapability(db, actor.userId, 'review.assign', signal))
   const today = await townToday(db, new Date(), signal)
-  const meetings =
-    boardRow === null
-      ? []
-      : await db
-          .select()
-          .from(boardMeetings)
-          .where(eq(boardMeetings.boardId, boardRow.id))
-          .orderBy(asc(boardMeetings.meetingDate))
+  const meetings = await meetingsOf(db, boardRow?.id ?? null)
+  const hearing = await hearingBoardOf(
+    db,
+    app,
+    { kind: boardKind, row: boardRow, meetings },
+    signal,
+  )
   const held = await db
     .select({ hearing: hearings, meeting: boardMeetings })
     .from(hearings)
@@ -127,7 +152,7 @@ export async function loadApplicationHearingsPanel(
     .where(eq(boardDecisions.applicationId, applicationId))
     .orderBy(asc(boardDecisions.votedOn))
   const summary = await trcSummary(db, actor, applicationId, signal)
-  const eligible = await meetingEligibility(db, app, boardRow?.id ?? '', today, signal)
+  const eligible = await meetingEligibility(db, app, hearing.boardId, today, signal)
   const step = boardAcceptanceStep(app)
   const filedIntake = isFiledIntake(app)
   const awaitsStaffAcceptance = filedIntake && step === 'staff'
@@ -151,7 +176,7 @@ export async function loadApplicationHearingsPanel(
     canMove: legislativeBoardOf(app) !== null,
     canRoute,
     canSchedule: !finished && !awaitsStaffAcceptance,
-    scheduleMeetings: meetings
+    scheduleMeetings: hearing.meetings
       .filter((m) => m.status === 'scheduled' && m.meetingDate >= today)
       .map((m) => ({
         id: m.id,

@@ -1,4 +1,6 @@
+import { eq } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
+import { boards } from '@/db/schema'
 import type { ApplicationContext } from '@/features/applications/context'
 import { loadFactContext } from '@/features/lifecycle/facts/evaluate'
 import { pinnedLifecycle, stateOf } from '@/features/lifecycle/pinnedLifecycle'
@@ -6,6 +8,8 @@ import { resolveAuthority } from '@/features/lifecycle/steps/vocabulary/authorit
 import { loadPack } from '@/features/packs/loadPack'
 import type { BoardKind } from '@/features/packs/schema'
 import type { Lifecycle, LifecycleState } from '@/features/packs/schema/lifecycle'
+import { currentBinding } from '@/features/slots/caseBindings'
+import { authoritySlotOf } from '@/features/slots/declaredSlots'
 
 function opensHearingFrom(lifecycle: Lifecycle, state: string): boolean {
   return lifecycle.transitions.some(
@@ -26,15 +30,30 @@ function pinnedOf(app: ApplicationContext): Lifecycle | null {
   return pinnedLifecycle(loadPack(), app.lifecycleKey, app.lifecycleVersion)
 }
 
+async function boundBoardKind(
+  db: DbOrTx,
+  app: ApplicationContext,
+  authority: string | null,
+): Promise<string | null> {
+  if (authority === null || authoritySlotOf(authority) === undefined) return authority
+  const binding = await currentBinding(db, { kind: 'application', id: app.id }, authority)
+  if (binding?.boardId === null || binding?.boardId === undefined) return null
+  const [board] = await db
+    .select({ kind: boards.kind })
+    .from(boards)
+    .where(eq(boards.id, binding.boardId))
+  return board?.kind ?? null
+}
+
 async function resolvedOf(
   db: DbOrTx,
   app: ApplicationContext,
   state: LifecycleState,
   signal: AbortSignal,
 ): Promise<string | null> {
-  if (state.authorityBy === undefined) return state.authority ?? null
+  if (state.authorityBy === undefined) return await boundBoardKind(db, app, state.authority ?? null)
   const facts = await loadFactContext(db, { kind: 'application', id: app.id }, signal)
-  return resolveAuthority(state, facts)
+  return await boundBoardKind(db, app, resolveAuthority(state, facts))
 }
 
 export async function hearingBoardByFact(
