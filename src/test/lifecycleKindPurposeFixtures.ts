@@ -167,6 +167,14 @@ export const CHILD_ORDER_FIXTURE: Lifecycle = {
       ],
     },
     {
+      key: 'notify_case',
+      label: 'Notify the case',
+      from: 'ready',
+      purpose: 'send_notice',
+      ...OFFICIAL_STEP,
+      effects: [{ type: 'emit_on_parent', event: 'cure_notice_sent', link: 'xx.order_of' }],
+    },
+    {
       key: 'comply',
       label: 'Complied with',
       from: ['issued', 'filed_with_court'],

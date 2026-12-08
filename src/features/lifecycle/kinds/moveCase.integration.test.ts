@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { enteredBy } from '@/features/lifecycle/entered'
 import { moveCase } from '@/features/lifecycle/kinds/moveCase'
+import { availableMoves } from '@/features/lifecycle/runner/availableMoves'
 import { caseEventsFor } from '@/features/lifecycle/store/events'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { closureLockFirst } from '@/test/caseLockRace'
@@ -73,6 +74,19 @@ describe('moveCase', () => {
         ),
     )
     expect(moved).toMatchObject({ ok: false, error: 'forbidden' })
+  })
+
+  it('lists a move only to staff holding the kind recorder capability', async () => {
+    const ref = await openedPurposeCase(handle.db, 'records_request', '2027-01-05')
+    const applicationManageOnly = await staffActor(handle.db, 'admin')
+    const keys = async () =>
+      (await availableMoves(handle.db, ref, applicationManageOnly, signal, at('2027-01-06'))).map(
+        (m) => m.transitionKey,
+      )
+    expect(await keys()).toEqual(['resolve'])
+    expect(
+      await withKindHook('records_request', { recorderCapability: () => 'rtk.manage' }, keys),
+    ).toEqual([])
   })
 
   it('returns the outcome of the move that entered the state', async () => {

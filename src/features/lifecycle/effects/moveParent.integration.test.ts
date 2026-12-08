@@ -104,6 +104,17 @@ describe('move_parent', () => {
     expect(outcome).toMatchObject({ finishedWhileLocked: false, rowFreeToHolder: true })
     expect(outcome.result).toMatchObject({ ok: true })
   })
+
+  it('locks the case an emit_on_parent move reaches before the child', async () => {
+    const outcome = await runWhileCaseLocked(
+      handle.db,
+      world.parentCase,
+      () => moveCaseInTransaction(world.order, 'send_notice', '2027-02-26'),
+      (t) => skipLockedRows(t, world.order),
+    )
+    expect(outcome).toMatchObject({ finishedWhileLocked: false, rowFreeToHolder: true })
+    expect(outcome.result).toMatchObject({ ok: true })
+  })
 })
 
 function issuesOf(manifest: PackManifest): string[] {
