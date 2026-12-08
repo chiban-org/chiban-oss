@@ -1,7 +1,7 @@
 import type { DecisionCondition } from '@/db/schema'
 import { parseConditions } from '@/features/decisions/formParsing'
 import type { OnlyWhen } from '@/features/packs/schema/factConditions'
-import { bodyVoteDenominator } from './bodyVoteDenominator'
+import { present, thresholdOutcome } from './bodyVoteThresholds'
 import type { StepAction } from './params'
 
 export interface PriorVote {
@@ -48,25 +48,6 @@ export function classifyAgainst(
   const override =
     recommended !== adopting || (adopting && !sameConditions(prior.conditions, move.conditions))
   return { override, tieAdoption: false, lapseAdoption: false }
-}
-
-interface Threshold {
-  when?: OnlyWhen
-  override?: boolean
-  basis?: string[]
-  outcomes?: string[]
-  votes: 'majority_of_those_voting' | 'majority_of_entire_body'
-  requires?: string[]
-  forbidsBasis?: string[]
-}
-
-function text(payload: Record<string, unknown>, key: string): string {
-  const value = payload[key]
-  return typeof value === 'string' ? value.trim() : ''
-}
-
-function present(payload: Record<string, unknown>, key: string): boolean {
-  return text(payload, key) !== ''
 }
 
 function ballots(payload: Record<string, unknown>): number {
@@ -126,67 +107,6 @@ function defeatedMotionRecords(params: StepAction, payload: Record<string, unkno
   )
 }
 
-function thresholdFor(
-  params: StepAction,
-  payload: Record<string, unknown>,
-  kind: VoteKind,
-  factsHold: (when: OnlyWhen) => boolean,
-): Threshold | null {
-  const thresholds = (params.thresholds as Threshold[] | undefined) ?? []
-  const wantsOverride = kind.override || kind.tieAdoption
-  return (
-    thresholds.find(
-      (t) =>
-        (t.override ?? false) === wantsOverride &&
-        (t.basis === undefined || t.basis.includes(text(payload, 'basis'))) &&
-        (t.outcomes === undefined || t.outcomes.includes(String(payload.outcome))) &&
-        (t.when === undefined || factsHold(t.when)),
-    ) ?? null
-  )
-}
-
-function denominatorOf(
-  params: StepAction,
-  payload: Record<string, unknown>,
-  disqualified: number,
-): number {
-  const count = (key: string) => Number(payload[key] ?? 0)
-  const mode = params.denominator
-  return bodyVoteDenominator(
-    {
-      ...(mode === 'seats' || mode === 'present' || mode === 'eligible'
-        ? { denominator: mode }
-        : {}),
-      ...(typeof params.floor === 'number' ? { floor: params.floor } : {}),
-    },
-    {
-      seats: Number(payload.body_size),
-      present: count('votes_for') + count('votes_against') + count('votes_abstain'),
-      disqualified,
-      recusedInVote: count('votes_recused'),
-    },
-  )
-}
-
-function thresholdProblem(
-  threshold: Threshold,
-  payload: Record<string, unknown>,
-  size: () => number,
-): string | null {
-  if (threshold.votes === 'majority_of_entire_body') {
-    const body = size()
-    if (Number(payload.votes_for) < Math.floor(body / 2) + 1) {
-      return 'majority_of_entire_body_required'
-    }
-  }
-  for (const key of threshold.requires ?? []) {
-    if (!present(payload, key))
-      return key === 'findings' ? 'findings_required' : `field_required:${key}`
-  }
-  if ((threshold.forbidsBasis ?? []).includes(text(payload, 'basis'))) return 'basis_inconsistent'
-  return null
-}
-
 function requiredFieldProblem(params: StepAction, payload: Record<string, unknown>): string | null {
   const rules =
     (params.requiredFields as { outcomes: string[]; fields: string[] }[] | undefined) ?? []
@@ -212,12 +132,7 @@ export function votingProblem(
   }
   const motion = motionProblem(payload)
   if (motion !== null) return motion
-  const threshold = thresholdFor(params, payload, kind, factsHold)
-  if (threshold !== null) {
-    const failed = thresholdProblem(threshold, payload, () =>
-      denominatorOf(params, payload, disqualified),
-    )
-    if (failed !== null) return failed
-  }
+  const failed = thresholdOutcome({ params, payload, kind, factsHold, disqualified })
+  if (failed !== null) return failed
   return requiredFieldProblem(params, payload)
 }
