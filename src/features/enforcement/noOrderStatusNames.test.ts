@@ -29,7 +29,6 @@ const E2_ENFORCEMENT_FILES = [
 const E2_FILES = new Set([
   ...E2_ENFORCEMENT_FILES,
   'src/features/lifecycle/kinds/enforcementOrder.ts',
-  'src/features/officeClosures/moveSubjectDues/orders.ts',
   'src/features/templates/preview/orderSources.ts',
   'src/app/(staff)/staff/enforcement/[caseId]/OrdersSection.tsx',
   'src/app/(staff)/staff/enforcement/[caseId]/AppealsSection.tsx',
@@ -47,7 +46,6 @@ const E2_FILES = new Set([
 const ROOTS = [
   'src/features/enforcement',
   'src/features/lifecycle/kinds',
-  'src/features/officeClosures/moveSubjectDues',
   'src/features/templates/preview',
   'src/app/(staff)/staff/enforcement',
 ]
