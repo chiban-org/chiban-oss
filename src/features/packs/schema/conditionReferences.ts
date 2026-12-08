@@ -1,4 +1,4 @@
-import { APPLICATION_EVENTS } from '@/features/lifecycle/events/applicationEvents'
+import { ENGINE_EVENTS } from '@/features/lifecycle/events/engineEvents'
 import { clockFactConditions } from './clockFacts'
 import { type FactCondition, flattenConditions, type OnlyWhen } from './factConditions'
 import { type LifecycleTransition, RESERVED_EVENTS } from './lifecycle'
@@ -35,7 +35,7 @@ export function acceptedEvents(m: PackManifestData): ReadonlySet<string> {
   return new Set<string>([
     ...RESERVED_EVENTS,
     ...LEGACY_ENGINE_EVENTS,
-    ...APPLICATION_EVENTS,
+    ...Object.values(ENGINE_EVENTS).flat(),
     ...emittedEvents(m),
   ])
 }
@@ -101,7 +101,11 @@ export function usedEvents(m: PackManifestData): ReadonlySet<string> {
   const keys = new Set<string>([...rules.flatMap(clockEventKeys), ...phaseFourEventKeys(m)])
   const conditions = [
     ...rules.flatMap(clockFactConditions),
-    ...[...lifecycleConditions(m), ...phaseFourConditions(m)].flatMap(conditionsWithin),
+    ...[
+      ...lifecycleConditions(m),
+      ...phaseFourConditions(m),
+      ...(m.disclosure ?? []).map((d) => d.disclosable),
+    ].flatMap(conditionsWithin),
   ]
   for (const c of conditions) for (const key of eventOfFact(c)) keys.add(key)
   return keys

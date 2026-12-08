@@ -14,7 +14,11 @@ import { holdBlocksApplication } from '@/features/enforcement/holdReads'
 import { gatesForClosureReason } from '@/features/gates/closureFilter'
 import { evaluateGates, type GateResult } from '@/features/gates/evaluateGates'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
-import type { MovePurpose } from '@/features/lifecycle/purposes'
+import {
+  type ApplicationPurpose,
+  isApplicationPurpose,
+  type MovePurpose,
+} from '@/features/lifecycle/purposes'
 import type { MoveError } from '@/features/lifecycle/runner/types'
 import type { LifecycleTransition } from '@/features/packs/schema/lifecycle'
 import { err, ok, type Result } from '@/types/result'
@@ -47,6 +51,14 @@ function closureReasonMissing(
   )
 }
 
+function recordablePurpose(
+  purpose: MovePurpose,
+  app: ApplicationContext,
+  input: ApplicationMoveInput,
+): purpose is ApplicationPurpose {
+  return isApplicationPurpose(purpose) && !closureReasonMissing(purpose, app, input)
+}
+
 async function staffMayRecordUnpurposed(
   db: DbOrTx,
   actor: Actor,
@@ -73,7 +85,7 @@ export async function staffMayRecordPurpose(
   const can = (capability: 'board.record' | 'enforcement.manage' | 'application.manage') =>
     hasCapability(db, actor.userId, capability, signal)
   if (input.cutover === true) return await hasCapability(db, actor.userId, 'cutover.import', signal)
-  if (closureReasonMissing(purpose, app, input)) return false
+  if (!recordablePurpose(purpose, app, input)) return false
   const underHold = input.holdId !== undefined && HOLD_PURPOSES.includes(purpose)
   if (underHold) return await can('enforcement.manage')
   if (BOARD_RECORDED.includes(purpose)) return await can('board.record')

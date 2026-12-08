@@ -23,12 +23,3 @@ export const APPLICATION_EVENT_LABELS: Readonly<Record<string, string>> = {
   decision_notice_sent: 'Decision notice sent',
   incomplete_notice_sent: 'Notice of incompleteness sent',
 }
-
-export function withApplicationAliases(reserved: readonly string[]): string[] {
-  return reserved.flatMap((key) => {
-    const alias = Object.hasOwn(APPLICATION_EVENT_ALIASES, key)
-      ? APPLICATION_EVENT_ALIASES[key as keyof typeof APPLICATION_EVENT_ALIASES]
-      : undefined
-    return alias === undefined ? [key] : [key, alias]
-  })
-}

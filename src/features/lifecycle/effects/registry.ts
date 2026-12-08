@@ -5,6 +5,7 @@ import { CLOSE_RELATED } from './closeRelated'
 import { ADD_DECISION_NODE } from './decisionNode'
 import { EMIT_ON_PARENT } from './emitOnParent'
 import { PLACE_HOLD, RELEASE_HOLD } from './holdEffects'
+import { MOVE_PARENT } from './moveParent'
 import type { EffectKey } from './params'
 import {
   REMAND_PARENT,
@@ -41,4 +42,5 @@ export const EFFECTS: Record<EffectKey, EffectDef> = {
   cancel_open_inspections: CANCEL_OPEN_INSPECTIONS,
   bind_slot: BIND_SLOT,
   set_parcel_area: SET_PARCEL_AREA,
+  move_parent: MOVE_PARENT,
 }

@@ -72,7 +72,12 @@ async function viewerMay(
     return async (t) =>
       hook?.decidesStaffPermission?.(t) === true && hook.staffMayList !== undefined
         ? await hook.staffMayList(db, viewer, { ref, transition: t }, signal)
-        : await hasCapability(db, viewer.userId, STEP_TYPES[t.action.type].capability, signal)
+        : await hasCapability(
+            db,
+            viewer.userId,
+            hook?.recorderCapability?.(t) ?? STEP_TYPES[t.action.type].capability,
+            signal,
+          )
   }
   const party =
     row.projectId !== null &&

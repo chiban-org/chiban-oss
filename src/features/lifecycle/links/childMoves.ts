@@ -1,4 +1,4 @@
-import type { Tx } from '@/db/client'
+import type { DbOrTx, Tx } from '@/db/client'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { pinnedLifecycle, transitionOf } from '@/features/lifecycle/pinnedLifecycle'
 import { runMove } from '@/features/lifecycle/runner/runMove'
@@ -9,7 +9,7 @@ import { RESERVED_ACTORS } from '@/features/packs/schema/lifecycle'
 import { lockVestingPartners } from '@/features/vesting/partnerLocks'
 import type { CivilDate } from '@/types/civilDate'
 import { err, type Result } from '@/types/result'
-import { type CaseLinkRow, linkKindOf } from './caseLinks'
+import { type CaseLinkRow, linkKindOf, linksOf } from './caseLinks'
 
 export interface ParentInvocation {
   child: CaseRef
@@ -101,4 +101,21 @@ export async function invokeOnParent(
     signal,
     now,
   )
+}
+
+export async function parentLinkThrough(
+  db: DbOrTx,
+  child: CaseRef,
+  linkKind: string,
+): Promise<{ link: CaseLinkRow; parent: CaseRef } | null> {
+  const link = (await linksOf(db, child))
+    .filter(
+      (l) =>
+        l.linkKind === linkKind &&
+        l.endedOn === null &&
+        l.fromKind === child.kind &&
+        l.fromId === child.id,
+    )
+    .at(-1)
+  return link === undefined ? null : { link, parent: { kind: link.toKind, id: link.toId } }
 }
