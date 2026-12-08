@@ -51,6 +51,14 @@ export interface PanelMoveWorld {
 
 const NO_HEARING_HINT = 'Record the hearing as held before recording this vote.'
 const CONSENT_DOCUMENT_FIELD = 'consent_document_'
+const DOCUMENT_STEPS: readonly string[] = [
+  'protest_petition',
+  'offer',
+  'offer_response',
+  'referral',
+  'referral_reply',
+  'performance_guarantee',
+]
 
 function selectOf(field: FormField, choices: readonly PanelChoice[], required: boolean): FormField {
   return { ...field, type: 'select', required, options: [...choices] }
@@ -67,8 +75,8 @@ function vocabularySelectOf(
   if (stepType === 'owner_consent' && f.key === 'document_id') {
     return selectOf(f, choices.caseDocuments, false)
   }
-  if (stepType === 'protest_petition' && f.key === 'document_id') {
-    return selectOf(f, choices.caseDocuments, true)
+  if (DOCUMENT_STEPS.includes(stepType) && f.key === 'document_id') {
+    return selectOf(f, choices.caseDocuments, f.required)
   }
   if (stepType === 'area_election' && f.key === 'area') {
     return selectOf(f, choices.electableAreas, true)
