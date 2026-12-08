@@ -90,10 +90,6 @@ export async function cancelOpenInspections(
         error: moved.error,
       })
     }
-    await tx
-      .update(inspections)
-      .set({ cancelReason: reason })
-      .where(eq(inspections.id, inspection.id))
     await queueForParties(
       tx,
       {

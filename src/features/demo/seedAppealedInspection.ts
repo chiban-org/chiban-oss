@@ -6,6 +6,7 @@ import { checklistItems } from '@/features/inspections/checklistItems'
 import { inspectionPin, linkInspection } from '@/features/inspections/inspectionCase'
 import { cancelOpenInspections } from '@/features/inspections/permitStateEffect'
 import { legacyCategoryOf, withStatus } from '@/features/lifecycle/kinds/legacyCategories'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import type { CivilDate } from '@/types/civilDate'
 
 export async function seedAppealedInspection(
@@ -16,6 +17,7 @@ export async function seedAppealedInspection(
 ): Promise<void> {
   const footing = await checklistItems(db, appealed, 'footing', signal)
   await db.transaction(async (tx) => {
+    await lockClosuresShared(tx)
     const [row] = await tx
       .insert(inspections)
       .values({

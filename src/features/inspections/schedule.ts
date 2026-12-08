@@ -246,6 +246,7 @@ export async function cancelInspection(
     signal,
   )
   return await transactionResult(db, async (tx) => {
+    await lockClosuresShared(tx)
     const locked = (await lockInspectionAfterApplication(tx, input.inspectionId))?.inspection
     if (locked === undefined) return err('not_found')
     const ownRequest = locked.channel === 'portal' && locked.requestedByUserId === actor.userId
@@ -269,7 +270,6 @@ export async function cancelInspection(
       signal,
     )
     if (!moved.ok) return err(moved.error === 'not_moveable' ? 'not_cancellable' : moved.error)
-    await tx.update(inspections).set({ cancelReason: reason }).where(eq(inspections.id, locked.id))
     const pushIds = await announceCancel(tx, actor, { locked, reason }, signal)
     return ok({ pushIds })
   })

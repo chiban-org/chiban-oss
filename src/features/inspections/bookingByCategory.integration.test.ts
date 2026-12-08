@@ -5,6 +5,7 @@ import type { Db } from '@/db/client'
 import { inspections } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { requestInspection } from '@/features/inspections/requestInspection'
+import { cancelInspection } from '@/features/inspections/schedule'
 import { moveCase } from '@/features/lifecycle/kinds/moveCase'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { setupAppLifecycleWorld } from '@/test/appLifecycleWorld'
@@ -152,6 +153,7 @@ describe('the booking column of an NH inspection', () => {
     expect(await inspectionRow(handle.db, i)).toMatchObject({
       state: 'cancelled',
       bookingStatus: 'none',
+      cancelReason: 'staff',
     })
   })
 
@@ -162,6 +164,31 @@ describe('the booking column of an NH inspection', () => {
       handle.db,
       { kind: 'application', id: permit.applicationId },
       () => requestInspection(handle.db, w.official, input, signal, { now: INSPECTION_NOW }),
+    )
+    expect(result).toMatchObject({ ok: true })
+    expect({ waited, free }).toEqual({ waited: 'blocked', free: true })
+  })
+  it('waits for an office closure edit before it cancels an inspection', async () => {
+    const permit = await newIssuedPermit(handle.db, w, 'EL')
+    const made = await requestInspection(
+      handle.db,
+      w.official,
+      await requestInput(permit.applicationId),
+      signal,
+      { now: INSPECTION_NOW },
+    )
+    if (!made.ok) throw new AppError(ErrorIds.DB_INVARIANT, made.error)
+    const { waited, free, result } = await closureLockFirst(
+      handle.db,
+      { kind: 'application', id: permit.applicationId },
+      () =>
+        cancelInspection(
+          handle.db,
+          w.official,
+          { inspectionId: made.value.inspectionId, reason: 'staff', expectedRowVersion: 1 },
+          signal,
+          { now: INSPECTION_NOW },
+        ),
     )
     expect(result).toMatchObject({ ok: true })
     expect({ waited, free }).toEqual({ waited: 'blocked', free: true })
