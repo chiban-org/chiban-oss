@@ -13,7 +13,7 @@ import { transactionResult } from '@/db/transactionResult'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
-import { reopenCaseForResponse } from '@/features/citations/caseReopen'
+import { auditCaseReopened } from '@/features/citations/caseReopen'
 import { lockCaseOfCitation, moveCitation, responseDueOf } from '@/features/citations/citationCase'
 import { recordCitationFine } from '@/features/citations/citationFines'
 import { citationStageOf, isOpenStage } from '@/features/citations/citationStage'
@@ -147,17 +147,10 @@ export async function recordCitationResponse(
     if (input.receivedOn > (await responseDueOf(tx, citation)).due) return err('late')
     const fineIds = defaultOrder === null ? [] : await lockedDefaultFines(tx, citation.id)
     if (fineIds === null) return err('default_fine_paid')
-    if (defaultOrder !== null) {
-      await reopenCaseForResponse(
-        tx,
-        actor,
-        { kase, receivedOn: input.receivedOn },
-        { signal, now },
-      )
-    }
     const move = { citationId: citation.id, purpose: 'respond' as const, outcome: input.kind }
     await moveCitation(tx, actor, { ...move, effectiveOn: input.receivedOn }, { signal, now })
     if (defaultOrder !== null) {
+      await auditCaseReopened(tx, actor, { before: kase, receivedOn: input.receivedOn }, signal)
       const superseding = { order: defaultOrder, fineIds, receivedOn: input.receivedOn, now }
       await supersedeDefaultOrder(tx, actor, superseding, signal)
     }

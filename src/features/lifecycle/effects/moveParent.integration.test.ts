@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { moveCase } from '@/features/lifecycle/kinds/moveCase'
@@ -92,6 +93,27 @@ describe('move_parent', () => {
     await moveChild(world.order, 'court_filing', '2027-03-10', { outcome: 'filed_with_clerk' })
     expect(await loadCaseRow(handle.db, world.parentCase)).toMatchObject({ state: 'in_court' })
     expect(await lastMoveOf(world.parentCase)).toMatchObject({ transitionKey: 'court_by_order' })
+  })
+
+  it('dates the parent move no earlier than the parent range allows', async () => {
+    await handle.db.execute(
+      sql`update case_events set effective_on = '2027-03-01' where case_kind = ${world.parentCase.kind} and case_id = ${world.parentCase.id}`,
+    )
+    const moved = await handle.db.transaction((tx) =>
+      moveCase(
+        tx,
+        world.staff,
+        { case: world.order, purpose: 'issue_order', effectiveOn: '2027-02-26' as CivilDate },
+        signal,
+        at('2027-03-05'),
+      ),
+    )
+    expect(moved).toMatchObject({ ok: true })
+    expect(await lastMoveOf(world.order)).toMatchObject({ effectiveOn: '2027-02-26' })
+    expect(await lastMoveOf(world.parentCase)).toMatchObject({
+      transitionKey: 'record_order',
+      effectiveOn: '2027-03-01',
+    })
   })
 
   it('locks the parent before the child', async () => {

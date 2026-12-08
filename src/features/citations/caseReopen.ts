@@ -1,57 +1,38 @@
-import { AppError, ErrorIds } from '@/constants/errorIds'
+import { eq } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
-import type { enforcementCases } from '@/db/schema'
-import type { SystemActor } from '@/features/audit/actorRef'
+import { enforcementCases } from '@/db/schema'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
-import { offersPurpose } from '@/features/enforcement/caseLifecycle'
-import { moveCase } from '@/features/lifecycle/kinds/moveCase'
-import { townToday } from '@/features/town/today'
 import { formatCivilDate } from '@/lib/formatDate'
 import type { CivilDate } from '@/types/civilDate'
 
-const CITATION_REOPENER: SystemActor = { kind: 'system', job: 'enforcement.citation_response' }
-
 type CaseRow = typeof enforcementCases.$inferSelect
 
-export async function reopenCaseForResponse(
+export async function auditCaseReopened(
   tx: Tx,
   actor: Actor,
-  input: { kase: CaseRow; receivedOn: CivilDate },
-  run: { signal: AbortSignal; now: Date },
+  input: { before: CaseRow; receivedOn: CivilDate },
+  signal: AbortSignal,
 ): Promise<void> {
-  const { kase } = input
-  if (!offersPurpose(kase, 'reopen')) return
-  const moved = await moveCase(
-    tx,
-    CITATION_REOPENER,
-    {
-      case: { kind: 'enforcement_case', id: kase.id },
-      purpose: 'reopen',
-      effectiveOn: await townToday(tx, run.now, run.signal),
-    },
-    run.signal,
-    run.now,
-  )
-  if (!moved.ok) {
-    throw new AppError(ErrorIds.DB_INVARIANT, 'The case of a citation could not be reopened', {
-      caseId: kase.id,
-      error: moved.error,
-    })
-  }
+  const { before } = input
+  const [after] = await tx
+    .select({ state: enforcementCases.state })
+    .from(enforcementCases)
+    .where(eq(enforcementCases.id, before.id))
+  if (after === undefined || after.state === before.state) return
   await writeAudit(
     tx,
     {
       actor: { kind: 'user', userId: actor.userId },
       action: 'enforcement.case_reopened',
       entityType: 'enforcement_case',
-      entityId: kase.id,
-      before: { status: kase.state, closedOn: kase.closedOn },
+      entityId: before.id,
+      before: { status: before.state, closedOn: before.closedOn },
       after: {
-        status: moved.value.state,
+        status: after.state,
         reason: `A timely response dated ${formatCivilDate(input.receivedOn)} superseded the default order.`,
       },
     },
-    run.signal,
+    signal,
   )
 }
