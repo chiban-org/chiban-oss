@@ -5,19 +5,28 @@ import { CASE_KIND_HOOKS } from '@/features/lifecycle/kinds/registry'
 import { chosenDecider, deciderOfChoice } from '@/features/lifecycle/panel/moveDeciderInput'
 import { payloadOf } from '@/features/lifecycle/panel/movePayload'
 import { moveRefusal } from '@/features/lifecycle/panel/moveRefusals'
+import { recordedByStaff } from '@/features/lifecycle/panel/onRecordMoves'
 import { caseVisibility } from '@/features/lifecycle/panel/viewableCasePanel'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
+import { ENGINE_ONLY_PURPOSES } from '@/features/lifecycle/purposes'
 import { runMove } from '@/features/lifecycle/runner/runMove'
 import type { StepAction } from '@/features/lifecycle/steps/params'
 import { STEP_TYPES } from '@/features/lifecycle/steps/registry'
 import { hasCaseTable, loadCaseRow, lockCaseRow } from '@/features/lifecycle/store/caseRow'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack } from '@/features/packs/loadPack'
+import type { LifecycleTransition } from '@/features/packs/schema/lifecycle'
 import { civilDateSchema } from '@/features/packs/schema/rules'
 import { lockVestingPartners } from '@/features/vesting/partnerLocks'
 import { type ActionContext, type ActionResult, errorCopy } from '@/server/actionRunner'
 import { refuseField } from '@/server/formInput'
 import { payloadFailure } from '../applications/[applicationId]/caseMoveRecord'
+
+const BY_LAW = { kind: 'reserved', actor: 'operation_of_law' } as const
+
+function engineOnly(transition: LifecycleTransition): boolean {
+  return transition.purpose !== undefined && ENGINE_ONLY_PURPOSES.includes(transition.purpose)
+}
 
 export interface CaseMoveInput {
   ref: CaseRef
@@ -52,7 +61,9 @@ export async function recordCaseMove(
   const found = await located(ctx, input)
   if (found === null) return { ok: false, error: errorCopy('not_found') }
   const { hook, transition } = found
-  if (transition === undefined) return { ok: false, error: errorCopy('invalid_transition') }
+  if (transition === undefined || engineOnly(transition)) {
+    return { ok: false, error: errorCopy('invalid_transition') }
+  }
   const owned = hook.ownedMoveCopy?.(transition) ?? null
   if (owned !== null) return { ok: false, error: owned }
   const def = STEP_TYPES[transition.action.type]
@@ -83,7 +94,9 @@ export async function recordCaseMove(
         expectedRowVersion: input.expectedRowVersion,
         payload,
         effectiveOn,
-        decidedBy: await deciderOfChoice(tx, actor, { transition, payload }, chosen),
+        decidedBy: recordedByStaff(transition)
+          ? BY_LAW
+          : await deciderOfChoice(tx, actor, { transition, payload }, chosen),
         recordedBy: actor,
       },
       signal,

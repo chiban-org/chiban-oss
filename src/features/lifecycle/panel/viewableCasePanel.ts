@@ -6,6 +6,7 @@ import { appealVisibility, loadAppealCaseView } from '@/features/appeals/appealC
 import type { Actor } from '@/features/auth/actor'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { type CasePanelView, loadCasePanel } from './casePanelView'
+import { hasKindVisibility, kindCaseVisibility } from './kindVisibility'
 
 async function projectCaseVisible(
   db: DbOrTx,
@@ -32,6 +33,7 @@ export async function caseVisibility(
     const visible = await projectCaseVisible(db, actor, ref.id, signal)
     return visible === null ? null : visible ? 'visible' : 'forbidden'
   }
+  if (hasKindVisibility(ref.kind)) return await kindCaseVisibility(db, ref, actor, signal)
   return ref.kind === 'town_case' ? 'visible' : null
 }
 
@@ -50,6 +52,11 @@ export async function viewableCasePanel(
     if (visible !== true) return visible === null ? null : 'forbidden'
     return await loadCasePanel(db, ref, actor, signal)
   }
-  if (ref.kind === 'town_case') return await loadCasePanel(db, ref, actor, signal)
-  return null
+  if (hasKindVisibility(ref.kind)) {
+    const visible = await kindCaseVisibility(db, ref, actor, signal)
+    if (visible !== 'visible') return visible
+  } else if (ref.kind !== 'town_case') {
+    return null
+  }
+  return await loadCasePanel(db, ref, actor, signal)
 }

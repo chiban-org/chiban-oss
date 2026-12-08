@@ -20,6 +20,7 @@ import type { CivilDate } from '@/types/civilDate'
 import { withElectionOptions } from './electionFields'
 import { decidersFor, type PanelDecider } from './moveDeciders'
 import { type PanelForm, panelFormOf } from './moveOwners'
+import { onRecordMoves } from './onRecordMoves'
 import { loadPanelChoices, type PanelChoice, type PanelChoices } from './panelChoices'
 
 export type PanelValue = string | number | boolean
@@ -176,7 +177,11 @@ export async function loadPanelMoves(
   )
   const choices = await loadPanelChoices(db, ref.id, world.boardKind)
   const out: PanelMove[] = []
-  for (const move of await availableMoves(db, ref, viewer, signal, now)) {
+  const listed = [
+    ...(await availableMoves(db, ref, viewer, signal, now)),
+    ...(await onRecordMoves(db, ref, viewer, { signal, now })),
+  ]
+  for (const move of listed) {
     const t = lifecycle.transitions.find((x) => x.key === move.transitionKey)
     if (t === undefined || (viewer.kind === 'staff' && !staffRecords(t))) continue
     if (blocked.get(t.key)?.settingOff === true) continue

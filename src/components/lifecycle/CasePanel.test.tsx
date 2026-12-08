@@ -130,3 +130,47 @@ describe('the case panel', () => {
     ).toBeTruthy()
   })
 })
+
+const RECORDS: CasePanelView = {
+  ...PANEL,
+  ref: { kind: 'records_request', id: 'r1' },
+  clocks: [
+    {
+      label: 'Records request answered promptly',
+      due: null,
+      target: '2027-01-19' as CivilDate,
+      status: 'running',
+    },
+    {
+      label: 'Time the town stated it needs',
+      due: '2027-02-01' as CivilDate,
+      target: null,
+      status: 'running',
+    },
+  ],
+}
+
+describe('the case panel of another case kind', () => {
+  it('shows a clock with no due date with the town target', () => {
+    show(RECORDS)
+    const list = screen.getByRole('list', { name: 'Clocks' })
+    expect(list.textContent).toContain(
+      'Records request answered promptly: No fixed date. Town target January 19, 2027',
+    )
+    expect(list.textContent).toContain('Time the town stated it needs: February 1, 2027')
+  })
+
+  it('shows an owned move as a pointer with no form', () => {
+    show({
+      ...RECORDS,
+      moves: [{ ...RECOMMEND, ownedBy: 'Record the response from the request page.' }],
+    })
+    expect(screen.getByText('Record the response from the request page.')).toBeTruthy()
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  it('leaves the clocks of an application to the application page', () => {
+    show({ ...PANEL, clocks: RECORDS.clocks })
+    expect(screen.queryByRole('list', { name: 'Clocks' })).toBeNull()
+  })
+})
