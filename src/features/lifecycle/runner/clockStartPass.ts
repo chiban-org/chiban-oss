@@ -111,13 +111,17 @@ export async function startClocks(
   const events = [...input.emitted].sort((a, b) => a.seq - b.seq)
   for (const event of events) {
     const onEvent = { ...ctx, moveOn: event.effectiveOn }
-    const restarted = await supersedeRestarted(tx, { ref: input.ref, pack }, event, signal)
-    for (const rule of rules) {
-      const restarting = restarted.has(rule.key)
-      if (!restarting && (!startsOn(rule, event.key, onEvent, hearing) || held.has(rule.key))) {
-        continue
+    const pass = { input, pack, ctx, hearing }
+    for (const clock of await supersedeRestarted(tx, { ref: input.ref, pack }, event, signal)) {
+      const rule = rules.find((r) => r.key === clock.ruleKey)
+      const instance = { ...event, instanceKey: clock.instanceKey }
+      if (rule !== undefined) {
+        await startRule(tx, pass, { rule, event: instance, restarting: true }, signal)
       }
-      await startRule(tx, { input, pack, ctx, hearing }, { rule, event, restarting }, signal)
+    }
+    for (const rule of rules) {
+      if (!startsOn(rule, event.key, onEvent, hearing) || held.has(rule.key)) continue
+      await startRule(tx, pass, { rule, event, restarting: false }, signal)
     }
   }
 }

@@ -23,8 +23,8 @@ export async function supersedeRestarted(
   scope: { ref: CaseRef; pack: Pack },
   event: CaseEventRow,
   signal: AbortSignal,
-): Promise<ReadonlySet<string>> {
-  const restarted = new Set<string>()
+): Promise<ClockRow[]> {
+  const restarted: ClockRow[] = []
   for (const clock of await openClocks(tx, scope.ref)) {
     if (!restartedBy(scope.pack, clock, event)) continue
     await tx
@@ -32,7 +32,7 @@ export async function supersedeRestarted(
       .set({ status: 'superseded', supersededReason: 'restarted' })
       .where(eq(clocks.id, clock.id))
     await reportClockChange(tx, { clock, to: 'superseded', on: event.effectiveOn }, signal)
-    restarted.add(clock.ruleKey)
+    restarted.push(clock)
   }
   return restarted
 }
