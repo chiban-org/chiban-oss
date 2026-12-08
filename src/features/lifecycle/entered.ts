@@ -12,6 +12,7 @@ import type { CivilDate } from '@/types/civilDate'
 export interface EnteredBy {
   transitionKey: string
   purpose: MovePurpose | null
+  outcome: string | null
   effectiveOn: CivilDate
 }
 
@@ -36,6 +37,7 @@ export async function enteredBy(db: DbOrTx, ref: CaseRef): Promise<EnteredBy | n
   return {
     transitionKey: entered.transitionKey,
     purpose: recordedTransition(pack, entered)?.purpose ?? null,
+    outcome: entered.outcome,
     effectiveOn: entered.effectiveOn as CivilDate,
   }
 }

@@ -43,8 +43,10 @@ function step(key: string): Lifecycle['transitions'][number] {
 
 const orderFixture = twoStateFixture('xx.order_fixture', 'enforcement_order')
 const recordsFixture = twoStateFixture('xx.records_fixture', 'records_request')
+const inspectionFixture = twoStateFixture('xx.inspection_fixture', 'inspection')
 const serveFixture = step('serve')
 const respondFixture = step('respond')
+const passFixture = step('pass')
 
 describe('engine events by kind', () => {
   it('accepts a kind engine event only in a lifecycle of that kind', () => {
@@ -68,6 +70,18 @@ describe('engine events by kind', () => {
     )
   })
 
+  it('accepts an application event emitted on the parent of an inspection', () =>
+    expect(
+      issuesOf(
+        withLifecycle({
+          ...inspectionFixture,
+          transitions: [
+            { ...passFixture, effects: [{ type: 'emit_on_parent', event: 'inspection_passed' }] },
+          ],
+        }),
+      ),
+    ).toEqual([]))
+
   it('keeps the application event names as re-exports', () =>
     expect(APPLICATION_EVENTS).toEqual(
       ENGINE_EVENTS.application.filter((e) =>
@@ -86,11 +100,11 @@ describe('engine events by kind', () => {
 
   it('writes the kind alias beside received for every non-application kind', () => {
     expect(ENGINE_EVENT_ALIASES.records_request).toEqual({ received: 'rtk_request_received' })
-    expect(withAliases({ kind: 'citation', id: 'c' }, recordsFixture, ['received'])).toEqual([
+    expect(withAliases({ kind: 'citation', id: 'c' }, inspectionFixture, ['received'])).toEqual([
       'received',
       'citation_issued',
     ])
-    expect(withAliases({ kind: 'inspection', id: 'i' }, recordsFixture, ['received'])).toEqual([
+    expect(withAliases({ kind: 'inspection', id: 'i' }, inspectionFixture, ['received'])).toEqual([
       'received',
     ])
   })

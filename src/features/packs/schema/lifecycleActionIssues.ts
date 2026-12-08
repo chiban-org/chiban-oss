@@ -5,6 +5,7 @@ import { clockRulesOf } from './conditionReferences'
 import { latestClockRules } from './latestClockRules'
 import type { Lifecycle, LifecycleTransition } from './lifecycle'
 import type { PackManifestData } from './manifest'
+import { parentEngineEvents } from './parentEvents'
 import type { ClockRule } from './rules'
 import { LEGACY_ENGINE_EVENTS } from './startEvents'
 
@@ -144,6 +145,7 @@ const NO_CLOCK_EFFECTS: readonly string[] = [
   'close_related',
   'resubmission_bar',
   'restore_review_period',
+  'move_parent',
 ]
 
 function areaEffectIssues(s: Scope, effect: EffectSpec, at: string): string[] {
@@ -176,8 +178,9 @@ function emitIssues(
   const declaredEvents = new Set([...(s.m.events ?? []).map((e) => e.key), ...LEGACY_ENGINE_EVENTS])
   const event = String(effect.event)
   const link = effect.link as string | undefined
+  const accepted = declaredEvents.has(event) || parentEngineEvents(s.m, s.l, link).has(event)
   return [
-    ...(declaredEvents.has(event) ? [] : [`${at} emits undeclared event ${event}`]),
+    ...(accepted ? [] : [`${at} emits undeclared event ${event}`]),
     ...((effect.outcomes as string[] | undefined) ?? [])
       .filter((o) => !(outcomes ?? []).includes(o))
       .map((o) => `${at} names outcome ${o}, which ${s.t.action.type} does not return`),

@@ -23,6 +23,7 @@ export const EFFECT_KEYS = [
   'cancel_open_inspections',
   'bind_slot',
   'set_parcel_area',
+  'move_parent',
 ] as const
 
 export type EffectKey = (typeof EFFECT_KEYS)[number]
@@ -141,6 +142,12 @@ export const EFFECT_PARAMS: { [K in EffectKey]: z.ZodType } = {
   set_parcel_area: z.strictObject({
     type: z.literal('set_parcel_area'),
     areaKind: z.string().min(1),
+  }),
+  move_parent: z.strictObject({
+    type: z.literal('move_parent'),
+    link: z.string().min(1),
+    transition: z.string().min(1),
+    ifAvailable: z.literal(true).optional(),
   }),
 }
 

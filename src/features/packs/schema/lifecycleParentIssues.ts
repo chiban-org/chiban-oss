@@ -2,8 +2,13 @@ import { EFFECT_PARAMS } from '@/features/lifecycle/effects/params'
 import type { Lifecycle, LifecycleTransition } from './lifecycle'
 import type { PackManifestData } from './manifest'
 
-const PARENT_MOVES = ['reverse_parent', 'remand_parent', 'supersede_parent'] as const
-const REOPENING_MOVES = ['reverse_parent', 'remand_parent', 'supersede_parent'] as const
+const PARENT_MOVES = ['reverse_parent', 'remand_parent', 'supersede_parent', 'move_parent'] as const
+const REOPENING_MOVES = [
+  'reverse_parent',
+  'remand_parent',
+  'supersede_parent',
+  'move_parent',
+] as const
 
 interface Targeted {
   at: string
@@ -74,6 +79,37 @@ function declaring(
     )
 }
 
+interface ReopenThrough {
+  m: PackManifestData
+  l: Lifecycle
+  t: LifecycleTransition
+  kinds: ReadonlyMap<string, { to: string; mayReopen?: true }>
+}
+
+function reopenIssuesOf(scope: ReopenThrough): string[] {
+  const { m, l, t, kinds } = scope
+  return (t.effects ?? []).flatMap((e) => {
+    if (e.type !== 'move_parent' || typeof e.link !== 'string') return []
+    const link = kinds.get(e.link)
+    if (link === undefined || link.mayReopen === true) return []
+    const reopening = declaring(m, link.to, String(e.transition)).some(
+      ([, x]) => x.reopens === true,
+    )
+    return reopening
+      ? [
+          `lifecycle ${l.key}@${l.version}: transition ${t.key}: move_parent reopens ${link.to} through ${e.link}, which may not reopen`,
+        ]
+      : []
+  })
+}
+
+function reopenThroughIssues(m: PackManifestData): string[] {
+  const kinds = new Map((m.linkKinds ?? []).map((k) => [k.key, k]))
+  return (m.lifecycles ?? []).flatMap((l) =>
+    l.transitions.flatMap((t) => reopenIssuesOf({ m, l, t, kinds })),
+  )
+}
+
 export function lifecycleParentIssues(m: PackManifestData): string[] {
   const kinds = new Set((m.linkKinds ?? []).map((k) => k.key))
   const holds = new Set((m.holdKinds ?? []).map((k) => k.key))
@@ -116,5 +152,5 @@ export function lifecycleParentIssues(m: PackManifestData): string[] {
           `lifecycle ${life.key}@${life.version}: transition ${target.key} is fired by a child effect but its step type is ${target.action.type}`,
       )
   })
-  return [...own, ...moves]
+  return [...own, ...moves, ...reopenThroughIssues(m)]
 }
