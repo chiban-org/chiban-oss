@@ -187,6 +187,17 @@ function effectIssues(m: PackManifestData, refunds: ReadonlySet<string>): string
   )
 }
 
+function sharedHolds(kinds: readonly EscrowKind[]): string[] {
+  const byHold = new Map<string, Set<string>>()
+  for (const k of kinds) byHold.set(k.holdKind, (byHold.get(k.holdKind) ?? new Set()).add(k.key))
+  return [...byHold.entries()]
+    .filter(([, keys]) => keys.size > 1)
+    .map(
+      ([hold, keys]) =>
+        `Escrow kinds ${[...keys].join(', ')} hold with the same hold kind ${hold}.`,
+    )
+}
+
 function escrowKindIssues(m: PackManifestData): string[] {
   const kinds = m.escrowKinds ?? []
   const holds = new Set((m.holdKinds ?? []).map((h) => h.key))
@@ -197,6 +208,7 @@ function escrowKindIssues(m: PackManifestData): string[] {
       .map(
         (k) => `Escrow kind ${k.key} holds with ${k.holdKind}, which the pack does not declare.`,
       ),
+    ...sharedHolds(kinds),
   ]
 }
 
