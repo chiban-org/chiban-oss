@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { recordAppeal } from '@/features/appeals/appeals'
+import { issuanceAppealOffer, recordAppeal } from '@/features/appeals/appeals'
+import { loadApplicationContext } from '@/features/applications/context'
 import type { DecisionClass } from '@/features/lifecycle/vocabulary/caseFacts/decisionClasses'
 import { setActivePackForTest } from '@/features/packs/registry'
 import type { AppealRoute, Lifecycle, StatePack } from '@/features/packs/schema'
@@ -14,6 +15,7 @@ const ISSUANCE = XX_APPEAL_ROUTES.find((r) => r.key === 'xx.issuance_appeal') as
 
 let handle: TestDb
 let w: AppealCaseWorld
+let offered: Awaited<ReturnType<typeof issuanceAppealOffer>> | null = null
 
 beforeEach(async () => {
   handle = await makeTestDb()
@@ -50,6 +52,8 @@ async function appealOfIssuedPermit(pack: StatePack) {
   const mover = applicationMover(handle.db, w.world, '2027-04-10')
   const permit = await mover.made('decided')
   unwrap(await mover.move(permit, w.world.staff, { purpose: 'issue' }, '2027-04-12'))
+  const app = await loadApplicationContext(handle.db, permit, signal)
+  offered = app === null ? null : await issuanceAppealOffer(handle.db, app, signal)
   return await recordAppeal(
     handle.db,
     w.world.staff,
@@ -68,6 +72,7 @@ describe('a route from a move that lists decision classes', () => {
     expect(await appealOfIssuedPermit(issuanceRouteFor('administrative'))).toMatchObject({
       ok: true,
     })
+    expect(offered).toMatchObject({ accepts: true, routes: [{ key: ISSUANCE.key }] })
   })
 
   it('refuses when the challenged move is of another class', async () => {
@@ -75,5 +80,6 @@ describe('a route from a move that lists decision classes', () => {
       ok: false,
       error: 'not_issued',
     })
+    expect(offered).toEqual({ accepts: false, routes: [] })
   })
 })
