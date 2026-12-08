@@ -155,4 +155,15 @@ describe('paying out a refund of a paid renewal', () => {
     await assessRenewal()
     expect(await renewalLine()).toEqual([15000, 5000, 10000])
   })
+
+  it('takes a payment on the renewal once the credit is its latest row', async () => {
+    await assessRenewal()
+    const entry = await payRenewal()
+    await assessRenewal()
+    await decideLate()
+    await payOut(entry)
+    expect(await renewalLine()).toEqual([10000, 0, 10000])
+    await payRenewal()
+    expect(await renewalLine()).toEqual([10000, 10000, 0])
+  })
 })
