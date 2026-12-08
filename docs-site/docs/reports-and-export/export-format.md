@@ -1035,11 +1035,13 @@ File: `data/clocks.ndjson`. Ordered by id.
 - `pack_version`: text
 - `start_event`: text
 - `start_date`: date
-- `length_value`: integer
+- `length_value`: integer, nullable
 - `length_unit`: text
 - `counting_method`: text
-- `computed_due`: date
-- `current_due`: date
+- `counting_profile`: text, nullable
+- `computed_due`: date, nullable
+- `current_due`: date, nullable
+- `target_due`: date, nullable
 - `rolled_from`: date, nullable
 - `status`: text
 - `met_on`: date, nullable
@@ -2237,7 +2239,9 @@ File: `data/notification_outbox.ndjson`. Ordered by id.
 
 - `id`: uuid
 - `event`: text
-- `application_id`: uuid
+- `application_id`: uuid, nullable
+- `case_kind`: text
+- `case_id`: uuid
 - `recipient_user_id`: uuid, nullable
 - `recipient_party_id`: uuid, nullable
 - `payload`: jsonb
