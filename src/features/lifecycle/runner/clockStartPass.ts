@@ -1,10 +1,12 @@
 import type { Tx } from '@/db/client'
+import type { ClockRow } from '@/features/clocks/adjustClock'
 import { createClock } from '@/features/clocks/createClock'
+import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { supersedeRestarted } from '@/features/lifecycle/clocks/restart'
 import { clockStartFor } from '@/features/lifecycle/clocks/startDate'
 import { evaluateCondition } from '@/features/lifecycle/facts/evaluate'
 import type { FactContext } from '@/features/lifecycle/facts/types'
-import { heldClockRules, pauseStartedClock } from '@/features/lifecycle/holds/caseHolds'
+import { pausedClockIds, pauseStartedClock } from '@/features/lifecycle/holds/caseHolds'
 import { clocksForCase } from '@/features/lifecycle/store/caseClocks'
 import type { CaseEventRow } from '@/features/lifecycle/store/events'
 import type { Pack } from '@/features/packs/loadPack'
@@ -104,6 +106,18 @@ async function startRule(
   if (rule.onlyIfHearingScheduled === true) await meetIfHeld(tx, id, hearing)
 }
 
+async function heldClocks(tx: Tx, ref: CaseRef): Promise<ClockRow[]> {
+  const paused = await pausedClockIds(tx, ref)
+  return (await clocksForCase(tx, ref)).filter((c) => paused.has(c.id))
+}
+
+function heldFor(held: readonly ClockRow[], rule: ClockRule, event: CaseEventRow): boolean {
+  const key = event.instanceKey ?? null
+  return held.some(
+    (c) => c.ruleKey === rule.key && (key === null || (c.instanceKey ?? null) === key),
+  )
+}
+
 export async function startClocks(
   tx: Tx,
   input: ClockStepInput,
@@ -112,7 +126,7 @@ export async function startClocks(
   signal: AbortSignal,
 ): Promise<void> {
   const rules = await caseClockRules(tx, input.ref, pack, signal, input.lifecycle)
-  const held = await heldClockRules(tx, input.ref)
+  const held = await heldClocks(tx, input.ref)
   const hearing = await hearingStateOf(tx, input.ref, rules)
   const events = [...input.emitted].sort((a, b) => a.seq - b.seq)
   for (const event of events) {
@@ -126,7 +140,7 @@ export async function startClocks(
       }
     }
     for (const rule of rules) {
-      if (!startsOn(rule, event.key, onEvent, hearing) || held.has(rule.key)) continue
+      if (!startsOn(rule, event.key, onEvent, hearing) || heldFor(held, rule, event)) continue
       await startRule(tx, pass, { rule, event, restarting: false }, signal)
     }
   }
