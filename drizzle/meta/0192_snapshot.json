@@ -1,6 +1,6 @@
 {
-  "id": "adef5a9a-59ce-47fe-a924-e37880322c55",
-  "prevId": "0b9543c9-b352-47b0-9c89-4a64f5788bf8",
+  "id": "b0dfa2cc-c9b3-487f-a2e0-79b5b1144e45",
+  "prevId": "f9fa75db-1ab9-45c1-ad31-6905491e34e9",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -15093,12 +15093,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "split_areas": {
-          "name": "split_areas",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
         "valid_from": {
           "name": "valid_from",
           "type": "date",
@@ -21884,8 +21878,8 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.requester_limits": {
-      "name": "requester_limits",
+    "public.case_subject_parties": {
+      "name": "case_subject_parties",
       "schema": "",
       "columns": {
         "id": {
@@ -21895,61 +21889,189 @@
           "notNull": true,
           "default": "gen_random_uuid()"
         },
-        "requester_key": {
-          "name": "requester_key",
+        "case_kind": {
+          "name": "case_kind",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "max_open": {
-          "name": "max_open",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "ordered_on": {
-          "name": "ordered_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "expires_on": {
-          "name": "expires_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "court": {
-          "name": "court",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "docket": {
-          "name": "docket",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "document_id": {
-          "name": "document_id",
+        "case_id": {
+          "name": "case_id",
           "type": "uuid",
           "primaryKey": false,
+          "notNull": true
+        },
+        "party_id": {
+          "name": "party_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "role": {
+          "name": "role",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "linked_by": {
+          "name": "linked_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "case_subject_parties_once_idx": {
+          "name": "case_subject_parties_once_idx",
+          "columns": [
+            {
+              "expression": "case_kind",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "case_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "party_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "role",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "case_subject_parties_party_idx": {
+          "name": "case_subject_parties_party_idx",
+          "columns": [
+            {
+              "expression": "party_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "role",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "case_subject_parties_party_id_registered_parties_id_fk": {
+          "name": "case_subject_parties_party_id_registered_parties_id_fk",
+          "tableFrom": "case_subject_parties",
+          "tableTo": "registered_parties",
+          "columnsFrom": [
+            "party_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.registered_parties": {
+      "name": "registered_parties",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "party_kind": {
+          "name": "party_kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "credential": {
+          "name": "credential",
+          "type": "text",
+          "primaryKey": false,
           "notNull": false
+        },
+        "credential_expires_on": {
+          "name": "credential_expires_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'active'"
+        },
+        "registered_on": {
+          "name": "registered_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
         },
         "recorded_by": {
           "name": "recorded_by",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
         }
       },
       "indexes": {
-        "requester_limits_key_idx": {
-          "name": "requester_limits_key_idx",
+        "registered_parties_kind_idx": {
+          "name": "registered_parties_kind_idx",
           "columns": [
             {
-              "expression": "requester_key",
+              "expression": "party_kind",
               "isExpression": false,
               "asc": true,
               "nulls": "last"

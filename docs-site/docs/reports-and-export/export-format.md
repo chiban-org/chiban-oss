@@ -818,6 +818,24 @@ References:
 Typed references:
 - `case_id` by `case_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`, recorded_instrument to `recorded_instruments`
 
+### case_subject_parties
+
+File: `data/case_subject_parties.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `case_kind`: text
+- `case_id`: uuid
+- `party_id`: uuid
+- `role`: text
+- `linked_by`: uuid
+- `created_at`: timestamp with time zone
+
+References:
+- `party_id` refers to `registered_parties`
+
+Typed references:
+- `case_id` by `case_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`, recorded_instrument to `recorded_instruments`
+
 ### case_transitions
 
 File: `data/case_transitions.ndjson`. Ordered by id.
@@ -2887,6 +2905,20 @@ File: `data/regional_impact_parties.ndjson`. Ordered by application_id, municipa
 
 References:
 - `application_id` refers to `applications`
+
+### registered_parties
+
+File: `data/registered_parties.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `party_kind`: text
+- `name`: text
+- `credential`: text, nullable
+- `credential_expires_on`: date, nullable
+- `status`: text
+- `registered_on`: date
+- `recorded_by`: uuid
+- `created_at`: timestamp with time zone
 
 ### remediation_tasks
 
