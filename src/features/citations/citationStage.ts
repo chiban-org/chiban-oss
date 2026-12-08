@@ -49,3 +49,13 @@ export function citationStateLabel(row: PinnedCitation): string {
 export function isOpenStage(stage: CitationStage): boolean {
   return stage === 'awaiting_response' || stage === 'awaiting_hearing'
 }
+
+export function citationStatesEnteredBy(purpose: MovePurpose): string[] {
+  const states = (loadPack().lifecycles ?? [])
+    .filter((l) => l.caseKind === 'citation')
+    .flatMap((l) => l.transitions.filter((t) => t.purpose === purpose))
+    .flatMap((t) =>
+      t.to === undefined ? [] : typeof t.to === 'string' ? [t.to] : Object.values(t.to),
+    )
+  return [...new Set(states)]
+}
