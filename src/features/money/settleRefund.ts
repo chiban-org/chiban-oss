@@ -158,7 +158,7 @@ export function lowered(computation: FeeComputation, cuts: readonly Cut[], label
   return { ...computation, lines, totalCents: total }
 }
 
-async function insertLowered(tx: Tx, cuts: readonly Cut[], rule: RefundRule): Promise<void> {
+export async function insertLowered(tx: Tx, cuts: readonly Cut[], rule: RefundRule): Promise<void> {
   for (const assessmentId of new Set(cuts.map((c) => c.line.feeAssessmentId))) {
     const [row] = await tx.select().from(feeAssessments).where(eq(feeAssessments.id, assessmentId))
     if (row === undefined) throw new AppError(ErrorIds.DB_INVARIANT, 'Assessment is missing')

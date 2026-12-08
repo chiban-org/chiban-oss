@@ -11,10 +11,10 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core'
 import { CASE_KINDS } from '@/features/lifecycle/caseRef'
+import { PAYABLE_KINDS } from '@/features/packs/schema/vocabulary/refunds'
+import { ledgerEntries } from '../ledger'
 import { caseTransitions } from '../lifecycle'
-
-export const PAYABLE_KINDS = ['refund', 'interest', 'penalty', 'escrow_refund', 'other'] as const
-export type PayableKind = (typeof PAYABLE_KINDS)[number]
+import { projectParties } from '../projects'
 
 export const townPayables = pgTable(
   'town_payables',
@@ -65,5 +65,28 @@ export const refundSettlements = pgTable(
       'refund_settlements_payable_check',
       sql`(${t.payableId} is null) = (${t.payableCents} = 0)`,
     ),
+  ],
+)
+
+export const townPayablePayouts = pgTable(
+  'town_payable_payouts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    payableId: uuid('payable_id')
+      .notNull()
+      .references(() => townPayables.id),
+    paidOn: date('paid_on', { mode: 'string' }).notNull(),
+    cents: integer('cents').notNull(),
+    payeePartyId: uuid('payee_party_id').references(() => projectParties.id),
+    payeeName: text('payee_name').notNull(),
+    method: text('method').notNull(),
+    reference: text('reference').notNull(),
+    ledgerEntryId: uuid('ledger_entry_id').references(() => ledgerEntries.id),
+    recordedBy: uuid('recorded_by').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('town_payable_payouts_payable_idx').on(t.payableId),
+    check('town_payable_payouts_cents_check', sql`${t.cents} > 0`),
   ],
 )

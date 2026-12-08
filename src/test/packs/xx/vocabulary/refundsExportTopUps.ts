@@ -14,4 +14,10 @@ export const EXPORT_TOP_UPS: ExportTopUp[] = [
       select p.case_kind, p.case_id, 'xx.late_review', '2027-02-18', 0, 10000, p.id
       from town_payables p order by p.id limit 1`,
   },
+  {
+    table: 'town_payable_payouts',
+    statement: sql`insert into town_payable_payouts (payable_id, paid_on, cents, payee_name, method, reference, recorded_by)
+      select p.id, '2027-06-01', 10227, 'Pat Applicant', 'check', 'Check 2207', u.id
+      from town_payables p cross join users u order by p.id, u.email limit 1`,
+  },
 ]

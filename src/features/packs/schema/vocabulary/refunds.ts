@@ -56,13 +56,34 @@ export const RefundRuleSchema = z.strictObject({
 })
 export type RefundRule = z.infer<typeof RefundRuleSchema>
 
+export const PAYABLE_KINDS = ['refund', 'interest', 'penalty', 'escrow_refund', 'other'] as const
+export type PayableKind = (typeof PAYABLE_KINDS)[number]
+
+export const AccrualSchema = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('interest'), bpsPerYear: z.number().int().positive() }),
+  z.strictObject({
+    kind: z.literal('per_day'),
+    cents: z.number().int().positive(),
+    capCents: z.number().int().positive().optional(),
+  }),
+])
+export type Accrual = z.infer<typeof AccrualSchema>
+
+export const PayableKindRuleSchema = z.strictObject({
+  kind: z.enum(PAYABLE_KINDS),
+  payeeAnyone: z.literal(true).optional(),
+  citation: CitationSchema,
+})
+export type PayableKindRule = z.infer<typeof PayableKindRuleSchema>
+
 export const CLOCK_RULE_FIELDS = {}
 export const LENGTHS = [] as const
 export const LENGTH_UNITS = [] as const
 export const MANIFEST_FIELDS = {
   refunds: z.array(RefundRuleSchema).optional(),
+  payableKinds: z.array(PayableKindRuleSchema).optional(),
 }
-export type Manifest = { refunds?: RefundRule[] }
+export type Manifest = { refunds?: RefundRule[]; payableKinds?: PayableKindRule[] }
 export const TRANSITION_FIELDS = {}
 export const STATE_FIELDS = {}
 export const EVENT_FIELDS = {}
@@ -87,15 +108,44 @@ function refundRuleIssues(m: PackManifestData, refund: RefundRule): string[] {
     .map((c) => `Refund ${refund.key} names clock ${c}, which the pack does not declare.`)
 }
 
+type Transition = Lifecycle['transitions'][number]
+type Effect = NonNullable<Transition['effects']>[number]
+
+function moneyFieldOf(t: Transition, key: string): boolean {
+  const fields = (t.action.extraFields as { key: string; type: string }[] | undefined) ?? []
+  return fields.some((f) => f.key === key && f.type === 'money')
+}
+
+function owesIssues(m: PackManifestData, where: string, t: Transition, e: Effect): string[] {
+  const out: string[] = []
+  const field = e.centsField as string | undefined
+  if ((e.cents === undefined) === (field === undefined)) {
+    out.push(`${where} must give exactly one of cents and centsField.`)
+  }
+  if (field !== undefined && !moneyFieldOf(t, field)) {
+    out.push(`${where} reads cents from ${field}, which is not a money field of the move.`)
+  }
+  if (!(m.payableKinds ?? []).some((k) => k.kind === e.kind)) {
+    out.push(`${where} owes payable kind ${String(e.kind)}, which the pack does not declare.`)
+  }
+  return out
+}
+
+function effectIssue(m: PackManifestData, refunds: ReadonlySet<string>) {
+  return (where: string, t: Transition, e: Effect): string[] => {
+    if (e.type === 'town_owes') return owesIssues(m, where, t, e)
+    if (e.type !== 'refund_fee' || refunds.has(e.refund as string)) return []
+    return [`${where} settles refund ${String(e.refund)}, which the pack does not declare.`]
+  }
+}
+
 function effectIssues(m: PackManifestData, refunds: ReadonlySet<string>): string[] {
+  const check = effectIssue(m, refunds)
   return (m.lifecycles ?? []).flatMap((l) =>
     l.transitions.flatMap((t) =>
-      (t.effects ?? [])
-        .filter((e) => e.type === 'refund_fee' && !refunds.has(e.refund as string))
-        .map(
-          (e) =>
-            `Lifecycle ${l.key}@${String(l.version)} move ${t.key} settles refund ${String(e.refund)}, which the pack does not declare.`,
-        ),
+      (t.effects ?? []).flatMap((e) =>
+        check(`Lifecycle ${l.key}@${String(l.version)} move ${t.key}`, t, e),
+      ),
     ),
   )
 }
@@ -105,6 +155,9 @@ export function issues(m: PackManifestData): string[] {
   const keys = refunds.map((r) => r.key)
   return [
     ...duplicates(keys).map((key) => `Refund ${key} is declared twice.`),
+    ...duplicates((m.payableKinds ?? []).map((k) => k.kind)).map(
+      (kind) => `Payable kind ${kind} is declared twice.`,
+    ),
     ...refunds.flatMap((r) => refundRuleIssues(m, r)),
     ...effectIssues(m, new Set(keys)),
   ]

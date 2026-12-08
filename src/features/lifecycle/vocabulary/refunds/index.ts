@@ -1,6 +1,7 @@
 import type { DbOrTx, Tx } from '@/db/client'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { REFUND_FEE } from '@/features/lifecycle/effects/money/refundFee'
+import { TOWN_OWES } from '@/features/lifecycle/effects/money/townOwes'
 import type { EffectDef } from '@/features/lifecycle/effects/types'
 import type { CaseFactContext } from '@/features/lifecycle/facts/caseFacts'
 import type { StepTypeDef } from '@/features/lifecycle/steps/types'
@@ -17,8 +18,11 @@ import type {
 import type { EffectKey, StepKey } from './keys'
 
 export const STEPS: { [K in StepKey]: StepTypeDef } = {}
-export const EFFECTS: { [K in EffectKey]: EffectDef } = { refund_fee: REFUND_FEE }
-export type EffectErrors = never
+export const EFFECTS: { [K in EffectKey]: EffectDef } = {
+  refund_fee: REFUND_FEE,
+  town_owes: TOWN_OWES,
+}
+export type EffectErrors = 'owed_amount_invalid'
 
 export function evaluateFact(_ctx: CaseFactContext, _cond: FactCondition): boolean | undefined {
   return undefined
@@ -41,7 +45,9 @@ export function moveProblems(
   return Promise.resolve([])
 }
 
-export const PROBLEM_COPY: ProblemCopy = {}
+export const PROBLEM_COPY: ProblemCopy = {
+  owed_amount_invalid: 'Enter the amount the town owes, in dollars and cents.',
+}
 
 export async function onClockChange(
   tx: Tx,

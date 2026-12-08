@@ -1,7 +1,8 @@
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Tx } from '@/db/client'
-import { type PayableKind, townPayables } from '@/db/schema'
+import { townPayables } from '@/db/schema'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
+import type { PayableKind, PayableKindRule } from '@/features/packs/schema/vocabulary/refunds'
 import type { CivilDate } from '@/types/civilDate'
 
 export interface NewPayable {
@@ -31,4 +32,11 @@ export async function insertPayable(tx: Tx, input: NewPayable): Promise<string> 
     .returning({ id: townPayables.id })
   if (row === undefined) throw new AppError(ErrorIds.DB_INVARIANT, 'Payable insert returned no row')
   return row.id
+}
+
+export function payeeAnyoneFor(
+  kinds: readonly PayableKindRule[] | undefined,
+  kind: PayableKind,
+): boolean {
+  return (kinds ?? []).some((k) => k.kind === kind && k.payeeAnyone === true)
 }

@@ -3218,6 +3218,27 @@ File: `data/town_cases.ndjson`. Ordered by id.
 - `created_by`: uuid
 - `created_at`: timestamp with time zone
 
+### town_payable_payouts
+
+File: `data/town_payable_payouts.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `payable_id`: uuid
+- `paid_on`: date
+- `cents`: integer
+- `payee_party_id`: uuid, nullable
+- `payee_name`: text
+- `method`: text
+- `reference`: text
+- `ledger_entry_id`: uuid, nullable
+- `recorded_by`: uuid
+- `created_at`: timestamp with time zone
+
+References:
+- `payable_id` refers to `town_payables`
+- `payee_party_id` refers to `project_parties`
+- `ledger_entry_id` refers to `ledger_entries`
+
 ### town_payables
 
 File: `data/town_payables.ndjson`. Ordered by id.

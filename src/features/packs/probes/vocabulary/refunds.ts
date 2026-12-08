@@ -1,9 +1,15 @@
 import type { FeeComputation } from '@/features/fees/computeFees'
 import type { AssessedLine } from '@/features/ledger/lineTotals'
+import { payeeAnyoneFor } from '@/features/money/payables'
 import { refundCents } from '@/features/money/refundAmount'
 import { rulesWhen } from '@/features/money/refundTriggers'
 import { lowered, namesClock, refundRuleIn, ruleLines } from '@/features/money/settleRefund'
-import { type RefundRule, RefundRuleSchema } from '@/features/packs/schema/vocabulary/refunds'
+import {
+  type PayableKindRule,
+  PayableKindRuleSchema,
+  type RefundRule,
+  RefundRuleSchema,
+} from '@/features/packs/schema/vocabulary/refunds'
 import { type FieldProbe, probe } from '../probe'
 
 const RULE: RefundRule = {
@@ -45,8 +51,25 @@ function ruleProbe(
   return probe<RefundRule>({ base: () => RULE, mutate, observe })
 }
 
+const PAYABLE_KIND: PayableKindRule = {
+  kind: 'penalty',
+  payeeAnyone: true,
+  citation: { label: 'Vellmora Permit Act 32', url: 'https://laws.example/vellmora/permit-act' },
+}
+
+function payableKindProbes(): Record<string, FieldProbe> {
+  return {
+    'payable_kind.payeeAnyone': probe<PayableKindRule>({
+      base: () => PAYABLE_KIND,
+      mutate: ({ payeeAnyone: _dropped, ...k }) => k,
+      observe: (k) => payeeAnyoneFor([k], 'penalty'),
+    }),
+  }
+}
+
 export function probes(): Record<string, FieldProbe> {
   return {
+    ...payableKindProbes(),
     'refund.key': ruleProbe(
       (r) => ({ ...r, key: 'xx.renamed_refund' }),
       (r) => refundRuleIn([r], RULE.key) !== undefined,
@@ -74,9 +97,11 @@ export function probes(): Record<string, FieldProbe> {
   }
 }
 
-export const KIND_SCHEMAS = { refund: RefundRuleSchema }
+export const KIND_SCHEMAS = { refund: RefundRuleSchema, payable_kind: PayableKindRuleSchema }
 export const FIELDS_WITHOUT_CONSUMER: readonly string[] = [
   'refund.citation.label',
   'refund.citation.url',
+  'payable_kind.citation.label',
+  'payable_kind.citation.url',
 ]
 export const FIELDS_WITHOUT_A_SYNCHRONOUS_READER: readonly string[] = []
