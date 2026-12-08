@@ -3,6 +3,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import { auditLog } from '@/db/schema'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
+import { linkCases } from '@/features/lifecycle/links/caseLinks'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { type AppLifecycleWorld, setupAppLifecycleWorld } from '@/test/appLifecycleWorld'
 import { at } from '@/test/applicationMoveWorld'
@@ -15,6 +16,7 @@ import {
   XX_PARTIES_PACK,
   XX_PRIVATE_PROVIDER,
   XX_PROVIDER_ROLE,
+  XX_RELIES_ON_REVIEW,
 } from '@/test/packs/xx/vocabulary/otherCasesParties'
 import type { CivilDate } from '@/types/civilDate'
 import { type PartyStatus, registerParty, setPartyStatus } from './registry'
@@ -129,6 +131,30 @@ describe('the party registry (Vellmora Permit Act 42)', () => {
       apps.onPanel(review, 'accept_private_review', { acted_on: actedOn }, '2027-07-10')
     expect(await dated('2027-07-01')).toEqual({ ok: false, error: NOT_IN_GOOD_STANDING })
     expect(await dated('2027-06-30')).toMatchObject({ ok: true })
+  })
+
+  it('judges a linked case on the date the move carries, not the day it is recorded', async () => {
+    const partyId = await providerId()
+    const review = await reviewBy(partyId, '2027-01-11')
+    for (const day of ['2027-02-01', '2027-03-01', '2027-05-03']) await reviewBy(partyId, day)
+    const relying = await apps.reviewed(world.parcelId, '2027-01-12')
+    await handle.db.transaction((tx) =>
+      linkCases(tx, {
+        linkKind: XX_RELIES_ON_REVIEW,
+        from: relying,
+        to: review,
+        targetTransitionId: null,
+        createdOn: '2027-01-12' as CivilDate,
+      }),
+    )
+    const dated = (key: string, actedOn: string, recordedOn: string) =>
+      apps.onPanel(relying, key, { acted_on: actedOn }, recordedOn)
+    expect(await dated('rely_on_linked_review', '2027-06-30', '2027-07-10')).toMatchObject({
+      ok: true,
+    })
+    expect(await dated('audit_linked_provider', '2027-12-20', '2028-01-05')).toMatchObject({
+      ok: true,
+    })
   })
 
   it("counts the provider's cases in the calendar year of the move", async () => {

@@ -39,6 +39,22 @@ export const THREE_REVIEWS_THIS_YEAR: FactCondition = {
   count: { gte: 3, lte: 3 },
 }
 
+export const XX_RELIES_ON_REVIEW = 'xx.relies_on_review'
+
+const LINKED_REVIEW_HOLDS: FactCondition = {
+  fact: 'linked',
+  link: XX_RELIES_ON_REVIEW,
+  quantifier: 'any',
+  match: { direction: 'outgoing', qualifies: PROVIDER_CREDENTIAL_VALID },
+}
+
+const LINKED_HISTORY_HOLDS: FactCondition = {
+  fact: 'linked',
+  link: XX_RELIES_ON_REVIEW,
+  quantifier: 'any',
+  match: { direction: 'outgoing', qualifies: THREE_REVIEWS_THIS_YEAR },
+}
+
 const STAFF = { type: 'staff_action' } as const
 
 const ADDED: LifecycleTransition[] = [
@@ -61,6 +77,24 @@ const ADDED: LifecycleTransition[] = [
     citation: PERMIT_ACT_42,
   },
   {
+    key: 'rely_on_linked_review',
+    label: 'Rely on the linked review',
+    from: 'under_review',
+    action: STAFF,
+    actors: ['official'],
+    when: LINKED_REVIEW_HOLDS,
+    citation: PERMIT_ACT_42,
+  },
+  {
+    key: 'audit_linked_provider',
+    label: 'Audit the linked provider',
+    from: 'under_review',
+    action: STAFF,
+    actors: ['official'],
+    when: LINKED_HISTORY_HOLDS,
+    citation: PERMIT_ACT_42,
+  },
+  {
     key: 'audit_provider',
     label: 'Audit the provider',
     from: 'under_review',
@@ -80,6 +114,15 @@ function withAdded(l: Lifecycle): Lifecycle {
 export const XX_PARTIES_PACK: StatePack = xxPackWith({
   manifest: {
     lifecycles: (base.lifecycles ?? []).map(withAdded),
+    linkKinds: [
+      ...(base.linkKinds ?? []),
+      {
+        key: XX_RELIES_ON_REVIEW,
+        label: 'Relies on a review',
+        from: 'application',
+        to: 'application',
+      },
+    ],
     partyKinds: [
       {
         key: XX_PRIVATE_PROVIDER,

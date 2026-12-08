@@ -11,9 +11,15 @@ function notLoaded(what: string): never {
   throw new AppError(ErrorIds.DB_INVARIANT, `not loaded: ${what}`)
 }
 
-function qualifiesOn(link: CaseFactLink, qualifies: OnlyWhen | undefined, evaluate: Evaluate) {
+function qualifiesOn(
+  ctx: CaseFactContext,
+  link: CaseFactLink,
+  qualifies: OnlyWhen | undefined,
+  evaluate: Evaluate,
+) {
   if (qualifies === undefined) return true
-  return evaluate(link.otherFacts ?? notLoaded('qualifies'), qualifies)
+  const other = link.otherFacts ?? notLoaded('qualifies')
+  return evaluate({ ...other, moveOn: ctx.moveOn ?? other.moveOn }, qualifies)
 }
 
 function shapedAs(link: CaseFactLink, shape: LinkShape | undefined) {
@@ -31,7 +37,7 @@ export function matchingLinks(
     (l) =>
       linkedHolds({ ...ctx, links: [l] }, { ...when, quantifier: 'any', match: base }) &&
       shapedAs(l, shape) &&
-      qualifiesOn(l, qualifies, evaluate),
+      qualifiesOn(ctx, l, qualifies, evaluate),
   )
   return { ofKind, hit }
 }
