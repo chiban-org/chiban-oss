@@ -28,7 +28,14 @@ export async function runAfterWrite(scope: Scope, checked: CheckedPayload): Prom
   if (transition.operationOfLaw !== undefined) return
   await STEP_TYPES[transition.action.type].afterWrite?.(
     tx,
-    { case: input.case, transition, effectiveOn: input.effectiveOn, signal, now },
+    {
+      case: input.case,
+      transition,
+      effectiveOn: input.effectiveOn,
+      signal,
+      now,
+      recordedBy: input.recordedBy,
+    },
     checked.payload,
   )
 }

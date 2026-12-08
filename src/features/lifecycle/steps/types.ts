@@ -1,6 +1,7 @@
 import type { z } from 'zod'
 import type { Capability } from '@/constants/capabilities'
 import type { Tx } from '@/db/client'
+import type { AnyActor } from '@/features/audit/actorRef'
 import type { FormField } from '@/features/forms/formSchema'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import type { DeciderRef } from '@/features/lifecycle/runner/types'
@@ -27,7 +28,7 @@ export interface StepTypeDef {
   publicMayRecord?(payload: Record<string, unknown>): boolean
   derive?(tx: Tx, ctx: StepCtx, payload: Record<string, unknown>): Promise<Record<string, unknown>>
   problem?(tx: Tx, ctx: StepCtx, payload: Record<string, unknown>): Promise<string | null>
-  afterWrite?(tx: Tx, ctx: StepCtx, payload: Record<string, unknown>): Promise<void>
+  afterWrite?(tx: Tx, ctx: WriteCtx, payload: Record<string, unknown>): Promise<void>
 }
 
 export interface StepCtx {
@@ -37,4 +38,8 @@ export interface StepCtx {
   signal: AbortSignal
   now: Date
   decidedBy?: DeciderRef
+}
+
+export interface WriteCtx extends StepCtx {
+  recordedBy: AnyActor
 }
