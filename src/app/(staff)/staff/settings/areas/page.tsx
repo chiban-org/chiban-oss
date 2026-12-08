@@ -92,7 +92,7 @@ function AssignForm({ parcel, today }: { parcel: AreaParcel; today: string }) {
           options={options}
           defaultValue={parcel.areaKind}
         />
-        <SplitAreas />
+        <SplitAreas split={parcel.splitAreas} />
         <TextField
           label="In the area from"
           name="validFrom"
@@ -105,7 +105,7 @@ function AssignForm({ parcel, today }: { parcel: AreaParcel; today: string }) {
   )
 }
 
-function SplitAreas() {
+function SplitAreas({ split }: { split: readonly string[] }) {
   return (
     <fieldset className="space-y-1.5">
       <legend className="text-sm font-medium">Also partly in</legend>
@@ -115,7 +115,12 @@ function SplitAreas() {
       </p>
       {declaredAreas().map((a) => (
         <label key={a.key} className="flex items-center gap-2 text-sm">
-          <input type="checkbox" name="splitAreas" value={a.key} />
+          <input
+            type="checkbox"
+            name="splitAreas"
+            value={a.key}
+            defaultChecked={split.includes(a.key)}
+          />
           {a.label}
         </label>
       ))}

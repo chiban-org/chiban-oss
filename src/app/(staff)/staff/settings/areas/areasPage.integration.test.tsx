@@ -8,7 +8,7 @@ import { setActivePackForTest } from '@/features/packs/registry'
 import { type AreaWorld, setupAreaWorld } from '@/test/areaWorld'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { XX_PACK } from '@/test/packs/xx'
-import { XX_AREAS, XX_ETJ } from '@/test/packs/xx/areas'
+import { XX_AREAS, XX_CITY, XX_ETJ, XX_UNINCORPORATED } from '@/test/packs/xx/areas'
 import type { CivilDate } from '@/types/civilDate'
 
 interface MockState {
@@ -103,5 +103,29 @@ describe('jurisdiction areas page', () => {
     } finally {
       state.actor = world.admin
     }
+  })
+
+  it('ticks the areas a parcel is already split into, so saving it again keeps them', async () => {
+    const split = await assignParcelArea(
+      handle.db,
+      world.admin,
+      {
+        parcelId: world.etjParcel,
+        areaKind: XX_ETJ,
+        splitAreas: [XX_CITY],
+        validFrom: '2026-06-01' as CivilDate,
+      },
+      signal,
+    )
+    expect(split.ok).toBe(true)
+    const html = await render('Quarry Ridge')
+    const box = (area: string) => {
+      const inputs = html.match(/<input type="checkbox" name="splitAreas"[^>]*>/g) ?? []
+      const found = inputs.find((i) => i.includes(`value="${area}"`))
+      expect(found).toBeDefined()
+      return found ?? ''
+    }
+    expect(box(XX_CITY)).toContain('checked')
+    expect(box(XX_UNINCORPORATED)).not.toContain('checked')
   })
 })
