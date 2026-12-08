@@ -5,6 +5,7 @@ import type { Actor } from '@/features/auth/actor'
 import { issueCertificateOfOccupancy } from '@/features/certificates/issueCertificate'
 import { publishConfig } from '@/features/config/publish'
 import { getPublished, saveDraft } from '@/features/config/store'
+import { seedAppealedInspection } from '@/features/demo/seedAppealedInspection'
 import { storyDay } from '@/features/demo/seedCalendar'
 import { attachPhoto, inspectionDays } from '@/features/demo/seedInspectionSupport'
 import {
@@ -19,15 +20,12 @@ import {
   readyToIssue,
   TITLE_PREFIX,
 } from '@/features/demo/seedPermitSupport'
-import { bookingFor } from '@/features/inspections/booking'
 import { checklistItems } from '@/features/inspections/checklistItems'
 import { getInspectionSettings } from '@/features/inspections/inspectionSettings'
-import { cancelOpenInspections } from '@/features/inspections/permitStateEffect'
 import { recordInspectionResult } from '@/features/inspections/recordResult'
 import { requestInspection } from '@/features/inspections/requestInspection'
 import { scheduleInspection } from '@/features/inspections/schedule'
 import { schedulingDates } from '@/features/inspections/slots'
-import { legacyCategoryOf, withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { packHolidayCalendar } from '@/features/packs/holidays'
 import { activePack } from '@/features/packs/registry'
 import { getObjectStore, type ObjectStore } from '@/features/storage/objectStore'
@@ -270,27 +268,12 @@ export async function seedInspections(
     inspector: official,
   })
 
-  const appealed = await applicationByTitle(db, 'Barn conversion under appeal')
-  const footing = await typeId(appealed, 'footing')
-  await db.transaction(async (tx) => {
-    await tx.insert(inspections).values({
-      applicationId: appealed,
-      checklistVersionId: footing.checklistVersionId,
-      inspectionType: 'footing',
-      isFinal: false,
-      channel: 'phone',
-      requestedByUserId: cast.staff.userId,
-      contactName: 'Pat Contractor',
-      contactPhone: '603-555-0142',
-      ...withStatus('inspection', 'scheduled'),
-      bookingStatus: bookingFor(legacyCategoryOf('inspection', 'scheduled')),
-      inspectorUserId: inspector.userId,
-      scheduledDate: days.recent,
-      startMinute: FIRST_SLOT,
-      durationMinutes: 60,
-    })
-    await cancelOpenInspections(tx, appealed, 'permit_suspended', signal)
-  })
+  await seedAppealedInspection(
+    db,
+    await applicationByTitle(db, 'Barn conversion under appeal'),
+    { staff: cast.staff, inspector, day: days.recent, slot: FIRST_SLOT },
+    signal,
+  )
   return true
 }
 
