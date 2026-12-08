@@ -62,3 +62,20 @@ export const XX_LINKED_FLOOR: StatePack = {
     events: [...(base.events ?? []), { key: XX_CT_REVIEW_STARTED, label: 'Zoning review started' }],
   },
 }
+
+export const XX_LINKED_CEILING: StatePack = {
+  ...XX_LINKED_FLOOR,
+  manifest: {
+    ...XX_LINKED_FLOOR.manifest,
+    rules: XX_LINKED_FLOOR.manifest.rules.map((r) =>
+      r.key === XX_CT_DECISION_KEY && r.kind === 'clock'
+        ? {
+            ...r,
+            bounds: {
+              ceiling: { link: XX_WETLANDS_FOR, event: 'final_action_taken', plusDays: 10 },
+            },
+          }
+        : r,
+    ),
+  },
+}

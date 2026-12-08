@@ -4,6 +4,7 @@ import { clockAdjustments } from '@/db/schema'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { linkPrerequisite } from '@/features/lifecycle/links/prerequisite'
 import { clocksForCase } from '@/features/lifecycle/store/caseClocks'
+import type { StatePack } from '@/features/packs/schema'
 import { type AppLifecycleWorld, setupAppLifecycleWorld } from '@/test/appLifecycleWorld'
 import { makeApplication } from '@/test/applicationFixtures'
 import { at } from '@/test/applicationMoveWorld'
@@ -49,8 +50,11 @@ async function underReview(db: Db, world: AppLifecycleWorld, typeKey: string): P
   return { kind: 'application', id: made.applicationId }
 }
 
-export async function setupLinkedFloor(db: Db): Promise<LinkedFloorWorld> {
-  const world = await setupAppLifecycleWorld(db, XX_LINKED_FLOOR)
+export async function setupLinkedFloor(
+  db: Db,
+  pack: StatePack = XX_LINKED_FLOOR,
+): Promise<LinkedFloorWorld> {
+  const world = await setupAppLifecycleWorld(db, pack)
   await publishType(db, world, { key: 'WET', classification: XX_WETLANDS_PERMIT, bindings: [] })
   await publishType(db, world, {
     key: 'ZON',

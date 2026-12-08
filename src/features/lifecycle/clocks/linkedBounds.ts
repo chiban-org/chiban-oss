@@ -85,7 +85,9 @@ async function linkedFactsOf(
   return facts
 }
 
-function counter(rule: ClockRule, profile: string | null, calendar: TownCalendar) {
+type Count = (start: CivilDate, days: number) => CivilDate
+
+function counter(rule: ClockRule, profile: string | null, calendar: TownCalendar): Count {
   return (start: CivilDate, days: number): CivilDate =>
     computeDue({
       start,
@@ -102,6 +104,49 @@ async function lockedClock(tx: Tx, id: string) {
   return row
 }
 
+function nextDue(
+  rule: ClockRule,
+  current: CivilDate,
+  linked: readonly LinkedCaseFacts[],
+  count: Count,
+) {
+  const floor = rule.bounds?.floor
+  const ceiling = rule.bounds?.ceiling
+  return boundedDue(
+    current,
+    floor === undefined ? null : linkedBoundDate(floor, linked, count, 'latest'),
+    ceiling === undefined ? null : linkedBoundDate(ceiling, linked, count, 'earliest'),
+  )
+}
+
+async function boundOne(
+  tx: Tx,
+  bounded: { clockId: string; rule: ClockRule; count: Count },
+  linked: readonly LinkedCaseFacts[],
+  signal: AbortSignal,
+): Promise<void> {
+  const row = await lockedClock(tx, bounded.clockId)
+  if (row?.currentDue == null || (row.status !== 'running' && row.status !== 'overdue')) return
+  const current = row.currentDue as CivilDate
+  const next = nextDue(bounded.rule, current, linked, bounded.count)
+  if (next.kind === null) return
+  await recordAdjustment(
+    tx,
+    BOUND_ACTOR,
+    row,
+    {
+      kind: next.kind,
+      days: daysBetween(current, next.due),
+      newDue: next.due,
+      reason: REASONS[next.kind],
+    },
+    signal,
+  )
+  if (row.status === 'overdue' && next.kind === 'statutory_exception') {
+    await tx.update(clocks).set({ status: 'overdue' }).where(eq(clocks.id, row.id))
+  }
+}
+
 async function boundClocksOf(
   tx: Tx,
   scope: { ref: CaseRef; pack: Pack; links: readonly string[]; calendar: TownCalendar },
@@ -109,37 +154,14 @@ async function boundClocksOf(
 ): Promise<void> {
   const bounded = (await openClocks(tx, scope.ref)).flatMap((clock) => {
     const rule = clockRuleOf(scope.pack, clock)
-    return rule?.bounds === undefined ? [] : [{ clock, rule }]
+    if (rule?.bounds === undefined) return []
+    return [
+      { clockId: clock.id, rule, count: counter(rule, clock.countingProfile, scope.calendar) },
+    ]
   })
   if (bounded.length === 0) return
   const linked = await linkedFactsOf(tx, scope.ref, scope.links)
-  for (const { clock, rule } of bounded) {
-    const count = counter(rule, clock.countingProfile, scope.calendar)
-    const floor = rule.bounds?.floor
-    const ceiling = rule.bounds?.ceiling
-    const row = await lockedClock(tx, clock.id)
-    if (row === undefined || row.currentDue === null) continue
-    if (row.status !== 'running' && row.status !== 'overdue') continue
-    const current = row.currentDue as CivilDate
-    const next = boundedDue(
-      current,
-      floor === undefined ? null : linkedBoundDate(floor, linked, count, 'latest'),
-      ceiling === undefined ? null : linkedBoundDate(ceiling, linked, count, 'earliest'),
-    )
-    if (next.kind === null) continue
-    await recordAdjustment(
-      tx,
-      BOUND_ACTOR,
-      row,
-      {
-        kind: next.kind,
-        days: daysBetween(current, next.due),
-        newDue: next.due,
-        reason: REASONS[next.kind],
-      },
-      signal,
-    )
-  }
+  for (const one of bounded) await boundOne(tx, one, linked, signal)
 }
 
 export async function applyLinkedBounds(
