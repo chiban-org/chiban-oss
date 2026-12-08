@@ -19,9 +19,11 @@ import { caseStageStates } from '@/features/enforcement/caseStates'
 import { ASSIGNED_LABELS, DUE_LABELS } from '@/features/queue/queueParams'
 
 function stageCount(stage: CaseStage, facets: CaseListFacets): number {
-  const statuses = caseStageStates(stage)
-  if (statuses.length === 0) return [...facets.statuses.values()].reduce((a, b) => a + b, 0)
-  return statuses.reduce((total, status) => total + (facets.statuses.get(status) ?? 0), 0)
+  if (stage === 'all') return [...facets.statuses.values()].reduce((a, b) => a + b, 0)
+  return caseStageStates(stage).reduce(
+    (total, status) => total + (facets.statuses.get(status) ?? 0),
+    0,
+  )
 }
 
 export function caseStageTabs(params: TableParams, facets: CaseListFacets): ChipView[] {
