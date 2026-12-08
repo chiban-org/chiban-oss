@@ -1,7 +1,11 @@
+import {
+  VOCABULARY_FIELDS_WITHOUT_A_SYNCHRONOUS_READER,
+  VOCABULARY_FIELDS_WITHOUT_CONSUMER,
+} from './vocabulary'
+
 export const FIELDS_WITHOUT_CONSUMER: readonly string[] = [
   'hold_kind.citation.label',
   'hold_kind.citation.url',
-  'link_kind.targetsMove',
   'authority_slot.citation.url',
   'ordering_slot.citation.label',
   'ordering_slot.citation.url',
@@ -10,6 +14,7 @@ export const FIELDS_WITHOUT_CONSUMER: readonly string[] = [
   'area_kind.citation.url',
   'appeal_route.citation.label',
   'appeal_route.citation.url',
+  ...VOCABULARY_FIELDS_WITHOUT_CONSUMER,
 ]
 
 export const FIELDS_WITHOUT_A_SYNCHRONOUS_READER: readonly string[] = [
@@ -33,4 +38,5 @@ export const FIELDS_WITHOUT_A_SYNCHRONOUS_READER: readonly string[] = [
   'appeal_route.key',
   'appeal_route.label',
   'appeal_route.windowStartsFrom',
+  ...VOCABULARY_FIELDS_WITHOUT_A_SYNCHRONOUS_READER,
 ]

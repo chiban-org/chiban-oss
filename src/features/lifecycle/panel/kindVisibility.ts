@@ -15,6 +15,7 @@ const KIND_PAGES: ReadonlyMap<CaseKind, string | null> = new Map([
   ['citation', ENFORCEMENT_PATH],
   ['inspection', null],
   ['records_request', REQUESTS_PATH],
+  ['recorded_instrument', ENFORCEMENT_PATH],
 ])
 
 export function hasKindVisibility(kind: CaseKind): boolean {

@@ -33,8 +33,10 @@ function endsCase(t: LifecycleTransition | undefined, lifecycle: Lifecycle | und
   if (t?.to === undefined || lifecycle === undefined) return false
   const targets = typeof t.to === 'string' ? [t.to] : Object.values(t.to)
   const terminal: readonly string[] = TERMINAL_CATEGORIES
-  return targets.every((key) =>
-    terminal.includes(lifecycle.states.find((s) => s.key === key)?.category ?? ''),
+  return targets.every(
+    (key) =>
+      key !== null &&
+      terminal.includes(lifecycle.states.find((s) => s.key === key)?.category ?? ''),
   )
 }
 

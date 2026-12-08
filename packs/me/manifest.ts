@@ -35,7 +35,7 @@ import type { PackManifest } from '@/features/packs/schema'
 
 export const ME_PACK_MANIFEST: PackManifest = {
   id: 'me',
-  version: '0.17.0',
+  version: '0.18.0',
   rules: [
     ...BUILDING_RULES,
     ...LOCAL_PERMIT_RULES,

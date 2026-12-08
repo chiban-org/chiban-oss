@@ -13,6 +13,11 @@ import type {
   OnlyWhen,
   PackRule,
 } from '@/features/packs/schema'
+import {
+  isVocabularyFact,
+  vocabularyFactTextOf,
+  vocabularyLengthText,
+} from '@/features/packs/schema/vocabulary'
 import { boardLabel } from '@/features/packs/vocabulary'
 import { formatCivilDateWithWeekday } from '@/lib/formatDate'
 import { generatedFrontMatter } from '@/lib/generatedFrontMatter'
@@ -76,6 +81,7 @@ function runnerFactText(
 }
 
 function factText(fact: FactCondition): string {
+  if (isVocabularyFact(fact)) return vocabularyFactTextOf(fact)
   switch (fact.fact) {
     case 'classification':
       return `the work is ${listInWords([...fact.in], 'or')}`
@@ -146,6 +152,8 @@ function townSettingDefault(key: string): string {
 
 function lengthText(rule: ClockRule): string {
   const length: ClockLength = rule.length
+  const vocabulary = vocabularyLengthText(length)
+  if (vocabulary !== undefined) return vocabulary
   const anchor = `${rule.direction} ${startEventText(rule.startEvent)}`
   if (length.unit === 'stated_date') return 'The date the town gave in its written statement.'
   if (length.unit === 'none') return 'No fixed date.'

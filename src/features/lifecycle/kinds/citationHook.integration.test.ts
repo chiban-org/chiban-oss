@@ -30,7 +30,7 @@ const XX_CITATION_RESPONSE = XX_CITATION_CLOCKS[0]
 const TODAY_RESPONSE_DUE = {
   ruleKey: RESPONSE_KEY,
   ruleVersion: 1,
-  packVersion: '0.17.0',
+  packVersion: '0.18.0',
   startEvent: 'citation_issued',
   startDate: '2027-03-05',
   countingMethod:

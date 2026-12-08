@@ -5,6 +5,7 @@ import { gateDetail } from '@/features/gates/gateDetail'
 import { transitionSkipsGates } from '@/features/lifecycle/kinds/applicationChecks'
 import { stateOf } from '@/features/lifecycle/pinnedLifecycle'
 import type { Lifecycle, LifecycleTransition } from '@/features/packs/schema/lifecycle'
+import { mappedStates } from '@/features/packs/schema/lifecycle'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -13,7 +14,7 @@ function enteredCategories(
   lifecycle: Lifecycle,
   from: StateCategory,
 ): StateCategory[] {
-  const targets = t.to === undefined ? [] : typeof t.to === 'string' ? [t.to] : Object.values(t.to)
+  const targets = mappedStates(t.to)
   const categories = targets.map((state) => stateOf(lifecycle, state).category)
   return [...new Set(categories)].filter((category) => category !== from)
 }

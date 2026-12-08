@@ -76,6 +76,11 @@ export const LIFECYCLE_TOP_UPS: { table: string; statement: ReturnType<typeof sq
       from enforcement_cases c cross join users u order by c.id, u.email limit 1`,
   },
   {
+    table: 'recorded_instruments',
+    statement: sql`insert into recorded_instruments (instrument_kind, recorded_on, amount_cents, book, page, lifecycle_key, lifecycle_version, state, state_category)
+      values ('lien', '2027-01-22', 25000, '4410', '17', 'xx.instrument', 1, 'recorded', 'open')`,
+  },
+  {
     table: 'lifecycle_transitions_applied',
     statement: sql`insert into lifecycle_transitions_applied (id, applied_by, affected) values ('L-EXPORT', 'coverage', 1)`,
   },

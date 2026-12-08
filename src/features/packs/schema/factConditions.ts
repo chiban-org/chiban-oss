@@ -1,6 +1,9 @@
 import { z } from 'zod'
 import { BoardKindSchema } from './boards'
 import { STATE_CATEGORIES, type StateCategory } from './stateCategories'
+import { VOCABULARY_FACTS, VOCABULARY_LENGTHS, type VocabularyFact } from './vocabulary'
+import { provideConditionSchemas } from './vocabulary/conditionRef'
+import type { AnyOf } from './vocabulary/types'
 
 export const DECISION_OUTCOMES = [
   'approved',
@@ -85,7 +88,7 @@ export const LinkedMatchSchema: z.ZodType<LinkedMatch> = z.object({
   shape: z.enum(LINK_MATCH_SHAPES).optional(),
 })
 
-export type FactCondition =
+type CoreFactCondition =
   | LegacyFactCondition
   | { fact: 'event'; event: string; occurred: boolean }
   | { fact: 'clock'; clock: string; status: 'running' | 'met' | 'elapsed' }
@@ -114,6 +117,8 @@ export type FactCondition =
   | { fact: 'vesting'; kind: string; status: 'holds' | 'ended' | 'none' }
   | { fact: 'ordered'; slot: string }
   | { fact: 'category'; in: StateCategory[] }
+
+export type FactCondition = AnyOf<[CoreFactCondition, VocabularyFact]>
 
 export const FactConditionSchema: z.ZodType<FactCondition> = z.union([
   LegacyFactConditionSchema,
@@ -164,10 +169,13 @@ export const FactConditionSchema: z.ZodType<FactCondition> = z.union([
       of: z.array(z.lazy(() => FactConditionSchema)).min(1),
     })
     .refine((c) => c.n <= c.of.length, { message: 'atLeast asks for more than it lists' }),
+  ...VOCABULARY_FACTS,
 ])
 
 export const OnlyWhenSchema = z.union([FactConditionSchema, z.array(FactConditionSchema).min(1)])
 export type OnlyWhen = z.infer<typeof OnlyWhenSchema>
+
+provideConditionSchemas({ condition: FactConditionSchema, onlyWhen: OnlyWhenSchema })
 
 export const LengthSchema = z.union([
   z.object({
@@ -199,6 +207,7 @@ export const LengthSchema = z.union([
     fromSetting: z.string().min(1),
     scope: z.literal('application_type').optional(),
   }),
+  ...VOCABULARY_LENGTHS,
 ])
 export type ClockLength = z.infer<typeof LengthSchema>
 

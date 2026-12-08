@@ -59,6 +59,9 @@ export function clockRow(overrides: Partial<ClockRow>): ClockRow {
     replacedDue: null,
     supersededBy: null,
     supersededReason: null,
+    instanceKey: null,
+    startAt: null,
+    dueAt: null,
     createdAt: new Date('2027-07-01T00:00:00Z'),
     ...overrides,
   }

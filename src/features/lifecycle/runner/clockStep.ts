@@ -6,7 +6,7 @@ import { createClock } from '@/features/clocks/createClock'
 import { followUpRuleKeys } from '@/features/clocks/followUpKeys'
 import type { DecisionFacts } from '@/features/clocks/startFacts'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
-import { anchoredStartDate } from '@/features/lifecycle/clockAnchor'
+import { clockStartFor } from '@/features/lifecycle/clocks/startDate'
 import { evaluateCondition, loadFactContext } from '@/features/lifecycle/facts/evaluate'
 import type { FactContext } from '@/features/lifecycle/facts/types'
 import {
@@ -22,6 +22,7 @@ import type { Lifecycle, StateCategory } from '@/features/packs/schema/lifecycle
 import type { CivilDate } from '@/types/civilDate'
 import { caseClockRules } from './caseClockRules'
 import { isTerminalCategory } from './categories'
+import { eventsForClock, reportClockChange, reportClockStart } from './clockChange'
 import { alreadyStarted, type HearingState, hearingStateOf, meetIfHeld } from './clockStartGuards'
 import { satisfiedOn } from './satisfiers'
 
@@ -67,6 +68,7 @@ async function cancelClocks(
   input: ClockStepInput,
   pack: Pack,
   ctx: FactContext,
+  signal: AbortSignal,
 ): Promise<void> {
   for (const event of input.emitted) {
     const onEvent = { ...ctx, moveOn: event.effectiveOn }
@@ -77,16 +79,28 @@ async function cancelClocks(
         .update(clocks)
         .set({ status: 'superseded', supersededReason: 'cancelled_by_event' })
         .where(eq(clocks.id, clock.id))
+      await reportClockChange(tx, { clock, to: 'superseded', on: event.effectiveOn }, signal)
     }
   }
 }
 
-async function satisfyClock(tx: Tx, pack: Pack, clock: ClockRow, ctx: FactContext): Promise<void> {
+async function satisfyClock(
+  tx: Tx,
+  pack: Pack,
+  clock: ClockRow,
+  ctx: FactContext,
+  signal: AbortSignal,
+): Promise<void> {
   const rule = clockRuleOf(pack, clock)
   if (rule === null) return
-  const on = satisfiedOn(rule.satisfiedBy, ctx.events, clock.startedByEventSeq)
+  const on = satisfiedOn(
+    rule.satisfiedBy,
+    eventsForClock(clock, ctx.events),
+    clock.startedByEventSeq,
+  )
   if (on === null) return
   await tx.update(clocks).set({ status: 'met', metOn: on }).where(eq(clocks.id, clock.id))
+  await reportClockChange(tx, { clock, to: 'met', on }, signal)
 }
 
 function followUpKeys(lifecycle: Lifecycle): Set<string> {
@@ -99,7 +113,7 @@ function followUpKeys(lifecycle: Lifecycle): Set<string> {
   )
 }
 
-async function stopClocks(tx: Tx, input: ClockStepInput): Promise<void> {
+async function stopClocks(tx: Tx, input: ClockStepInput, signal: AbortSignal): Promise<void> {
   const keep =
     input.keepsFollowUps === false
       ? new Set<string>()
@@ -107,12 +121,16 @@ async function stopClocks(tx: Tx, input: ClockStepInput): Promise<void> {
           ...followUpKeys(input.lifecycle),
           ...(input.entered === 'closed_approved' ? followUpRuleKeys() : []),
         ])
-  const ids = (await openClocks(tx, input.ref)).filter((c) => !keep.has(c.ruleKey)).map((c) => c.id)
+  const stopping = (await openClocks(tx, input.ref)).filter((c) => !keep.has(c.ruleKey))
+  const ids = stopping.map((c) => c.id)
   if (ids.length === 0) return
   await tx
     .update(clocks)
     .set({ status: 'stopped' })
     .where(and(inArray(clocks.id, ids), inArray(clocks.status, [...OPEN])))
+  const on = input.emitted.at(-1)?.effectiveOn
+  if (on === undefined) return
+  for (const clock of stopping) await reportClockChange(tx, { clock, to: 'stopped', on }, signal)
 }
 
 function startsOn(
@@ -133,6 +151,7 @@ interface StartOne {
   rule: ClockRule
   event: CaseEventRow
   startDate: CivilDate
+  startAt: Date | null
 }
 
 function statedDueOf(event: CaseEventRow): CivilDate | undefined {
@@ -141,7 +160,7 @@ function statedDueOf(event: CaseEventRow): CivilDate | undefined {
 }
 
 async function startOne(tx: Tx, start: StartOne, signal: AbortSignal): Promise<string> {
-  const { input, pack, ctx, rule, event, startDate } = start
+  const { input, pack, ctx, rule, event, startDate, startAt } = start
   const id = await createClock(
     tx,
     {
@@ -154,15 +173,18 @@ async function startOne(tx: Tx, start: StartOne, signal: AbortSignal): Promise<s
       startedByEventSeq: event.seq,
       factContext: { ...ctx, moveOn: event.effectiveOn },
       statedDue: statedDueOf(event),
+      startAt,
+      instanceKey: event.instanceKey ?? null,
     },
     signal,
   )
   const created = (await clocksForCase(tx, input.ref)).find((c) => c.id === id)
+  await reportClockStart(tx, created, startDate, signal)
   if (
     created !== undefined &&
     !(await pauseStartedClock(tx, input.ref, { id, ruleKey: rule.key, startDate }))
   ) {
-    await satisfyClock(tx, pack, created, ctx)
+    await satisfyClock(tx, pack, created, ctx, signal)
   }
   return id
 }
@@ -182,10 +204,10 @@ async function startClocks(
     const onEvent = { ...ctx, moveOn: event.effectiveOn }
     for (const rule of rules) {
       if (!startsOn(rule, event.key, onEvent, hearing) || held.has(rule.key)) continue
-      const startDate = anchoredStartDate(rule, ctx.events, event.effectiveOn)
+      const { startDate, startAt } = await clockStartFor(tx, rule, event, ctx, signal)
       const open = await openClocks(tx, input.ref)
       if (await alreadyStarted(tx, { ref: input.ref, pack, open }, rule, startDate)) continue
-      const id = await startOne(tx, { input, pack, ctx, rule, event, startDate }, signal)
+      const id = await startOne(tx, { input, pack, ctx, rule, event, startDate, startAt }, signal)
       if (rule.onlyIfHearingScheduled === true) await meetIfHeld(tx, id, hearing)
     }
   }
@@ -198,10 +220,12 @@ export async function runClockStep(
 ): Promise<void> {
   const pack = loadPack()
   const ctx = await loadFactContext(tx, input.ref, signal, input.decisionFacts, input.now)
-  await cancelClocks(tx, input, pack, ctx)
-  for (const clock of await endableClocks(tx, input.ref)) await satisfyClock(tx, pack, clock, ctx)
+  await cancelClocks(tx, input, pack, ctx, signal)
+  for (const clock of await endableClocks(tx, input.ref)) {
+    await satisfyClock(tx, pack, clock, ctx, signal)
+  }
   if (input.entered !== null && isTerminalCategory(input.entered)) {
-    await stopClocks(tx, input)
+    await stopClocks(tx, input, signal)
   }
   await startClocks(tx, input, pack, ctx, signal)
 }
@@ -243,6 +267,8 @@ export async function startRuleClock(
     },
     signal,
   )
+  const created = (await clocksForCase(tx, input.ref)).find((c) => c.id === id)
+  await reportClockStart(tx, created, input.onDate, signal)
   await pauseStartedClock(tx, input.ref, { id, ruleKey: rule.key, startDate: input.onDate })
   return 'started'
 }

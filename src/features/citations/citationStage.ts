@@ -7,6 +7,7 @@ import { pinnedLifecycle, stateOf } from '@/features/lifecycle/pinnedLifecycle'
 import type { MovePurpose } from '@/features/lifecycle/purposes'
 import { loadPack } from '@/features/packs/loadPack'
 import type { Lifecycle } from '@/features/packs/schema'
+import { mappedStates } from '@/features/packs/schema/lifecycle'
 
 export const CITATION_STAGES = [
   'awaiting_response',
@@ -54,8 +55,6 @@ export function citationStatesEnteredBy(purpose: MovePurpose): string[] {
   const states = (loadPack().lifecycles ?? [])
     .filter((l) => l.caseKind === 'citation')
     .flatMap((l) => l.transitions.filter((t) => t.purpose === purpose))
-    .flatMap((t) =>
-      t.to === undefined ? [] : typeof t.to === 'string' ? [t.to] : Object.values(t.to),
-    )
+    .flatMap((t) => mappedStates(t.to))
   return [...new Set(states)]
 }

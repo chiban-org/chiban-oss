@@ -8,6 +8,7 @@ import { availableMoves } from '@/features/lifecycle/runner/availableMoves'
 import { caseTypeSettings } from '@/features/lifecycle/runner/caseSwitches'
 import { loadPack } from '@/features/packs/loadPack'
 import type { Lifecycle, LifecycleTransition } from '@/features/packs/schema/lifecycle'
+import { mappedStates } from '@/features/packs/schema/lifecycle'
 import type { ApplicationContext } from './context'
 import { type PlanSettings, planPath } from './plan/planPath'
 
@@ -31,8 +32,7 @@ const BOARD_FORMS: readonly string[] = [
 ]
 
 function targetsOf(t: LifecycleTransition): string[] {
-  if (t.to === undefined) return []
-  return typeof t.to === 'string' ? [t.to] : [...new Set(Object.values(t.to))]
+  return [...new Set(mappedStates(t.to))]
 }
 
 function bareMove(

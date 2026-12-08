@@ -5,6 +5,7 @@ import { FOLLOW_UP_SPECS } from '@/features/export/followUpSpecs'
 import { HEARING_SPECS } from '@/features/export/hearingSpecs'
 import { CASE_TABLES, LIFECYCLE_SPECS } from '@/features/export/lifecycleSpecs'
 import { M10_SPECS } from '@/features/export/m10Specs'
+import { VOCABULARY_EXPORT_SPECS } from '@/features/export/vocabularySpecs'
 
 const RANDOM_HASH = `encode(gen_random_bytes(32), 'hex')`
 
@@ -20,6 +21,7 @@ export const CORE_SPECS: Spec[] = [
   ...HEARING_SPECS,
   ...FOLLOW_UP_SPECS,
   ...LIFECYCLE_SPECS,
+  ...VOCABULARY_EXPORT_SPECS,
   { table: t.aliasOverrides },
   {
     table: t.caseDisqualifications,

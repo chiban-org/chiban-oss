@@ -2,6 +2,7 @@ import { bypassesOnlyStatesThatAreOn } from '@/features/lifecycle/optionalStates
 import type { MovePurpose } from '@/features/lifecycle/purposes'
 import { stepOutcomes } from '@/features/lifecycle/steps/params'
 import type { Lifecycle, LifecycleTransition } from '@/features/packs/schema/lifecycle'
+import { mappedStates } from '@/features/packs/schema/lifecycle'
 import { err, ok, type Result } from '@/types/result'
 
 export interface PurposeOptions {
@@ -14,10 +15,11 @@ export interface PurposeOptions {
 export type PurposeError = 'no_transition' | 'ambiguous_transition'
 
 function targetsOf(t: LifecycleTransition, outcome: string | undefined): string[] {
-  if (t.to === undefined) return []
-  if (typeof t.to === 'string') return [t.to]
-  if (outcome !== undefined) return Object.hasOwn(t.to, outcome) ? [t.to[outcome] ?? ''] : []
-  return Object.values(t.to)
+  if (t.to === undefined || typeof t.to === 'string' || outcome === undefined) {
+    return mappedStates(t.to)
+  }
+  const target = Object.hasOwn(t.to, outcome) ? t.to[outcome] : undefined
+  return typeof target === 'string' ? [target] : []
 }
 
 function declaredOutcomes(t: LifecycleTransition): readonly string[] | null {

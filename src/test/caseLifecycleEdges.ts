@@ -1,6 +1,7 @@
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Lifecycle, StatePack } from '@/features/packs/schema'
 import { PackManifestSchema } from '@/features/packs/schema'
+import { mappedStates } from '@/features/packs/schema/lifecycle'
 
 export const CASE_EDGES_TODAY: Readonly<Record<string, readonly string[]>> = {
   intake: ['investigating'],
@@ -40,7 +41,7 @@ export function enforcementLifecycleOf(pack: StatePack): Lifecycle {
 
 function pairsOf(t: Lifecycle['transitions'][number]): [string, string][] {
   if (ADDED_MOVES.has(t.key) || t.to === undefined) return []
-  const targets = typeof t.to === 'string' ? [t.to] : Object.values(t.to)
+  const targets = mappedStates(t.to)
   const sources = Array.isArray(t.from) ? t.from : [t.from]
   return sources.flatMap((from) =>
     targets.filter((to) => to !== from).map((to): [string, string] => [from, to]),

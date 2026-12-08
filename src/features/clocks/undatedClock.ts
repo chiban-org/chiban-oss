@@ -19,6 +19,7 @@ export interface UndatedClockInput {
   townCalendar: TownCalendar
   startedByEventSeq?: number
   statedDue?: CivilDate
+  instanceKey?: string | null
 }
 
 export function hasNoCountedLength(rule: ClockRule): boolean {
@@ -92,6 +93,7 @@ export async function createUndatedClock(
       rolledFrom: null,
       source: 'pack_rule',
       replacedDue: null,
+      instanceKey: input.instanceKey ?? null,
     })
     .returning({ id: clocks.id })
   return row?.id ?? ''

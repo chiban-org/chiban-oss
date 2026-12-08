@@ -10,6 +10,8 @@ export const STATED_CONSEQUENCE_KINDS = [
   'appeal_untimely',
   'enforcement_step_opens',
   'void_unless_recorded',
+  'fees_barred',
+  'enforcement_barred',
 ] as const
 export type StatedConsequenceKind = (typeof STATED_CONSEQUENCE_KINDS)[number]
 

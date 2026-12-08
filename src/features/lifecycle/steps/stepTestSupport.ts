@@ -1,8 +1,14 @@
 import type { z } from 'zod'
+import { VOCABULARY_STEP_KEYS, type VocabularyStepKey } from '@/features/lifecycle/vocabulary/keys'
 import type { StepAction, StepTypeKey } from './params'
 import type { StepTypeDef } from './types'
 
+const VOCABULARY_SAMPLES = Object.fromEntries(
+  VOCABULARY_STEP_KEYS.map((type) => [type, { type }]),
+) as Record<VocabularyStepKey, StepAction>
+
 export const FULL_PARAMS: Record<StepTypeKey, StepAction> = {
+  ...VOCABULARY_SAMPLES,
   staff_action: { type: 'staff_action', outcomes: ['grant'] },
   completeness: { type: 'completeness' },
   body_vote: {

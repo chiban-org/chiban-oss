@@ -5,6 +5,7 @@ import { type LifecycleTransition, RESERVED_EVENTS } from './lifecycle'
 import { shapeOf } from './linkKindFields'
 import type { PackManifestData } from './manifest'
 import type { ClockRule } from './rules'
+import { vocabularyEmittedEvents, vocabularyUsedEvents } from './vocabulary'
 
 function withQualifying(c: FactCondition): FactCondition[] {
   if (c.fact !== 'linked' || c.match.qualifies === undefined) return [c]
@@ -27,7 +28,10 @@ function transitionEmits(t: LifecycleTransition): string[] {
 }
 
 export function emittedEvents(m: PackManifestData): ReadonlySet<string> {
-  return new Set((m.lifecycles ?? []).flatMap((l) => l.transitions.flatMap(transitionEmits)))
+  return new Set([
+    ...(m.lifecycles ?? []).flatMap((l) => l.transitions.flatMap(transitionEmits)),
+    ...vocabularyEmittedEvents(m),
+  ])
 }
 
 export function acceptedEvents(m: PackManifestData): ReadonlySet<string> {
@@ -73,6 +77,11 @@ function phaseFourConditions(m: PackManifestData): OnlyWhen[] {
       r.kind === 'gate' && r.condition !== undefined ? [r.condition] : [],
     ),
     ...(m.holdKinds ?? []).flatMap((k) => (k.requires === undefined ? [] : [k.requires])),
+    ...(m.linkKinds ?? []).flatMap((k) =>
+      [k.delivers?.to, ...(k.holdsReach ?? []).map((r) => r.to)].flatMap((to) =>
+        to?.qualifies === undefined ? [] : [to.qualifies],
+      ),
+    ),
   ]
 }
 
@@ -96,7 +105,11 @@ function phaseFourEventKeys(m: PackManifestData): string[] {
 
 export function usedEvents(m: PackManifestData): ReadonlySet<string> {
   const rules = clockRulesOf(m)
-  const keys = new Set<string>([...rules.flatMap(clockEventKeys), ...phaseFourEventKeys(m)])
+  const keys = new Set<string>([
+    ...rules.flatMap(clockEventKeys),
+    ...phaseFourEventKeys(m),
+    ...vocabularyUsedEvents(m),
+  ])
   const conditions = [
     ...rules.flatMap(clockFactConditions),
     ...[
@@ -148,6 +161,9 @@ function lifecyclesOf(m: PackManifestData, caseKinds: readonly string[]) {
 function linkMatchIssue(c: LinkedCondition, m: PackManifestData): string | null {
   const kind = (m.linkKinds ?? []).find((k) => k.key === c.link)
   if (kind === undefined) return null
+  if (c.match.targetsTransition !== undefined && kind.targetsMove !== true) {
+    return `names link ${c.link} with targetsTransition, which does not declare targetsMove`
+  }
   const ends = otherEnds(c, kind)
   const states = new Set(lifecyclesOf(m, ends).flatMap((l) => l.states.map((s) => s.key)))
   const state = (c.match.inState ?? []).find((s) => !states.has(s))

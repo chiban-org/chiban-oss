@@ -1,8 +1,8 @@
 import type { Lifecycle, LifecycleTransition } from '@/features/packs/schema/lifecycle'
+import { mappedStates } from '@/features/packs/schema/lifecycle'
 
 export function targetsOf(t: LifecycleTransition): string[] {
-  if (t.to === undefined) return []
-  return typeof t.to === 'string' ? [t.to] : Object.values(t.to)
+  return mappedStates(t.to)
 }
 
 export function statesSwitchedOff(

@@ -709,7 +709,7 @@ File: `data/case_disclosures.ndjson`. Ordered by id.
 - `superseded_at`: timestamp with time zone, nullable
 
 Typed references:
-- `case_id` by `case_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`
+- `case_id` by `case_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`, recorded_instrument to `recorded_instruments`
 
 ### case_disqualifications
 
@@ -727,7 +727,7 @@ File: `data/case_disqualifications.ndjson`. Ordered by id.
 - `created_at`: timestamp with time zone
 
 Typed references:
-- `case_id` by `case_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`
+- `case_id` by `case_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`, recorded_instrument to `recorded_instruments`
 
 ### case_events
 
@@ -749,7 +749,7 @@ References:
 - `delivered_from` refers to `case_events`
 
 Typed references:
-- `case_id` by `case_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`
+- `case_id` by `case_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`, recorded_instrument to `recorded_instruments`
 
 ### case_holds
 
@@ -773,8 +773,8 @@ References:
 - `released_by_transition_id` refers to `case_transitions`
 
 Typed references:
-- `case_id` by `case_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`
-- `source_id` by `source_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`, development_hold to `development_holds`
+- `case_id` by `case_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`, recorded_instrument to `recorded_instruments`
+- `source_id` by `source_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`, recorded_instrument to `recorded_instruments`, development_hold to `development_holds`
 
 ### case_links
 
@@ -795,8 +795,8 @@ References:
 - `target_transition_id` refers to `case_transitions`
 
 Typed references:
-- `from_id` by `from_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`
-- `to_id` by `to_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`
+- `from_id` by `from_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`, recorded_instrument to `recorded_instruments`
+- `to_id` by `to_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`, recorded_instrument to `recorded_instruments`
 
 ### case_transitions
 
@@ -824,7 +824,7 @@ File: `data/case_transitions.ndjson`. Ordered by id.
 - `superseded_at`: timestamp with time zone, nullable
 
 Typed references:
-- `case_id` by `case_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`
+- `case_id` by `case_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`, recorded_instrument to `recorded_instruments`
 
 ### census_classifications
 
@@ -997,6 +997,10 @@ File: `data/clock_adjustments.ndjson`. Ordered by id.
 - `applicant_consent`: boolean
 - `evidence_document_id`: uuid, nullable
 - `superseded_by`: uuid, nullable
+- `extension_kind`: text, nullable
+- `switches_off_consequence`: boolean
+- `consent_document_ids`: jsonb, nullable
+- `group_id`: uuid, nullable
 - `created_by`: text
 - `created_at`: timestamp with time zone
 
@@ -1046,10 +1050,13 @@ File: `data/clocks.ndjson`. Ordered by id.
 - `replaced_due`: date, nullable
 - `superseded_by`: uuid, nullable
 - `superseded_reason`: text, nullable
+- `instance_key`: text, nullable
+- `start_at`: timestamp with time zone, nullable
+- `due_at`: timestamp with time zone, nullable
 - `created_at`: timestamp with time zone
 
 Typed references:
-- `case_id` by `case_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`
+- `case_id` by `case_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`, recorded_instrument to `recorded_instruments`
 
 ### code_edition_records
 
@@ -1773,7 +1780,7 @@ References:
 - `notice_set_id` refers to `notice_sets`
 
 Typed references:
-- `case_id` by `case_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`
+- `case_id` by `case_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`, recorded_instrument to `recorded_instruments`
 
 ### historical_records
 
@@ -2191,7 +2198,7 @@ File: `data/notice_sets.ndjson`. Ordered by id.
 - `created_at`: timestamp with time zone
 
 Typed references:
-- `owner_case_id` by `owner_case_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`
+- `owner_case_id` by `owner_case_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`, recorded_instrument to `recorded_instruments`
 
 ### notification_outbox
 
@@ -2702,6 +2709,23 @@ References:
 - `application_id` refers to `applications`
 - `rtk_request_id` refers to `rtk_requests`
 
+### recorded_instruments
+
+File: `data/recorded_instruments.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `instrument_kind`: text
+- `recorded_on`: date, nullable
+- `amount_cents`: bigint, nullable
+- `book`: text, nullable
+- `page`: text, nullable
+- `state`: text
+- `state_category`: text
+- `lifecycle_key`: text, nullable
+- `lifecycle_version`: integer, nullable
+- `row_version`: integer
+- `created_at`: timestamp with time zone
+
 ### redaction_boxes
 
 File: `data/redaction_boxes.ndjson`. Ordered by id.
@@ -3155,7 +3179,7 @@ References:
 - `bound_by_transition_id` refers to `case_transitions`
 
 Typed references:
-- `case_id` by `case_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`
+- `case_id` by `case_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`, recorded_instrument to `recorded_instruments`
 
 ### town_cases
 
@@ -3264,7 +3288,7 @@ References:
 - `parcel_id` refers to `parcels`
 
 Typed references:
-- `case_id` by `case_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`
+- `case_id` by `case_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`, recorded_instrument to `recorded_instruments`
 
 ### violation_findings
 

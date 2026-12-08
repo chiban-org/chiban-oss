@@ -16,6 +16,7 @@ export interface FactEvent {
   key: string
   seq: number
   effectiveOn: CivilDate
+  instanceKey?: string | null
 }
 
 export interface FactClock {

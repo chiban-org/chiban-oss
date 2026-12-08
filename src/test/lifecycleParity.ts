@@ -1,4 +1,10 @@
-import type { Lifecycle, ProceedingClassification, StatePack } from '@/features/packs/schema'
+import type {
+  Lifecycle,
+  LifecycleTransition,
+  ProceedingClassification,
+  StatePack,
+} from '@/features/packs/schema'
+import { mappedStates } from '@/features/packs/schema/lifecycle'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
 
 export type Edge = readonly [string, string]
@@ -47,9 +53,8 @@ export function recordedEdges(
   return options.suspension ? edges : edges.filter((edge) => !edge.includes('suspended'))
 }
 
-function targetsOf(to: string | Record<string, string> | undefined): string[] {
-  if (to === undefined) return []
-  return typeof to === 'string' ? [to] : Object.values(to)
+function targetsOf(to: LifecycleTransition['to']): string[] {
+  return mappedStates(to)
 }
 
 function fromsOf(from: string | string[]): string[] {

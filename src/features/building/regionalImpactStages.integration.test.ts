@@ -18,7 +18,9 @@ const ownName = (key: string): string => OWN_NAMES.get(key) ?? key
 
 function renamedTarget(to: LifecycleTransition['to']): LifecycleTransition['to'] {
   if (to === undefined || typeof to === 'string') return to === undefined ? to : ownName(to)
-  return Object.fromEntries(Object.entries(to).map(([outcome, key]) => [outcome, ownName(key)]))
+  return Object.fromEntries(
+    Object.entries(to).map(([outcome, key]) => [outcome, key === null ? null : ownName(key)]),
+  )
 }
 
 function withOwnNames(lifecycle: Lifecycle): Lifecycle {

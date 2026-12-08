@@ -1,4 +1,5 @@
 import { boardErrorCopy } from '@/features/boards/errorCopy'
+import { vocabularyProblemCopy } from '@/features/lifecycle/vocabulary'
 
 const PROBLEMS: Readonly<Record<string, string>> = {
   not_a_map_amendment: 'This application has no legislative body.',
@@ -71,6 +72,8 @@ const PROBLEMS: Readonly<Record<string, string>> = {
 const FIELD_PREFIX = 'field_required:'
 
 export function moveProblemCopy(code: string): string {
+  const vocabulary = vocabularyProblemCopy(code)
+  if (vocabulary !== undefined) return vocabulary
   if (code.startsWith(FIELD_PREFIX)) {
     const field = code.slice(FIELD_PREFIX.length).replaceAll('_', ' ')
     return `Enter ${field}.`

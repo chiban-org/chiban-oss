@@ -1,29 +1,15 @@
+import { VOCABULARY_STEP_PAYLOAD_KEYS } from '@/features/lifecycle/vocabulary/keys'
+import { BODY_VOTE_PAYLOAD_KEYS } from './bodyVoteParams'
+import { HEARING_PAYLOAD_KEYS } from './hearingStep'
+import { NOTICE_PAYLOAD_KEYS } from './noticeStep'
 import type { StepTypeKey } from './params'
 
 export const STEP_PAYLOAD_KEYS: Record<StepTypeKey, readonly string[]> = {
   staff_action: ['acted_on', 'outcome', 'note'],
   completeness: ['completed_on', 'note'],
-  body_vote: [
-    'outcome',
-    'voted_on',
-    'motion',
-    'votes_for',
-    'votes_against',
-    'votes_abstain',
-    'votes_recused',
-    'findings',
-    'conditions',
-    'hearing_id',
-    'meeting_id',
-    'body_size',
-    'basis',
-    'legislative_hearing_id',
-    'vote_override',
-    'vote_tie_adoption',
-    'vote_late',
-  ],
-  hearing: ['hearing_id', 'held_on'],
-  notice: ['notice_set_id', 'given_on'],
+  body_vote: BODY_VOTE_PAYLOAD_KEYS,
+  hearing: HEARING_PAYLOAD_KEYS,
+  notice: NOTICE_PAYLOAD_KEYS,
   transmittal: ['sent_on', 'recipient', 'document_id'],
   letter: ['sent_on', 'document_id'],
   service: ['served_on', 'method', 'served_party'],
@@ -50,4 +36,5 @@ export const STEP_PAYLOAD_KEYS: Record<StepTypeKey, readonly string[]> = {
     'consents',
     'note',
   ],
+  ...VOCABULARY_STEP_PAYLOAD_KEYS,
 }

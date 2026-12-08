@@ -1,11 +1,10 @@
 import type { Lifecycle, LifecycleTransition } from './lifecycle'
-import { TERMINAL_CATEGORIES } from './lifecycle'
+import { mappedStates, TERMINAL_CATEGORIES } from './lifecycle'
 
 const TERMINAL_CATEGORY_SET: ReadonlySet<string> = new Set(TERMINAL_CATEGORIES)
 
 export function targetsOf(t: LifecycleTransition): string[] {
-  if (t.to === undefined) return []
-  return typeof t.to === 'string' ? [t.to] : Object.values(t.to)
+  return mappedStates(t.to)
 }
 
 export function fromOf(t: LifecycleTransition): string[] {

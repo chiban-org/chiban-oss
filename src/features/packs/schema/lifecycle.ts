@@ -8,6 +8,13 @@ import { HoldKindPhaseFourFields } from './holdKindFields'
 import { LinkKindPhaseFourFields } from './linkKindFields'
 import { EventKeySchema } from './startEvents'
 import { STATE_CATEGORIES } from './stateCategories'
+import {
+  VOCABULARY_EVENT_FIELDS,
+  VOCABULARY_HOLD_KIND_FIELDS,
+  VOCABULARY_LINK_KIND_FIELDS,
+  VOCABULARY_STATE_FIELDS,
+  VOCABULARY_TRANSITION_FIELDS,
+} from './vocabulary'
 
 export { STATE_CATEGORIES, type StateCategory, TERMINAL_CATEGORIES } from './stateCategories'
 
@@ -47,6 +54,7 @@ export const LifecycleStateSchema = z.object({
   optional: z.object({ bypass: z.string().min(1) }).optional(),
   authority: z.string().min(1).optional(),
   portalLabel: z.string().min(1).optional(),
+  ...VOCABULARY_STATE_FIELDS,
 })
 export type LifecycleState = z.infer<typeof LifecycleStateSchema>
 
@@ -74,7 +82,7 @@ export const LifecycleTransitionSchema = z.object({
   key: z.string().regex(LOCAL_KEY),
   label: z.string().min(1),
   from: z.union([z.string().min(1), z.array(z.string().min(1)).min(1)]),
-  to: z.union([z.string().min(1), z.record(z.string(), z.string().min(1))]).optional(),
+  to: z.union([z.string().min(1), z.record(z.string(), z.string().min(1).nullable())]).optional(),
   action: z.looseObject({ type: z.enum(STEP_TYPE_KEYS) }),
   actors: z.array(z.string().min(1)).min(1),
   when: OnlyWhenSchema.optional(),
@@ -90,8 +98,16 @@ export const LifecycleTransitionSchema = z.object({
   publicText: OutcomeTextSchema.optional(),
   operationOfLaw: OperationOfLawSpecSchema.optional(),
   citation: CitationShape.optional(),
+  instanceField: z.string().min(1).optional(),
+  ...VOCABULARY_TRANSITION_FIELDS,
 })
 export type LifecycleTransition = z.infer<typeof LifecycleTransitionSchema>
+
+export function mappedStates(to: LifecycleTransition['to']): string[] {
+  if (to === undefined) return []
+  if (typeof to === 'string') return [to]
+  return Object.values(to).filter((state): state is string => state !== null)
+}
 
 export const LifecycleSchema = z.object({
   key: z.string().regex(LIFECYCLE_KEY),
@@ -119,7 +135,11 @@ export const LifecycleRoleSchema = z.object({
 })
 export type LifecycleRole = z.infer<typeof LifecycleRoleSchema>
 
-export const PackEventSchema = z.object({ key: EventKeySchema, label: z.string().min(1) })
+export const PackEventSchema = z.object({
+  key: EventKeySchema,
+  label: z.string().min(1),
+  ...VOCABULARY_EVENT_FIELDS,
+})
 export type PackEvent = z.infer<typeof PackEventSchema>
 
 export const PackSwitchSchema = z.object({
@@ -135,6 +155,7 @@ export const HoldKindSchema = z.object({
   pausesClocks: z.array(z.string().min(1)).optional(),
   blocksMoves: z.array(z.string().min(1)).optional(),
   ...HoldKindPhaseFourFields,
+  ...VOCABULARY_HOLD_KIND_FIELDS,
 })
 export type HoldKind = z.infer<typeof HoldKindSchema>
 
@@ -146,5 +167,6 @@ export const LinkKindSchema = z.object({
   targetsMove: z.literal(true).optional(),
   mayReopen: z.literal(true).optional(),
   ...LinkKindPhaseFourFields,
+  ...VOCABULARY_LINK_KIND_FIELDS,
 })
 export type LinkKind = z.infer<typeof LinkKindSchema>

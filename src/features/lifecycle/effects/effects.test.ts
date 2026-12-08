@@ -34,6 +34,8 @@ function fakePort(init: PortInit) {
     toCategory: 'open',
     effectiveOn: '2027-01-15' as CivilDate,
     recordedBy: { kind: 'system', job: 'test' },
+    payload: {},
+    decidedBy: { kind: 'reserved', actor: 'operation_of_law' },
     parent: init.parent ?? null,
     signal: new AbortController().signal,
     lastEventSeq: 7,

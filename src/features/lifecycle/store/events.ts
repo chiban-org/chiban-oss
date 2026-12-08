@@ -22,6 +22,12 @@ export interface CaseEventRow extends FactEvent {
   payload?: Record<string, unknown>
 }
 
+function instanceKeyOf(payload: unknown): string | null {
+  if (typeof payload !== 'object' || payload === null) return null
+  const key = (payload as Record<string, unknown>).instance_key
+  return typeof key === 'string' ? key : null
+}
+
 function toRow(row: typeof caseEvents.$inferSelect): CaseEventRow {
   return {
     id: row.id,
@@ -31,6 +37,7 @@ function toRow(row: typeof caseEvents.$inferSelect): CaseEventRow {
     source: row.source,
     sourceId: row.sourceId,
     payload: (row.payload ?? {}) as Record<string, unknown>,
+    instanceKey: instanceKeyOf(row.payload),
   }
 }
 

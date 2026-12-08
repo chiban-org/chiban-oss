@@ -65,6 +65,9 @@ function lifecycleIssues(r: AppealRouteData, lifecycles: Lifecycles, m: PackMani
   if (link === undefined || shapeOf(link) !== 'child' || link.from !== 'appeal') {
     issues.push(`${at} linkKind ${r.linkKind} is not a child link from appeal`)
   }
+  if (link !== undefined && !('overdueClock' in r.from) && link.targetsMove !== true) {
+    issues.push(`${at} linkKind ${r.linkKind} targets a move but does not declare targetsMove`)
+  }
   return issues
 }
 

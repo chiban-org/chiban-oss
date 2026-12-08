@@ -12,6 +12,7 @@ export const CASE_TABLES: Record<CaseKind, string> = {
   appeal: 'appeals',
   project_case: 'project_cases',
   town_case: 'town_cases',
+  recorded_instrument: 'recorded_instruments',
 }
 
 const CASE_OWNER = [{ kindColumn: 'case_kind', idColumn: 'case_id', map: CASE_TABLES }]
@@ -39,6 +40,7 @@ export const LIFECYCLE_SPECS: Spec[] = [
   { table: t.clockPauses },
   { table: t.projectCases },
   { table: t.townCases },
+  { table: t.recordedInstruments },
   { table: t.vestingRecords, poly: CASE_OWNER },
   { table: t.slotBindings, poly: CASE_OWNER },
   { table: t.parcelAreas },

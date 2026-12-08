@@ -4,6 +4,7 @@ import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
 import type { MovePurpose } from '@/features/lifecycle/purposes'
 import { loadPack } from '@/features/packs/loadPack'
 import type { Lifecycle, LifecycleState } from '@/features/packs/schema'
+import { mappedStates } from '@/features/packs/schema/lifecycle'
 import { type StateCategory, TERMINAL_CATEGORIES } from '@/features/packs/schema/stateCategories'
 
 export interface LabelledRow {
@@ -44,8 +45,8 @@ export function caseIsLive(category: StateCategory): boolean {
 
 export function targetsOf(lifecycle: Lifecycle, purposes: readonly MovePurpose[]): string[] {
   return lifecycle.transitions.flatMap((t) => {
-    if (t.purpose === undefined || !purposes.includes(t.purpose) || t.to === undefined) return []
-    return typeof t.to === 'string' ? [t.to] : Object.values(t.to)
+    if (t.purpose === undefined || !purposes.includes(t.purpose)) return []
+    return mappedStates(t.to)
   })
 }
 

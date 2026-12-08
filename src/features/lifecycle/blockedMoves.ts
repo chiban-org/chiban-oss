@@ -10,10 +10,12 @@ import { listOf, withoutDeadlines } from '@/features/lifecycle/facts/deadlineCon
 import { describeUnmet } from '@/features/lifecycle/facts/describeUnmet'
 import { evaluateCondition, loadFactContext } from '@/features/lifecycle/facts/evaluate'
 import { linkKindOf } from '@/features/lifecycle/links/caseLinks'
+import { moveProblemCopy } from '@/features/lifecycle/moveProblemCopy'
 import { pinnedLifecycle, stateOf } from '@/features/lifecycle/pinnedLifecycle'
 import { availableMoves } from '@/features/lifecycle/runner/availableMoves'
 import { gateReasonsFor } from '@/features/lifecycle/runner/gateReasons'
 import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
+import { vocabularyMoveProblems } from '@/features/lifecycle/vocabulary'
 import { loadPack } from '@/features/packs/loadPack'
 import type { LifecycleTransition } from '@/features/packs/schema/lifecycle'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
@@ -146,6 +148,11 @@ export async function blockedMoves(
         ? []
         : await gateReasonsFor(db, app, t, lifecycle, row.stateCategory, today, signal)
     const held = await slotReasons(db, ref, t, viewer, today, signal)
+    const problems = await vocabularyMoveProblems(
+      db,
+      { case: ref, transition: t, payload: null, effectiveOn: today, now },
+      signal,
+    )
     const reasons = [
       ...new Set([
         ...(await disqualifiedReason(db, ref, viewer, t, today)),
@@ -153,6 +160,7 @@ export async function blockedMoves(
         ...(await guardReasons(db, ref, t, { from: row.stateCategory, to: target }, signal)),
         ...gates,
         ...held,
+        ...problems.map((p) => moveProblemCopy(p.code)),
       ]),
     ]
     const settingOff = unmet.some((c) => c.fact === 'localOption')

@@ -9,6 +9,7 @@ import {
   enforcementOrders,
   inspections,
   projectCases,
+  recordedInstruments,
   rtkRequests,
   townCases,
 } from '@/db/schema'
@@ -48,6 +49,10 @@ const OTHER_CASE_TABLES = new Map<CaseKind, CaseTableEntry>([
   ['appeal', { table: appeals, write: writeTo(appeals) }],
   ['project_case', { table: projectCases, write: writeTo(projectCases) }],
   ['town_case', { table: townCases, write: writeTo(townCases), numberOf: numberIn(townCases) }],
+  [
+    'recorded_instrument',
+    { table: recordedInstruments, write: writeTo(recordedInstruments), unpinnedIsAbsent: true },
+  ],
   [
     'enforcement_case',
     {
