@@ -115,7 +115,7 @@ describe('the cure notice as a case move', () => {
       payload: { sent_on: '2027-03-01', document_id: row?.documentId },
     })
     expect(await eventKeysOf(ref)).toContain('cure_notice_sent')
-    expect(await clocksForCase(handle.db, ref)).toEqual([])
+    expect((await clocksForCase(handle.db, ref)).map((c) => c.instanceKey)).toEqual([row?.id])
     expect(row).toMatchObject({ caseTransitionId: (await lastMoveOf(handle.db, ref)).id })
     expect(await caseRowOf(handle.db, ref)).toMatchObject({ state: 'violation_found' })
   })

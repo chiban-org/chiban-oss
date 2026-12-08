@@ -22,16 +22,17 @@ import { packCitationRule } from '@/features/citations/citationRule'
 import { curePeriodOpen } from '@/features/citations/curePeriod'
 import { entriesOfferedFor } from '@/features/citations/fineSchedule'
 import { type CitationService, serviceProblem } from '@/features/citations/issueChecks'
-import { citationResponseDue, optionValuesAtIssue } from '@/features/citations/responseDue'
 import { caseEnded } from '@/features/enforcement/caseStates'
 import { designationOn } from '@/features/enforcement/designations'
 import { nextEnforcementNumber } from '@/features/enforcement/numbering'
+import { localToUtc } from '@/features/inspections/zonedTime'
 import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack } from '@/features/packs/loadPack'
 import type { CitationRule } from '@/features/packs/schema'
 import type { ObjectStore } from '@/features/storage/objectStore'
+import { townTimeZone } from '@/features/town/timeZone'
 import { townToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
@@ -82,16 +83,12 @@ function dateProblem(input: IssueCitationInput, today: CivilDate): IssueCitation
   return null
 }
 
-async function responseDueFor(
+async function issueInstant(
   tx: Tx,
-  rule: CitationRule,
   issued: { issuedOn: CivilDate; issuedAtMinute: number },
   signal: AbortSignal,
-) {
-  return citationResponseDue(rule, issued.issuedOn, await optionValuesAtIssue(tx, issued, signal), {
-    calendar: await loadTownCalendar(tx, signal),
-    packVersion: loadPack().version,
-  })
+): Promise<Date> {
+  return localToUtc(issued.issuedOn, issued.issuedAtMinute, await townTimeZone(tx, signal))
 }
 
 function serviceColumns(service: CitationService) {
@@ -153,7 +150,7 @@ export async function issueCitation(
     if (service !== null) return err(service)
     const { number } = await nextEnforcementNumber(tx, 'CT', now, signal)
     const [officer] = await tx.select().from(users).where(eq(users.id, actor.userId))
-    const response = await responseDueFor(tx, rule, input, signal)
+    const issuedAt = await issueInstant(tx, input, signal)
     const lifecycle = citationLifecycleOf()
     const [inserted] = await tx
       .insert(citations)
@@ -192,7 +189,7 @@ export async function issueCitation(
     await openIssuedCitation(
       tx,
       actor,
-      { citationId: inserted.id, caseId: kase.id, issuedOn: input.issuedOn, response },
+      { citationId: inserted.id, caseId: kase.id, issuedOn: input.issuedOn, issuedAt },
       { signal, now },
     )
     const [opened] = await tx.select().from(citations).where(eq(citations.id, inserted.id))

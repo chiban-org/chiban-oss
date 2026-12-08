@@ -7,7 +7,6 @@ import {
   offeredServiceMethods,
   offersOpenUnder,
   packCitationRule,
-  responseLength,
 } from '@/features/citations/citationRule'
 import { loadPack } from '@/features/packs/loadPack'
 import { withPackForTest } from '@/features/packs/registry'
@@ -34,15 +33,6 @@ describe('the citation rule readers', () => {
         'ordinance',
         'zoning',
       ])
-    }))
-
-  it('counts the response in business days only when the town says so', () =>
-    withPackForTest(XX_CITATION, () => {
-      const { response } = citationClocks(loadPack(), rule())
-      expect(responseLength(rule(), response, {}, decl)).toEqual({ unit: 'days', value: 7 })
-      expect(responseLength(rule(), response, { 'xx.citation_business_days': true }, decl)).toEqual(
-        { unit: 'business_days', value: 7 },
-      )
     }))
 
   it('resolves the three clocks of the rule', () =>

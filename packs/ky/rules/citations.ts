@@ -29,6 +29,11 @@ export const KY_CITATION_CLOCKS: ClockRule[] = [
     whose: 'third_party',
     startEvent: 'citation_issued',
     satisfiedBy: ['citation_responded'],
+    length: {
+      unit: 'days_or_business_days',
+      value: 7,
+      businessDaysWhen: { option: 'citation_response_business_days', is: true },
+    },
     direction: 'after',
     consequence: {
       kind: 'lifecycle_outcome',
@@ -91,7 +96,6 @@ export const KY_CITATION_RULE: CitationRule = {
     },
   ],
   responseRuleKey: RESPONSE_KEY,
-  responseBusinessDaysWhen: { option: 'citation_response_business_days', is: true },
   hearingNoticeRuleKey: HEARING_NOTICE_KEY,
   appealRuleKey: APPEAL_KEY,
   serviceMethods: ['personal', 'adult_on_premises', 'first_class_mail', 'posting'],

@@ -12,6 +12,7 @@ import {
 } from '@/test/enforcementFixtures'
 import { blockedOrSettled, heldBeforeCommit } from '@/test/lockWait'
 import { makeTestStore } from '@/test/objectStore'
+import { instanceDueOf } from '@/test/packs/xx/vocabulary/clockStartsDues'
 import type { CivilDate } from '@/types/civilDate'
 import { ok } from '@/types/result'
 
@@ -71,15 +72,11 @@ describe('an order annulled while a closure is being added', () => {
     gate.commit()
     expect((await annulment).ok).toBe(true)
     expect(await closure).toEqual(ok({ movedClocks: 0, movedDeadlines: 0 }))
-    const [owner] = await handle.db
-      .select()
-      .from(orderServiceRecipients)
-      .where(eq(orderServiceRecipients.id, served.ownerId))
-    expect((owner?.answerDue as { due: string } | null)?.due).toBe('2027-07-07')
+    expect((await instanceDueOf(handle.db, served.ownerId))?.due).toBe('2027-07-07')
     const moves = await handle.db
       .select()
       .from(auditLog)
-      .where(eq(auditLog.action, 'subject_due.office_closure'))
+      .where(eq(auditLog.action, 'clock.office_closure'))
     expect(moves).toHaveLength(0)
     expect(waited).toBe('blocked')
   })

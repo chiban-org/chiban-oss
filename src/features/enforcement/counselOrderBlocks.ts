@@ -8,7 +8,7 @@ import {
   orderServiceRecipients,
   orderServiceRoleChecks,
 } from '@/db/schema'
-import { answerDueOf } from '@/features/enforcement/answers'
+import { answerDuesOf } from '@/features/enforcement/answers'
 import {
   COURT_STEP_LABELS,
   JUDGMENT_OUTCOME_LABELS,
@@ -29,6 +29,7 @@ async function serviceBlocks(
   db: DbOrTx,
   order: typeof enforcementOrders.$inferSelect,
 ): Promise<PdfBlock[]> {
+  const dues = await answerDuesOf(db, order.id)
   const [checks, recipients, events] = await Promise.all([
     db.select().from(orderServiceRoleChecks).where(eq(orderServiceRoleChecks.orderId, order.id)),
     db.select().from(orderServiceRecipients).where(eq(orderServiceRecipients.orderId, order.id)),
@@ -69,7 +70,7 @@ async function serviceBlocks(
       ]),
     },
     ...recipients.flatMap((r): PdfBlock[] => {
-      const due = answerDueOf(r)
+      const due = dues.get(r.id) ?? null
       if (due === null) return []
       const text = `${r.name}: answer due ${formatCivilDate(due.due)}${due.rolledFrom === null ? '' : ` (moved from ${formatCivilDate(due.rolledFrom)})`}. ${humanizeIsoDates(due.countingMethod)} ${due.consequence}${r.answeredOn === null ? '' : ` Answer received ${formatCivilDate(r.answeredOn)}.`}`
       return [{ kind: 'paragraph', text }]

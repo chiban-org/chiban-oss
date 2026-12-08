@@ -1,5 +1,6 @@
 import type { DbOrTx, Tx } from '@/db/client'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
+import { START_CLOCKS_FROM_LIST } from '@/features/lifecycle/effects/clocks/startClocksFromList'
 import type { EffectDef } from '@/features/lifecycle/effects/types'
 import type { CaseFactContext } from '@/features/lifecycle/facts/caseFacts'
 import type { StepTypeDef } from '@/features/lifecycle/steps/types'
@@ -13,10 +14,13 @@ import type {
   VocabularySweep,
 } from '../types'
 import type { EffectKey, StepKey } from './keys'
+import { CLOCK_START_COPY, clockStartProblems } from './problems'
 
 export const STEPS: { [K in StepKey]: StepTypeDef } = {}
-export const EFFECTS: { [K in EffectKey]: EffectDef } = {}
-export type EffectErrors = never
+export const EFFECTS: { [K in EffectKey]: EffectDef } = {
+  start_clocks_from_list: START_CLOCKS_FROM_LIST,
+}
+export type EffectErrors = 'milestones_invalid'
 
 export function evaluateFact(_ctx: CaseFactContext, _cond: FactCondition): boolean | undefined {
   return undefined
@@ -32,14 +36,14 @@ export function loadFacts(
 }
 
 export function moveProblems(
-  _tx: DbOrTx,
-  _move: VocabularyMove,
+  tx: DbOrTx,
+  move: VocabularyMove,
   _signal: AbortSignal,
 ): Promise<VocabularyProblem[]> {
-  return Promise.resolve([])
+  return clockStartProblems(tx, move)
 }
 
-export const PROBLEM_COPY: ProblemCopy = {}
+export const PROBLEM_COPY: ProblemCopy = CLOCK_START_COPY
 
 export function onClockChange(_tx: Tx, _change: ClockChange, _signal: AbortSignal): Promise<void> {
   return Promise.resolve()
