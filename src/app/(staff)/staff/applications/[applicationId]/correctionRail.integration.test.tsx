@@ -1,6 +1,7 @@
+import { isNull } from 'drizzle-orm'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { applications } from '@/db/schema'
+import { applications, caseHolds } from '@/db/schema'
 import { type Actor, loadActor } from '@/features/auth/actor'
 import { seedDemo } from '@/features/demo/seedDemo'
 import { createMemoryTransport } from '@/features/mail/memoryTransport'
@@ -37,6 +38,7 @@ const signal = new AbortController().signal
 const ACTION = 'Correct this permit'
 let handle: TestDb
 let rows: (typeof applications.$inferSelect)[] = []
+let held = new Set<string>()
 
 async function actorFor(local: string): Promise<Actor> {
   const user = await handle.db.query.users.findFirst({
@@ -55,7 +57,7 @@ async function pageAs(local: string, applicationId: string): Promise<string> {
 }
 
 function idIn(states: string[]): string {
-  const row = rows.find((r) => states.includes(r.state))
+  const row = rows.find((r) => states.includes(r.state) && !held.has(r.id))
   if (row === undefined) throw new Error(`no application in ${states.join(', ')}`)
   return row.id
 }
@@ -66,6 +68,11 @@ beforeAll(async () => {
   state.db = handle.db
   await seedDemo(handle.db, signal, { records: { mail: createMemoryTransport() } })
   rows = await handle.db.select().from(applications)
+  const holds = await handle.db
+    .select({ caseId: caseHolds.caseId })
+    .from(caseHolds)
+    .where(isNull(caseHolds.releasedOn))
+  held = new Set(holds.map((h) => h.caseId))
 })
 afterAll(async () => {
   vi.useRealTimers()
