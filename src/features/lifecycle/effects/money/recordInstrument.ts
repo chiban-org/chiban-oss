@@ -59,7 +59,8 @@ async function insertInstrument(
 export const RECORD_INSTRUMENT: EffectDef = {
   paramsSchema: EFFECT_PARAMS.record_instrument,
   async apply(tx, ctx, params) {
-    const lifecycle = latestLifecycle(loadPack(), params.lifecycle as string)
+    const pack = loadPack()
+    const lifecycle = latestLifecycle(pack, params.lifecycle as string)
     if (lifecycle === null) return err('instrument_not_opened')
     const amountCents = await instrumentAmountCents(tx, ctx, params.amount as InstrumentAmount)
     if (amountCents === null) return err('instrument_amount_invalid')
@@ -69,11 +70,12 @@ export const RECORD_INSTRUMENT: EffectDef = {
       version: lifecycle.version,
       amountCents,
     })
+    const kind = (pack.linkKinds ?? []).find((k) => k.key === params.link)
     await linkCases(tx, {
       linkKind: params.link as string,
       from: ref,
       to: ctx.case,
-      targetTransitionId: null,
+      targetTransitionId: kind?.targetsMove === true ? ctx.transitionId : null,
       createdOn: ctx.effectiveOn,
     })
     const { openCase } = await import('@/features/lifecycle/runner/openCase')
