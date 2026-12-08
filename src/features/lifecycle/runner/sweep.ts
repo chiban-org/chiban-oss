@@ -22,6 +22,7 @@ import { effectiveDateOf } from './effectiveDate'
 import { runMoveWith } from './runMove'
 import {
   certifiedRequest,
+  consequenceSwitchedOff,
   lifecycleCandidates,
   packFiresLifecycleOutcomes,
 } from './sweepCandidates'
@@ -104,6 +105,18 @@ async function fire(
   return moved.ok ? ok(undefined) : err(moved.error)
 }
 
+async function firingTransition(
+  tx: Tx,
+  scope: { lifecycle: Lifecycle; clock: ClockRow; state: string },
+  switchedOff: () => void,
+): Promise<LifecycleTransition | null> {
+  const transition = firstMatching(scope.lifecycle, scope.clock, scope.state)
+  if (transition?.operationOfLaw === undefined) return null
+  if ((await consequenceSwitchedOff(tx, [scope.clock.id])).size === 0) return transition
+  switchedOff()
+  return null
+}
+
 async function sweepOne(
   tx: Tx,
   candidate: { clock: ClockRow; ref: CaseRef },
@@ -121,9 +134,11 @@ async function sweepOne(
     return
   }
   const lifecycle = pinnedLifecycle(loadPack(), row.lifecycleKey, row.lifecycleVersion)
-  const transition = firstMatching(lifecycle, clock, row.state)
+  const transition = await firingTransition(tx, { lifecycle, clock, state: row.state }, () =>
+    result.noOutcome.push(caseLabel(candidate.ref)),
+  )
   const spec = transition?.operationOfLaw
-  if (transition === undefined || spec === undefined) return
+  if (transition === null || spec === undefined) return
   const requestedOn =
     spec.trigger === 'on_request_after_elapse'
       ? certifiedRequest(await caseTransitionsFor(tx, candidate.ref), loadPack(), clock)

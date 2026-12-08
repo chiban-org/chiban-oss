@@ -99,15 +99,10 @@ export async function lifecycleCandidates(
   today: CivilDate,
   only?: CaseRef,
 ): Promise<Candidate[]> {
-  const found = [
+  return [
     ...(await applicationCandidates(tx, today, only)),
     ...(await otherCandidates(tx, today, only)),
-  ]
-  const off = await consequenceSwitchedOff(
-    tx,
-    found.map((c) => c.clock.id),
-  )
-  return found.filter((c) => !off.has(c.clock.id)).sort(byCreation)
+  ].sort(byCreation)
 }
 
 function requestedOnOf(row: CaseTransitionRow): CivilDate | null {
