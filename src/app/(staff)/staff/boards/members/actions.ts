@@ -15,6 +15,7 @@ import {
   requiredText,
 } from '@/features/input/schemas'
 import { getMailTransport } from '@/features/mail/transport'
+import { loadPack } from '@/features/packs/loadPack'
 import type { ActionResult } from '@/server/actionRunner'
 import { refuseField, runStaffForm } from '@/server/formInput'
 import { errorOrField } from '../formFields'
@@ -83,6 +84,28 @@ const UPDATE_FORM = z
   })
   .superRefine(endNotBefore('termStart', 'termEnd', TERM_ORDER_COPY))
 
+const SEAT_FORM = z.object({
+  seatClass: optionalText('a seat class', { max: 100 }),
+  extraterritorial: choice('whether the member is extraterritorial', ['', 'yes', 'no'] as const),
+})
+
+type SeatChange = NonNullable<Parameters<typeof updateBoardMember>[2]['seat']>
+
+function seatOf(formData: FormData): SeatChange | 'unknown_seat_class' {
+  const parsed = SEAT_FORM.safeParse({
+    seatClass: formData.get('seatClass') ?? undefined,
+    extraterritorial: formData.get('extraterritorial') ?? '',
+  })
+  if (!parsed.success) return {}
+  const { seatClass, extraterritorial } = parsed.data
+  const declared = (loadPack().seatClasses ?? []).map((c) => c.key)
+  if (seatClass !== null && !declared.includes(seatClass)) return 'unknown_seat_class'
+  return {
+    ...(formData.has('seatClass') ? { seatClass } : {}),
+    ...(extraterritorial === '' ? {} : { extraterritorial: extraterritorial === 'yes' }),
+  }
+}
+
 const UPDATE_FIELD: Record<string, string> = {
   name_required: 'displayName',
   email_taken: 'email',
@@ -93,7 +116,11 @@ const UPDATE_FIELD: Record<string, string> = {
 export async function updateMemberAction(formData: FormData): Promise<ActionResult> {
   return await runStaffForm(formData, UPDATE_FORM, async ({ db, actor, signal }, input) => {
     const { termEnd, ...rest } = input
-    const saved = await updateBoardMember(db, actor, { ...rest, termEnd }, signal)
+    const seat = seatOf(formData)
+    if (seat === 'unknown_seat_class') {
+      return refuseField('seatClass', 'Choose a seat class this state declares.')
+    }
+    const saved = await updateBoardMember(db, actor, { ...rest, termEnd, seat }, signal)
     return errorOrField(saved, 'Member saved.', UPDATE_FIELD)
   })
 }

@@ -19,6 +19,7 @@ export interface MemberChange {
   title: MemberTitle
   termStart: CivilDate
   termEnd: CivilDate | null
+  seat?: { seatClass?: string | null; extraterritorial?: boolean }
 }
 
 export type MemberEditError =
@@ -86,6 +87,7 @@ export async function updateBoardMember(
       title: input.title,
       termStart: input.termStart,
       termEnd: input.termEnd,
+      ...input.seat,
     }
     await tx.update(boardMemberships).set(change).where(eq(boardMemberships.id, input.membershipId))
     await writeAudit(
@@ -103,6 +105,8 @@ export async function updateBoardMember(
           title: current.m.title,
           termStart: current.m.termStart,
           termEnd: current.m.termEnd,
+          seatClass: current.m.seatClass,
+          extraterritorial: current.m.extraterritorial,
         },
         after: { membershipId: input.membershipId, displayName, email, ...change },
       },

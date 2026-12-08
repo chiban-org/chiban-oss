@@ -1,10 +1,39 @@
 import { z } from 'zod'
 import { FormFieldSchema } from '@/features/forms/formSchema'
-import { OnlyWhenSchema } from '@/features/packs/schema/factConditions'
+import { type OnlyWhen, OnlyWhenSchema } from '@/features/packs/schema/factConditions'
 import { OUTCOME_KEY, OutcomeList } from './outcomeList'
 import type { StepAction } from './params'
 
-const VotesRuleSchema = z.enum(['majority_of_those_voting', 'majority_of_entire_body'])
+export const NO_MAJORITY_OUTCOME = 'no_majority'
+
+const VotesRuleSchema = z.union([
+  z.enum([
+    'majority_of_those_voting',
+    'majority_of_entire_body',
+    'majority_plus_one_of_entire_body',
+    'unanimous_of_present',
+  ]),
+  z.strictObject({
+    fraction: z
+      .tuple([z.number().int().min(1), z.number().int().min(1)])
+      .refine(([n, d]) => n <= d, { message: 'A fraction of the body is at most the whole body.' }),
+  }),
+  z.strictObject({ count: z.number().int().min(1) }),
+  z.strictObject({
+    bySize: z
+      .array(z.strictObject({ size: z.number().int().min(1), votes: z.number().int().min(1) }))
+      .min(1),
+  }),
+])
+
+export type VotesRule = z.infer<typeof VotesRuleSchema>
+
+const SEATED_RULES: readonly unknown[] = ['majority_plus_one_of_entire_body']
+
+function needsBodySize(votes: VotesRule): boolean {
+  if (typeof votes === 'string') return SEATED_RULES.includes(votes)
+  return !('count' in votes)
+}
 
 const ThresholdSchema = z.strictObject({
   when: OnlyWhenSchema.optional(),
@@ -15,6 +44,17 @@ const ThresholdSchema = z.strictObject({
   requires: z.array(z.string().min(1)).optional(),
   forbidsBasis: z.array(z.string().min(1)).optional(),
 })
+
+const OutcomeRuleSchema = z
+  .strictObject({
+    outcomes: z.array(z.string().regex(OUTCOME_KEY)).min(1),
+    when: OnlyWhenSchema,
+    requires: z.array(z.string().min(1)).min(1).optional(),
+    blocked: z.literal(true).optional(),
+  })
+  .refine((rule) => (rule.requires === undefined) !== (rule.blocked === undefined), {
+    message: 'An outcome rule either requires fields or blocks the outcome.',
+  })
 
 const BasisSchema = z.strictObject({
   choices: z.array(z.strictObject({ value: z.string().min(1), label: z.string().min(1) })).min(1),
@@ -46,6 +86,20 @@ export const BODY_VOTE_PARAMS = z
     basis: BasisSchema.optional(),
     overrideAgainst: z.array(z.string().min(1)).min(1).optional(),
     thresholds: z.array(ThresholdSchema).optional(),
+    noMajority: z.literal(true).optional(),
+    outcomeRules: z.array(OutcomeRuleSchema).min(1).optional(),
+    excludeSeats: z
+      .array(z.strictObject({ seatClass: z.string().min(1), when: OnlyWhenSchema.optional() }))
+      .min(1)
+      .optional(),
+    extraterritorialVotes: z.strictObject({ when: OnlyWhenSchema }).optional(),
+    conditionsFrom: z.strictObject({ link: z.string().min(1) }).optional(),
+    outcomeFrom: z
+      .strictObject({
+        link: z.string().min(1),
+        map: z.record(z.string().min(1), z.string().regex(OUTCOME_KEY)),
+      })
+      .optional(),
   })
   .refine(
     (params) =>
@@ -73,6 +127,45 @@ export const BODY_VOTE_PARAMS = z
     message: 'An eligible-voter denominator needs the body size.',
     path: ['denominator'],
   })
+  .refine(
+    (params) =>
+      params.bodySize === true || !(params.thresholds ?? []).some((t) => needsBodySize(t.votes)),
+    {
+      message: 'A threshold counted over the body needs the body size.',
+      path: ['thresholds'],
+    },
+  )
+  .refine(
+    (params) =>
+      params.uncounted !== true ||
+      (params.excludeSeats === undefined && params.extraterritorialVotes === undefined),
+    {
+      message: 'An uncounted vote has no member votes to exclude.',
+      path: ['excludeSeats'],
+    },
+  )
+  .refine((params) => params.conditionsFrom === undefined || params.conditions === true, {
+    message: 'Conditions taken from a linked case need the conditions field.',
+    path: ['conditionsFrom'],
+  })
+  .refine(
+    (params) =>
+      params.outcomeFrom === undefined ||
+      Object.values(params.outcomeFrom.map).every((o) => params.outcomes.includes(o)),
+    {
+      message: 'A directed outcome must be one of the vote outcomes.',
+      path: ['outcomeFrom'],
+    },
+  )
+  .refine(
+    (params) =>
+      params.noMajority !== true ||
+      (params.uncounted !== true && !params.outcomes.includes(NO_MAJORITY_OUTCOME)),
+    {
+      message: 'No majority is offered by the noMajority param, and only on a counted vote.',
+      path: ['noMajority'],
+    },
+  )
 
 export const BODY_VOTE_PAYLOAD_KEYS: readonly string[] = [
   'outcome',
@@ -94,7 +187,24 @@ export const BODY_VOTE_PAYLOAD_KEYS: readonly string[] = [
   'vote_late',
 ]
 
+export interface SeatExclusion {
+  seatClass: string
+  when?: OnlyWhen
+}
+
+export function takesMemberVotes(params: StepAction): boolean {
+  return params.excludeSeats !== undefined || params.extraterritorialVotes !== undefined
+}
+
+export interface OutcomeRule {
+  outcomes: string[]
+  when: OnlyWhen
+  requires?: string[]
+  blocked?: true
+}
+
 export function bodyVoteOutcomes(params: StepAction): readonly string[] {
   const { outcomes } = params
-  return Array.isArray(outcomes) ? (outcomes as string[]) : []
+  const listed = Array.isArray(outcomes) ? (outcomes as string[]) : []
+  return params.noMajority === true ? [...listed, NO_MAJORITY_OUTCOME] : listed
 }

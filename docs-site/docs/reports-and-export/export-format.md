@@ -548,6 +548,8 @@ File: `data/board_memberships.ndjson`. Ordered by id.
 - `title`: text
 - `term_start`: date
 - `term_end`: date, nullable
+- `seat_class`: text, nullable
+- `extraterritorial`: boolean
 - `created_by`: uuid
 - `created_at`: timestamp with time zone
 

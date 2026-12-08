@@ -1,6 +1,6 @@
-import { and, desc, eq, inArray, isNull } from 'drizzle-orm'
+import { and, desc, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
-import { caseTransitions, legislativeHearings } from '@/db/schema'
+import { boardMemberships, caseTransitions, legislativeHearings } from '@/db/schema'
 import { loadApplicationContext } from '@/features/applications/context'
 import { requireDue } from '@/features/clocks/clockDue'
 import {
@@ -15,6 +15,7 @@ import {
   type OnlyWhen,
 } from '@/features/packs/schema/factConditions'
 import type { CivilDate } from '@/types/civilDate'
+import { type SeatExclusion, takesMemberVotes } from './bodyVoteParams'
 import {
   classifyAgainst,
   conditionsOf,
@@ -23,8 +24,15 @@ import {
   votingProblem,
 } from './bodyVoteRules'
 import { checkVenue } from './bodyVoteVenue'
+import {
+  memberVoteLines,
+  NON_SEAT_TITLES,
+  seatedVoteProblem,
+  withoutExcludedSeats,
+} from './memberVoteLines'
 import type { StepAction } from './params'
 import type { StepCtx } from './types'
+import { childDirectedVoteProblem } from './vocabulary/childDirected'
 
 const TIE_OUTCOME = 'tie'
 
@@ -94,6 +102,64 @@ async function votingBoardId(tx: Tx, ctx: StepCtx): Promise<string | null> {
   return await decidingBoardId(tx, ctx.transition, ctx.signal, ctx.decidedBy)
 }
 
+async function excludedSeats(
+  tx: Tx,
+  ctx: StepCtx,
+  holds: (when: OnlyWhen) => boolean,
+): Promise<{ excluded: Map<string, string>; seats: number }> {
+  const params = ctx.transition.action as StepAction
+  const boardId = await votingBoardId(tx, ctx)
+  if (boardId === null) return { excluded: new Map(), seats: 0 }
+  const on = ctx.effectiveOn
+  const seated = await tx
+    .select({
+      id: boardMemberships.id,
+      title: boardMemberships.title,
+      seatClass: boardMemberships.seatClass,
+      extraterritorial: boardMemberships.extraterritorial,
+    })
+    .from(boardMemberships)
+    .where(
+      and(
+        eq(boardMemberships.boardId, boardId),
+        lte(boardMemberships.termStart, on),
+        or(isNull(boardMemberships.termEnd), gte(boardMemberships.termEnd, on)),
+      ),
+    )
+  const classes = ((params.excludeSeats as SeatExclusion[] | undefined) ?? [])
+    .filter((e) => e.when === undefined || holds(e.when))
+    .map((e) => e.seatClass)
+  const outside = params.extraterritorialVotes as { when: OnlyWhen } | undefined
+  const etBarred = outside !== undefined && !holds(outside.when)
+  const excluded = new Map<string, string>()
+  for (const m of seated) {
+    if (m.seatClass !== null && classes.includes(m.seatClass)) {
+      excluded.set(m.id, `seat_excluded:${m.seatClass}`)
+    } else if (m.extraterritorial && etBarred) {
+      excluded.set(m.id, 'extraterritorial_member_voted')
+    }
+  }
+  const seats = seated.filter((m) => excluded.has(m.id) && !NON_SEAT_TITLES.includes(m.title))
+  return { excluded, seats: seats.length }
+}
+
+async function seatedPayload(
+  tx: Tx,
+  ctx: StepCtx,
+  payload: Record<string, unknown>,
+  holds: (when: OnlyWhen) => boolean,
+): Promise<{ problem: string } | { payload: Record<string, unknown> }> {
+  if (!takesMemberVotes(ctx.transition.action)) return { payload }
+  const { excluded, seats } = await excludedSeats(tx, ctx, holds)
+  const text = typeof payload.member_votes === 'string' ? payload.member_votes : ''
+  const problem = seatedVoteProblem(text, payload, excluded)
+  if (problem !== null) return { problem }
+  const recusals = (memberVoteLines(text) ?? []).filter(
+    (l) => l.vote === 'recused' && excluded.has(l.membershipId),
+  ).length
+  return { payload: withoutExcludedSeats(payload, seats, recusals) }
+}
+
 export async function bodyVoteProblem(
   tx: Tx,
   ctx: StepCtx,
@@ -109,18 +175,17 @@ export async function bodyVoteProblem(
     ...(await loadFactContext(tx, ctx.case, ctx.signal, {}, ctx.now)),
     moveOn: ctx.effectiveOn,
   }
+  const holds = (when: OnlyWhen) => evaluateCondition(facts, when)
+  const seated = await seatedPayload(tx, ctx, payload, holds)
+  if ('problem' in seated) return seated.problem
   const disqualified =
     params.denominator === 'eligible'
       ? await disqualifiedSeatedCountOn(tx, ctx.case, await votingBoardId(tx, ctx), ctx.effectiveOn)
       : 0
-  const problem = votingProblem(
-    params,
-    payload,
-    kind,
-    (when: OnlyWhen) => evaluateCondition(facts, when),
-    disqualified,
-  )
+  const problem = votingProblem(params, seated.payload, kind, holds, disqualified)
   if (problem !== null) return problem
+  const directed = await childDirectedVoteProblem(tx, ctx.case, params, payload)
+  if (directed !== null) return directed
   if (params.venue === 'held_hearing') {
     const app = await loadApplicationContext(tx, ctx.case.id, ctx.signal)
     if (app === null) return 'not_found'

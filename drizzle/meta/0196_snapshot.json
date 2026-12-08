@@ -1,6 +1,6 @@
 {
-  "id": "bb63bc72-3fc0-4179-8bce-a9f40e30250b",
-  "prevId": "3d8242e3-aba8-4a16-8b8a-e7fd2f903bdd",
+  "id": "020436d5-a776-417f-90b3-03843801c600",
+  "prevId": "2339b519-c066-4f50-b3e2-0f53e1f4c273",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -1740,6 +1740,19 @@
           "type": "date",
           "primaryKey": false,
           "notNull": false
+        },
+        "seat_class": {
+          "name": "seat_class",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "extraterritorial": {
+          "name": "extraterritorial",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "created_by": {
           "name": "created_by",
@@ -21612,137 +21625,6 @@
           "value": "(\"town_payables\".\"accrual\" is null) = (\"town_payables\".\"accrues_from\" is null)"
         }
       },
-      "isRLSEnabled": false
-    },
-    "public.case_certificates": {
-      "name": "case_certificates",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "case_kind": {
-          "name": "case_kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "case_id": {
-          "name": "case_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "certificate_kind": {
-          "name": "certificate_kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "number": {
-          "name": "number",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "issued_on": {
-          "name": "issued_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "issued_by_transition_id": {
-          "name": "issued_by_transition_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "document_id": {
-          "name": "document_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "case_certificates_one_per_kind_uq": {
-          "name": "case_certificates_one_per_kind_uq",
-          "columns": [
-            {
-              "expression": "case_kind",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "case_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "certificate_kind",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "case_certificates_number_uq": {
-          "name": "case_certificates_number_uq",
-          "columns": [
-            {
-              "expression": "number",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "case_certificates_issued_by_transition_id_case_transitions_id_fk": {
-          "name": "case_certificates_issued_by_transition_id_case_transitions_id_fk",
-          "tableFrom": "case_certificates",
-          "tableTo": "case_transitions",
-          "columnsFrom": ["issued_by_transition_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "case_certificates_document_id_documents_id_fk": {
-          "name": "case_certificates_document_id_documents_id_fk",
-          "tableFrom": "case_certificates",
-          "tableTo": "documents",
-          "columnsFrom": ["document_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.performance_guarantees": {

@@ -1363,15 +1363,22 @@
     {
       "idx": 195,
       "version": "7",
-      "when": 1796747929684,
-      "tag": "0195_performance_guarantees",
+      "when": 1796747718013,
+      "tag": "0195_board_seat_classes",
       "breakpoints": true
     },
     {
       "idx": 196,
       "version": "7",
-      "when": 1796747932188,
-      "tag": "0196_case_certificates",
+      "when": 1796748590470,
+      "tag": "0196_performance_guarantees",
+      "breakpoints": true
+    },
+    {
+      "idx": 197,
+      "version": "7",
+      "when": 1796748592945,
+      "tag": "0197_case_certificates",
       "breakpoints": true
     }
   ]

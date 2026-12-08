@@ -24,6 +24,7 @@ const row: MemberRow = {
   termText: 'April 1, 2025 to March 31, 2028',
   statusText: 'Active',
   active: true,
+  seat: { seatClass: null, extraterritorial: false },
 }
 
 const BOARD_OPTIONS = [
@@ -105,5 +106,37 @@ describe('board member dialogs', () => {
     expect(
       screen.getByLabelText<HTMLInputElement>(/^Term starts( \*)?$/).getAttribute('aria-invalid'),
     ).toBeNull()
+  })
+
+  it('offers the seat class and extraterritorial choice when the state declares seat classes', () => {
+    render(
+      <CsrfProvider token="t1">
+        <EditMember
+          row={row}
+          today="2026-11-04"
+          boards={BOARD_OPTIONS}
+          seatClasses={[['xx.class_one', 'Class I']]}
+          seat={{ seatClass: 'xx.class_one', extraterritorial: true }}
+        />
+      </CsrfProvider>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Avery Stone' }))
+    expect(value('Seat class')).toBe('xx.class_one')
+    expect(value('Extraterritorial member')).toBe('yes')
+  })
+
+  it('leaves the seat fields off without the current seat of the member', () => {
+    render(
+      <CsrfProvider token="t1">
+        <EditMember
+          row={row}
+          today="2026-11-04"
+          boards={BOARD_OPTIONS}
+          seatClasses={[['xx.class_one', 'Class I']]}
+        />
+      </CsrfProvider>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Avery Stone' }))
+    expect(screen.queryByLabelText(/^Seat class/)).toBeNull()
   })
 })

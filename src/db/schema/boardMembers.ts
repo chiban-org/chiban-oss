@@ -1,4 +1,4 @@
-import { date, index, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+import { boolean, date, index, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 import { boards } from './boards'
 
 export const boardMemberships = pgTable(
@@ -14,6 +14,8 @@ export const boardMemberships = pgTable(
     }).notNull(),
     termStart: date('term_start', { mode: 'string' }).notNull(),
     termEnd: date('term_end', { mode: 'string' }),
+    seatClass: text('seat_class'),
+    extraterritorial: boolean('extraterritorial').notNull().default(false),
     createdBy: uuid('created_by').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },

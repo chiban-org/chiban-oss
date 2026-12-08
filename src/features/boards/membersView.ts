@@ -10,6 +10,7 @@ import { activeBoards, allBoards, boardLabel } from '@/features/boards/townBoard
 import { type PageWindow, pageWindow } from '@/features/dataTable/pageSlice'
 import type { SortState } from '@/features/dataTable/sort'
 import { orderBySql } from '@/features/dataTable/sortSql'
+import { loadPack } from '@/features/packs/loadPack'
 import { formatCivilDate } from '@/lib/formatDate'
 
 export interface MemberRow {
@@ -25,6 +26,7 @@ export interface MemberRow {
   termText: string
   statusText: string
   active: boolean
+  seat: { seatClass: string | null; extraterritorial: boolean }
 }
 
 export type BoardOption = readonly [string, string]
@@ -32,6 +34,7 @@ export type BoardOption = readonly [string, string]
 export interface MembersView extends PageWindow {
   rows: MemberRow[]
   boardOptions: BoardOption[]
+  seatClasses: BoardOption[]
   counts: ReadonlyMap<MemberTab, number>
 }
 
@@ -129,8 +132,10 @@ export async function loadMembersView(
       termText: termText(m),
       statusText: statusText(m, input.today),
       active: m.termStart <= input.today,
+      seat: { seatClass: m.seatClass, extraterritorial: m.extraterritorial },
     })),
     counts,
     boardOptions: boardsKeepingMeetings(activeRows).map((b) => [b.id, boardLabel(b)] as const),
+    seatClasses: (loadPack().seatClasses ?? []).map((c) => [c.key, c.label] as const),
   }
 }

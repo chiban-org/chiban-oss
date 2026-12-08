@@ -11,6 +11,7 @@ import {
   requiredText,
   wholeNumber,
 } from '@/features/input/schemas'
+import { NO_MAJORITY_OUTCOME } from '@/features/lifecycle/steps/bodyVoteParams'
 import { PROOF_METHODS } from '@/features/notices/proofMethods'
 import { DECISION_OUTCOMES, DELIVERY_METHODS } from '@/features/packs/schema'
 import { err, ok } from '@/types/result'
@@ -112,7 +113,7 @@ const votes = () =>
 const DECISION_FIELDS = {
   applicationId: recordId('an application'),
   votedOn: civilDate('the date of the vote'),
-  outcome: choice('an outcome', DECISION_OUTCOMES),
+  outcome: choice('an outcome', [...DECISION_OUTCOMES, NO_MAJORITY_OUTCOME] as const),
   motion: requiredText('the motion', { max: 2000 }),
   votes: votes(),
   findings: requiredText('the findings', { max: 10000 }),
@@ -129,6 +130,8 @@ const DECISION_FIELDS = {
 }
 
 export const RECORD_DECISION_FORM = z.object({ ...DECISION_FIELDS, hearingId: hearingId() })
+
+export type BoardVoteForm = z.infer<z.ZodObject<typeof DECISION_FIELDS>> & { meetingId?: string }
 
 export const RECORD_DECISION_NO_HEARING_FORM = z.object({
   ...DECISION_FIELDS,

@@ -1,5 +1,5 @@
 {
-  "id": "3d8242e3-aba8-4a16-8b8a-e7fd2f903bdd",
+  "id": "2339b519-c066-4f50-b3e2-0f53e1f4c273",
   "prevId": "fd9b4535-b9fd-41de-b72e-ff09277c472d",
   "version": "7",
   "dialect": "postgresql",
@@ -1740,6 +1740,19 @@
           "type": "date",
           "primaryKey": false,
           "notNull": false
+        },
+        "seat_class": {
+          "name": "seat_class",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "extraterritorial": {
+          "name": "extraterritorial",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "created_by": {
           "name": "created_by",
@@ -21610,128 +21623,6 @@
         "town_payables_accrual_check": {
           "name": "town_payables_accrual_check",
           "value": "(\"town_payables\".\"accrual\" is null) = (\"town_payables\".\"accrues_from\" is null)"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.performance_guarantees": {
-      "name": "performance_guarantees",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "case_kind": {
-          "name": "case_kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "case_id": {
-          "name": "case_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "amount_cents": {
-          "name": "amount_cents",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "held_cents": {
-          "name": "held_cents",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "posted_on": {
-          "name": "posted_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "expires_on": {
-          "name": "expires_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "released_on": {
-          "name": "released_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "posted_by_transition_id": {
-          "name": "posted_by_transition_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "performance_guarantees_case_idx": {
-          "name": "performance_guarantees_case_idx",
-          "columns": [
-            {
-              "expression": "case_kind",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "case_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "performance_guarantees_posted_by_transition_id_case_transitions_id_fk": {
-          "name": "performance_guarantees_posted_by_transition_id_case_transitions_id_fk",
-          "tableFrom": "performance_guarantees",
-          "tableTo": "case_transitions",
-          "columnsFrom": ["posted_by_transition_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "performance_guarantees_amounts_check": {
-          "name": "performance_guarantees_amounts_check",
-          "value": "\"performance_guarantees\".\"amount_cents\" > 0 and \"performance_guarantees\".\"held_cents\" between 0 and \"performance_guarantees\".\"amount_cents\""
-        },
-        "performance_guarantees_released_check": {
-          "name": "performance_guarantees_released_check",
-          "value": "(\"performance_guarantees\".\"released_on\" is null) = (\"performance_guarantees\".\"held_cents\" > 0)"
         }
       },
       "isRLSEnabled": false
