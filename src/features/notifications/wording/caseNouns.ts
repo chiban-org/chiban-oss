@@ -11,6 +11,7 @@ export const CASE_NOUNS: Readonly<Record<CaseKind, string>> = {
   appeal: 'appeal',
   project_case: 'project',
   town_case: 'town case',
+  recorded_instrument: 'recorded instrument',
 }
 
 export function caseNoun(kind: CaseKind): string {
