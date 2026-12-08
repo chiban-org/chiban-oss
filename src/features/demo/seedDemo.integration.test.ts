@@ -224,6 +224,7 @@ describe('seedDemo', () => {
     const appealCases = await handle.db.select().from(appeals)
     expect(appealCases.map((a) => a.lifecycleKey).sort()).toEqual([
       'nh.board_appeal',
+      'nh.order_appeal',
       'nh.rehearing',
     ])
     const held = await handle.db
