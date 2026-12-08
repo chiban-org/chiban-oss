@@ -12,6 +12,7 @@ import {
 import { recordFinding } from '@/features/enforcement/findings'
 import { sendViolationNotice } from '@/features/enforcement/notices'
 import { draftOrder, issueOrder } from '@/features/enforcement/orders'
+import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import type { ObjectStore } from '@/features/storage/objectStore'
 import { makeTestDb, type TestDb } from '@/test/db'
 import {
@@ -170,7 +171,7 @@ describe('automatic compliance', () => {
       )
       await tx
         .update(enforcementOrders)
-        .set({ status: 'judgment', rowVersion: 3 })
+        .set({ ...withStatus('enforcement_order', 'judgment'), rowVersion: 3 })
         .where(eq(enforcementOrders.id, issued.orderId))
     })
     const correcting = markFindingCorrected(
