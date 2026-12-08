@@ -1,0 +1,20 @@
+## Transitions
+extend_hearing_start | filed | none | none | staff_action | 2027-03-25 | applicant
+open_hearing | filed | in_hearing | none | staff_action | 2027-04-15 | person
+extend_hearing_close | in_hearing | none | none | staff_action | 2027-05-10 | applicant
+close_hearing | in_hearing | deliberating | none | staff_action | 2027-06-01 | person
+extend_decision | deliberating | none | none | staff_action | 2027-07-20 | applicant
+decide | deliberating | approved | approved | body_vote | 2027-09-01 | body
+## Events
+received | 2027-01-04 | reserved
+application_received | 2027-01-04 | reserved
+xx.received_by_board | 2027-01-26 | derived
+completed | 2027-04-15 | reserved
+xx.hearing_opened | 2027-04-15 | transition
+xx.hearing_closed | 2027-06-01 | transition
+decided | 2027-09-01 | reserved
+## Clocks
+xx.ct.decision | 2027-06-01 | 2027-08-05 | none | 2027-09-09 | met | 2027-09-01
+xx.ct.hearing_close | 2027-04-15 | 2027-05-20 | none | 2027-06-04 | met | 2027-06-01
+xx.ct.hearing_start | 2027-01-26 | 2027-04-01 | none | 2027-04-21 | met | 2027-04-15
+## Holds
