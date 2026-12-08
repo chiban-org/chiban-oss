@@ -10,6 +10,7 @@ import { XX_LIFECYCLE } from '@/test/packs/xx/lifecycle'
 import { XX_SR_DECISION_KEY } from '@/test/packs/xx/lifecycleRules'
 import { mapTransition, xxLifecycleWith } from '@/test/packs/xx/lifecycleVariants'
 import { XX_BASE_SUSPENSION_KIND } from '@/test/packs/xx/permitSuspension'
+import { XX_PHASE_FIVE_LINK_KINDS } from '@/test/packs/xx/phaseFive'
 
 function issuesOf(manifest: unknown): string[] {
   const parsed = PackManifestSchema.safeParse(manifest)
@@ -97,6 +98,7 @@ describe('phase 2 lifecycle additions', () => {
           },
         ],
         linkKinds: [
+          ...XX_PHASE_FIVE_LINK_KINDS,
           { key: 'xx.related', label: 'Related', from: 'application', to: 'application' },
         ],
         rules: BASE.rules.map((r) =>

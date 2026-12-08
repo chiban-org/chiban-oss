@@ -3,6 +3,7 @@ import type { SettingKind } from '@/features/packs/schema/vesting'
 import { XX_PACK } from './index'
 import { XX_BOARD_KEY } from './permitLifecycle'
 import { XX_BASE_SUSPENSION_KIND } from './permitSuspension'
+import { XX_PHASE_FIVE_LINK_KINDS } from './phaseFive'
 
 export const XX_CITATION = {
   label: 'Vellmora Permit Act 9',
@@ -85,7 +86,7 @@ export function withHoldKinds(kinds: unknown[]): unknown {
 }
 
 export function withLinkKinds(kinds: unknown[]): unknown {
-  return manifestWith({ linkKinds: kinds })
+  return manifestWith({ linkKinds: [...kinds, ...XX_PHASE_FIVE_LINK_KINDS] })
 }
 
 export function withVestingKinds(kinds: unknown[]): unknown {
@@ -164,6 +165,7 @@ export function withPhaseFour(pack: StatePack): StatePack {
         },
       ],
       linkKinds: [
+        ...XX_PHASE_FIVE_LINK_KINDS,
         XX_APPEAL_OF,
         {
           key: 'xx.heard_as',
