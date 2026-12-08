@@ -76,23 +76,34 @@ recipient role | Professional whose seal is on the plat
 recipient role | Public water supplier
 recipient role | Regional planning commission
 start event | Administrative decision
+start event | Appeal route opened
 start event | Application accepted as complete
 start event | Application completed
 start event | Application received
 start event | Board vote
 start event | Citation hearing scheduled
 start event | Citation issued
+start event | Citation response recorded
+start event | Commission recommendation voted
+start event | Commission recommended approval
+start event | Commission recommended approval with conditions
+start event | Commission recommended disapproval
 start event | Commission tie vote
 start event | Cure notice sent
 start event | Decision filed
+start event | Decision notice sent
 start event | Final action taken
 start event | Final approval
 start event | Final municipal approval of the project
 start event | Final order entered
 start event | Final written approval
+start event | Forwarded without a recommendation
 start event | Hearing held
+start event | Inspection passed
+start event | Inspection result recorded
 start event | Judgment entered
 start event | Meeting set
+start event | Notice of incompleteness sent
 start event | Order served
 start event | Permit issued
 start event | Recommendation made
@@ -101,17 +112,48 @@ start event | Rehearing vote
 start event | Request received
 start event | Review by the legislative body requested
 start event | Review hearing scheduled
+start event | Sent to the legislative body
 start event | Time statement made
+state | Adopted
+state | Awaiting transmittal
+state | Cancelled
 state | Closed
+state | Commission review
+state | Commission tie
 state | Decided
 state | Denied
+state | Disapproval final by operation of law
 state | Draft
 state | Expired
+state | Failed
+state | Filed
+state | Final by operation of law
+state | Final order entered
+state | Hearing requested
+state | In court
 state | Issued
+state | Issued, waiting for payment or a hearing request
+state | Lodged
+state | No violation found
+state | Open
+state | Paid
+state | Passed
+state | Received
+state | Requested
+state | Resolved
+state | Responded
+state | Revoked
+state | Ruled
+state | Scheduled
 state | Submitted
-state | Suspended
+state | Under investigation
 state | Under review
+state | Upheld
+state | Violation found
+state | Waiting for the town's estimated date
+state | With the legislative body
 state | Withdrawn
+state | Withdrawn by the requester
 ## Exemptions
 exemption | KRS 61.878(1)(a): Personal information whose disclosure would be a clearly unwarranted invasion of privacy
 exemption | KRS 61.878(1)(b): Records confidentially disclosed for scientific research
