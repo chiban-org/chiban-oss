@@ -13,7 +13,12 @@ import { setActivePackForTest } from '@/features/packs/registry'
 import type { AppLifecycleWorld } from '@/test/appLifecycleWorld'
 import { at } from '@/test/applicationMoveWorld'
 import { makeTestDb, type TestDb } from '@/test/db'
-import { setupIssuanceWorld } from '@/test/issuanceAppealWorld'
+import {
+  appealCasesOf,
+  issuanceSteps,
+  issuedPermitOn,
+  setupIssuanceWorld,
+} from '@/test/issuanceAppealWorld'
 import { XX_ISSUANCE_HOLD } from '@/test/packs/xx/issuanceAppealHold'
 import { grant, revoke, staffWith } from '@/test/staffUsers'
 
@@ -89,6 +94,18 @@ async function townCase(): Promise<CaseRef> {
 }
 
 describe('who an overdue clock notice of another case kind goes to', () => {
+  it('leaves out a manager who may not see the appeal, so no notice is dropped', async () => {
+    const permit = await issuedPermitOn(handle.db, world)
+    await issuanceSteps(handle.db, world).recordAppealForm(permit, '2027-04-01')
+    const [appeal] = await appealCasesOf(handle.db, permit)
+    await overdueClockOn({ kind: 'appeal', id: appeal?.id ?? '' })
+    const queued = await outbox()
+    expect(queued.length).toBeGreaterThan(0)
+    expect(queued.map((r) => r.recipientUserId)).not.toContain(reviewer.userId)
+    await sendQueuedNotifications(handle.db, createMemoryTransport(), signal, at('2027-04-20'))
+    expect((await outbox()).map((r) => r.status)).toEqual(queued.map(() => 'sent'))
+  })
+
   it('stops the email to a recipient who lost the manage capability after it was queued', async () => {
     await overdueClockOn(await townCase())
     expect((await outbox()).map((r) => r.recipientUserId)).toContain(reviewer.userId)
