@@ -4,6 +4,7 @@ import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
 import type { MovePurpose } from '@/features/lifecycle/purposes'
 import { loadPack } from '@/features/packs/loadPack'
 import type { Lifecycle } from '@/features/packs/schema/lifecycle'
+import { mappedStates } from '@/features/packs/schema/lifecycle'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
 import { TERMINAL_CATEGORIES } from '@/features/packs/schema/stateCategories'
 
@@ -34,8 +35,8 @@ export function distinguishingPurpose(purpose: MovePurpose | null | undefined): 
   return purpose != null && DISTINGUISHING_PURPOSES.includes(purpose) ? purpose : null
 }
 
-function targets(to: string | Record<string, string>): string[] {
-  return typeof to === 'string' ? [to] : Object.values(to)
+function targets(to: string | Record<string, string | null>): string[] {
+  return mappedStates(to)
 }
 
 export function entryOfState(

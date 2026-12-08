@@ -38,7 +38,9 @@ function renamed(key: string): string {
 function renamedTarget(to: Lifecycle['transitions'][number]['to']) {
   if (to === undefined) return undefined
   if (typeof to === 'string') return renamed(to)
-  return Object.fromEntries(Object.entries(to).map(([outcome, key]) => [outcome, renamed(key)]))
+  return Object.fromEntries(
+    Object.entries(to).map(([outcome, key]) => [outcome, key === null ? null : renamed(key)]),
+  )
 }
 
 function withFieldReview(l: Lifecycle): Lifecycle {

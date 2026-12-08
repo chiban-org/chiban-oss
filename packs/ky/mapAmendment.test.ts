@@ -4,6 +4,7 @@ import { resolveRuleLength } from '@/features/clocks/ruleEngine'
 import { withPackForTest } from '@/features/packs/registry'
 import type { ClockRule, LifecycleTransition } from '@/features/packs/schema'
 import { PackManifestSchema } from '@/features/packs/schema'
+import { mappedStates } from '@/features/packs/schema/lifecycle'
 import { KY_PACK } from './index'
 import { KY_MA_CLOCKS } from './rules/mapAmendment'
 import { KY_MA_NOTICE_LEADS, KY_MA_NOTICES } from './rules/mapAmendmentNotices'
@@ -114,7 +115,7 @@ function stateCategoryOf(key: string) {
 }
 
 function isLegallyEffective(t: LifecycleTransition): boolean {
-  const targets = typeof t.to === 'string' ? [t.to] : Object.values(t.to ?? {})
+  const targets = mappedStates(t.to)
   const ends = targets.some((key) => {
     const category = stateCategoryOf(key)
     return category === 'decided' || category?.startsWith('closed') === true

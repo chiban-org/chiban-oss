@@ -82,7 +82,7 @@ export const LifecycleTransitionSchema = z.object({
   key: z.string().regex(LOCAL_KEY),
   label: z.string().min(1),
   from: z.union([z.string().min(1), z.array(z.string().min(1)).min(1)]),
-  to: z.union([z.string().min(1), z.record(z.string(), z.string().min(1))]).optional(),
+  to: z.union([z.string().min(1), z.record(z.string(), z.string().min(1).nullable())]).optional(),
   action: z.looseObject({ type: z.enum(STEP_TYPE_KEYS) }),
   actors: z.array(z.string().min(1)).min(1),
   when: OnlyWhenSchema.optional(),
@@ -102,6 +102,12 @@ export const LifecycleTransitionSchema = z.object({
   ...VOCABULARY_TRANSITION_FIELDS,
 })
 export type LifecycleTransition = z.infer<typeof LifecycleTransitionSchema>
+
+export function mappedStates(to: LifecycleTransition['to']): string[] {
+  if (to === undefined) return []
+  if (typeof to === 'string') return [to]
+  return Object.values(to).filter((state): state is string => state !== null)
+}
 
 export const LifecycleSchema = z.object({
   key: z.string().regex(LIFECYCLE_KEY),

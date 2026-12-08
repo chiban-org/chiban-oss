@@ -1,6 +1,7 @@
 import { unavailableUnderOptionalStates } from '@/features/lifecycle/optionalStates'
 import { ENGINE_ONLY_PURPOSES } from '@/features/lifecycle/purposes'
 import type { Lifecycle, LifecycleTransition } from '@/features/packs/schema/lifecycle'
+import { mappedStates } from '@/features/packs/schema/lifecycle'
 import { switchesRuleOut } from '@/features/workflow/lifecycleSwitches'
 
 export type PlanSwitches = Readonly<Record<string, boolean>>
@@ -13,8 +14,7 @@ export interface PlanSettings {
 const OFF_PATH_PURPOSES = ['withdraw', 'refuse', 'revoke']
 
 function targetsOf(t: LifecycleTransition, off: readonly string[] = []): string[] {
-  if (t.to === undefined) return []
-  const all = typeof t.to === 'string' ? [t.to] : [...new Set(Object.values(t.to))]
+  const all = [...new Set(mappedStates(t.to))]
   return all.filter((s) => !off.includes(s))
 }
 

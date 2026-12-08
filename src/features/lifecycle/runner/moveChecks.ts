@@ -73,7 +73,7 @@ export function targetFor(
   if (t.to === undefined) return ok(null)
   if (typeof t.to === 'string') return ok(t.to)
   const mapped = outcome === null || !Object.hasOwn(t.to, outcome) ? undefined : t.to[outcome]
-  return typeof mapped === 'string' ? ok(mapped) : err('unmapped')
+  return mapped === undefined ? err('unmapped') : ok(mapped)
 }
 
 function reservedListed(input: MoveInput, t: LifecycleTransition, actor?: string): boolean {
