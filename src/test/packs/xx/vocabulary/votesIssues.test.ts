@@ -138,6 +138,11 @@ describe('votes in a pack', () => {
       'thresholds',
     ],
     [
+      'a majority of the entire body without the body size',
+      { thresholds: [{ votes: 'majority_of_entire_body' }] },
+      'thresholds',
+    ],
+    [
       'conditions from a link without the conditions field',
       { conditionsFrom: { link: 'xx.votes_regional_review' } },
       'conditionsFrom',
@@ -166,5 +171,20 @@ describe('votes in a pack', () => {
     expect(issuesOf(manifest)).toContain(
       `lifecycle xx.votes_board@1: transition decide action body_vote params are invalid at ${path}`,
     )
+  })
+
+  it('accepts a majority of the entire body counted over those present without the body size', () => {
+    const manifest = xxVotesPack({
+      decide: (t) => ({
+        ...t,
+        action: {
+          type: 'body_vote',
+          outcomes: DECISIONS,
+          denominator: 'present',
+          thresholds: [{ votes: 'majority_of_entire_body' }],
+        },
+      }),
+    }).manifest
+    expect(issuesOf(manifest)).toEqual([])
   })
 })

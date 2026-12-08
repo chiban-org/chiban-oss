@@ -30,7 +30,8 @@ export type VotesRule = z.infer<typeof VotesRuleSchema>
 
 const SEATED_RULES: readonly unknown[] = ['majority_plus_one_of_entire_body']
 
-function needsBodySize(votes: VotesRule): boolean {
+function needsBodySize(votes: VotesRule, denominator: string | undefined): boolean {
+  if (votes === 'majority_of_entire_body') return denominator !== 'present'
   if (typeof votes === 'string') return SEATED_RULES.includes(votes)
   return !('count' in votes)
 }
@@ -129,7 +130,8 @@ export const BODY_VOTE_PARAMS = z
   })
   .refine(
     (params) =>
-      params.bodySize === true || !(params.thresholds ?? []).some((t) => needsBodySize(t.votes)),
+      params.bodySize === true ||
+      !(params.thresholds ?? []).some((t) => needsBodySize(t.votes, params.denominator)),
     {
       message: 'A threshold counted over the body needs the body size.',
       path: ['thresholds'],
