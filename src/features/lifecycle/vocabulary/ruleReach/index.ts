@@ -14,13 +14,10 @@ import type {
   VocabularySweep,
 } from '../types'
 import type { EffectKey, StepKey } from './keys'
-import { RELEASE_REACHED_HOLDS_EFFECT } from './releaseReachedEffect'
 
 export const STEPS: { [K in StepKey]: StepTypeDef } = {}
-export const EFFECTS: { [K in EffectKey]: EffectDef } = {
-  release_reached_holds: RELEASE_REACHED_HOLDS_EFFECT,
-}
-export type EffectErrors = 'reached_hold_not_released'
+export const EFFECTS: { [K in EffectKey]: EffectDef } = {}
+export type EffectErrors = never
 
 export function evaluateFact(_ctx: CaseFactContext, _cond: FactCondition): boolean | undefined {
   return undefined

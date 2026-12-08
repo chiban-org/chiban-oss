@@ -76,7 +76,6 @@ const PETITION_MOVES: LifecycleTransition[] = [
   ]),
   staffMove('resolve_petition', 'Record the petition decided', [
     { type: 'release_hold', holdKind: XX_PETITION_HOLD, target: 'self' },
-    { type: 'release_reached_holds', holdKind: XX_PETITION_HOLD },
   ]),
   staffMove('note_survey', 'Note the survey received', undefined),
 ]

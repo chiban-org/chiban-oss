@@ -143,6 +143,24 @@ describe('a hold that reaches later cases at the same parcel (Vellmora Permit Ac
     expect(await record(later, 'take_up', '2027-03-02')).toMatchObject({ ok: true })
   })
 
+  it('releases the later case when the petition closes', async () => {
+    const later = await openOn(world.projectId, '2027-02-10')
+    expect(await move(handle.db, world, petition, 'abandon', {}, '2027-03-01')).toMatchObject({
+      ok: true,
+    })
+    expect(await petitionHoldsOn(later)).toEqual([
+      expect.objectContaining({ sourceId: petition.id, releasedOn: '2027-03-01' }),
+    ])
+    const resumed = await decisionClock(later)
+    expect(resumed).toMatchObject({ status: 'running', currentDue: '2027-03-31' })
+    const tolled = await handle.db
+      .select({ kind: clockAdjustments.kind, days: clockAdjustments.days })
+      .from(clockAdjustments)
+      .where(eq(clockAdjustments.clockId, resumed.id))
+    expect(tolled).toEqual([{ kind: 'tolling', days: 19 }])
+    expect((await liveDisclosure(handle.db, later, 'rule'))?.disclosed).toBe(true)
+  })
+
   it('takes the closure lock before the case it opens and holds', async () => {
     const later = await draftOn(world.projectId, '2027-02-10')
     const race = await closureLockFirst(handle.db, later, async () => {
