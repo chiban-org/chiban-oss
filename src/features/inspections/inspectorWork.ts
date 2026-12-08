@@ -1,14 +1,13 @@
-import { and, asc, count, eq, gt, inArray, lt } from 'drizzle-orm'
+import { and, asc, count, eq, gt, lt } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { applications, inspections, users } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { mayReadDay } from '@/features/inspections/dayList'
 import { inspectionTypeLabel } from '@/features/inspections/siteInfo'
+import { standingIn } from '@/features/inspections/standing'
 import { inspectionVisibleTo } from '@/features/inspections/visibility'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
-
-const BOOKED = ['scheduled', 'passed', 'failed'] as const
 
 export interface MissingResultRow {
   inspectionId: string
@@ -25,7 +24,7 @@ export interface InspectorDay {
 function missingWhere(actor: Actor, inspectorUserId: string, today: CivilDate) {
   return and(
     eq(inspections.inspectorUserId, inspectorUserId),
-    eq(inspections.status, 'scheduled'),
+    standingIn('booked'),
     lt(inspections.scheduledDate, today),
     inspectionVisibleTo(actor),
   )
@@ -80,7 +79,7 @@ export async function countStopsOn(
       and(
         eq(inspections.inspectorUserId, input.inspectorUserId),
         eq(inspections.scheduledDate, input.date),
-        inArray(inspections.status, [...BOOKED]),
+        standingIn('booked', 'passed', 'failed'),
         inspectionVisibleTo(actor),
       ),
     )
@@ -101,7 +100,7 @@ export async function upcomingInspectionDays(
       and(
         eq(inspections.inspectorUserId, input.inspectorUserId),
         gt(inspections.scheduledDate, input.date),
-        eq(inspections.status, 'scheduled'),
+        standingIn('booked'),
         inspectionVisibleTo(actor),
       ),
     )
@@ -120,7 +119,7 @@ export async function countRequestedInspections(
   const [row] = await db
     .select({ n: count() })
     .from(inspections)
-    .where(and(eq(inspections.status, 'requested'), inspectionVisibleTo(actor)))
+    .where(and(standingIn('awaiting_booking'), inspectionVisibleTo(actor)))
   return row?.n ?? 0
 }
 
@@ -138,7 +137,7 @@ export async function stopsByInspectorOn(
     .where(
       and(
         eq(inspections.scheduledDate, date),
-        inArray(inspections.status, [...BOOKED]),
+        standingIn('booked', 'passed', 'failed'),
         inspectionVisibleTo(actor),
       ),
     )

@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
   auditLog,
@@ -73,10 +73,14 @@ async function requestReceived(receivedOn: string): Promise<string> {
 }
 
 async function requestDue(id: string): Promise<{ responseDue: string; openDueOn: string | null }> {
-  const [row] = await handle.db.select().from(rtkRequests).where(eq(rtkRequests.id, id))
+  const [clock] = await handle.db
+    .select()
+    .from(clocks)
+    .where(and(eq(clocks.caseKind, 'records_request'), eq(clocks.caseId, id)))
+  const running = clock?.status === 'running' || clock?.status === 'overdue'
   return {
-    responseDue: (row?.responseDue as { due: string }).due,
-    openDueOn: row?.openDueOn ?? null,
+    responseDue: clock?.currentDue ?? '',
+    openDueOn: running ? clock.currentDue : null,
   }
 }
 
@@ -108,29 +112,19 @@ describe('moveOpenSubjectDues', () => {
     admin = world.admin
   })
 
-  it('moves an open records response and its open due date from 2027-07-09 to 2027-07-12', async () => {
+  it('leaves an open records response to the clock store', async () => {
     const id = await requestReceived('2027-07-01')
     await closureRow({ closedOn: '2027-07-07', removedOn: null })
-    expect(await runMove('2027-07-07' as CivilDate)).toBe(1)
-    expect(await requestDue(id)).toEqual({ responseDue: '2027-07-12', openDueOn: '2027-07-12' })
-    const [audit] = await handle.db
-      .select()
-      .from(auditLog)
-      .where(eq(auditLog.action, 'subject_due.office_closure'))
-    expect(audit).toMatchObject({
-      entityType: 'rtk_requests',
-      entityId: id,
-      before: { due: '2027-07-09' },
-      after: { due: '2027-07-12', closedOn: '2027-07-07' },
-    })
+    expect(await runMove('2027-07-07' as CivilDate)).toBe(0)
+    expect(await requestDue(id)).toEqual({ responseDue: '2027-07-09', openDueOn: '2027-07-09' })
   })
 
   it('leaves a request that has been responded to', async () => {
     const id = await requestReceived('2027-07-01')
     await handle.db
-      .update(rtkRequests)
-      .set({ status: 'responded', openDueOn: null })
-      .where(eq(rtkRequests.id, id))
+      .update(clocks)
+      .set({ status: 'met' })
+      .where(and(eq(clocks.caseKind, 'records_request'), eq(clocks.caseId, id)))
     await closureRow({ closedOn: '2027-07-07', removedOn: null })
     expect(await runMove()).toBe(0)
     expect(await requestDue(id)).toEqual({ responseDue: '2027-07-09', openDueOn: null })
@@ -231,9 +225,9 @@ describe('a closure that lands inside open and closed deadlines', () => {
     const [clock] = await handle.db.insert(clocks).values(lapsed).returning({ id: clocks.id })
     const responded = await requestReceived('2027-07-01')
     await handle.db
-      .update(rtkRequests)
-      .set({ status: 'responded', openDueOn: null })
-      .where(eq(rtkRequests.id, responded))
+      .update(clocks)
+      .set({ status: 'met' })
+      .where(and(eq(clocks.caseKind, 'records_request'), eq(clocks.caseId, responded)))
     const open = await requestReceived('2027-07-01')
     const before = await loadTownCalendar(handle.db, signal)
     await closureRow({ closedOn: '2027-07-06', removedOn: null })

@@ -15,7 +15,8 @@ function input(over: Over = {}): InspectionPlanInput {
   return {
     row: {
       id: 'i1',
-      status: 'scheduled',
+      stateCategory: 'open',
+      cancelReason: null,
       inspectionType: 'final',
       reinspectionOf: null,
       inspectorUserId: IRA,
@@ -49,7 +50,8 @@ describe('a requested inspection', () => {
   const requested = {
     row: {
       id: 'i1',
-      status: 'requested' as const,
+      stateCategory: 'intake' as const,
+      cancelReason: null,
       inspectionType: 'insulation',
       reinspectionOf: null,
       inspectorUserId: null,
@@ -158,7 +160,10 @@ describe('a recorded inspection', () => {
 
   it('reads only its outcome once passed', () => {
     const plan = planInspection(
-      input({ ...recorded, row: { status: 'passed', inspectionType: 'rough' } }),
+      input({
+        ...recorded,
+        row: { stateCategory: 'closed_approved', cancelReason: null, inspectionType: 'rough' },
+      }),
     )
     expect(plan.sentence).toBe('Passed on November 7, 2026.')
     expect(plan.now).toEqual({
@@ -171,7 +176,11 @@ describe('a recorded inspection', () => {
 
   it('says the permit is closed after a passed final closed it', () => {
     const plan = planInspection(
-      input({ ...recorded, permitClosed: true, row: { status: 'passed' } }),
+      input({
+        ...recorded,
+        permitClosed: true,
+        row: { stateCategory: 'closed_approved', cancelReason: null },
+      }),
     )
     expect(plan.sentence).toBe('Passed on November 7, 2026. The permit is closed.')
     expect(plan.now).toEqual({
@@ -187,7 +196,7 @@ describe('a recorded inspection', () => {
         ...recorded,
         maySchedule: true,
         mayRequestReinspection: true,
-        row: { status: 'failed', inspectionType: 'framing' },
+        row: { stateCategory: 'closed_other', cancelReason: null, inspectionType: 'framing' },
       }),
     )
     expect(plan.sentence).toBe('Failed on November 7, 2026. No reinspection is requested yet.')
@@ -204,8 +213,8 @@ describe('a recorded inspection', () => {
       input({
         ...recorded,
         maySchedule: true,
-        followUp: { id: 'i2', status: 'scheduled' },
-        row: { status: 'failed', inspectionType: 'framing' },
+        followUp: { id: 'i2', standing: 'booked' },
+        row: { stateCategory: 'closed_other', cancelReason: null, inspectionType: 'framing' },
       }),
     )
     expect(plan.sentence).toBe('Failed on November 7, 2026. The reinspection is scheduled.')
@@ -220,7 +229,7 @@ describe('a recorded inspection', () => {
     const plan = planInspection(
       input({
         ...recorded,
-        row: { status: 'failed', scheduledDate: '2026-11-04' },
+        row: { stateCategory: 'closed_other', cancelReason: null, scheduledDate: '2026-11-04' },
       }),
     )
     expect(plan.sentence).toBe('Failed on November 4, 2026.')
@@ -229,7 +238,11 @@ describe('a recorded inspection', () => {
 
   it('reads only the failure to someone who cannot request the reinspection', () => {
     const plan = planInspection(
-      input({ ...recorded, mayRequestReinspection: true, row: { status: 'failed' } }),
+      input({
+        ...recorded,
+        mayRequestReinspection: true,
+        row: { stateCategory: 'closed_other', cancelReason: null },
+      }),
     )
     expect(plan.now.kind).toBe('outcome')
     expect(plan.now.task).toBe('Failed')
@@ -240,7 +253,7 @@ describe('a cancelled inspection', () => {
   it('ends the strip with Cancelled and says when', () => {
     const plan = planInspection(
       input({
-        row: { status: 'cancelled', inspectionType: 'footing' },
+        row: { stateCategory: 'closed_other', cancelReason: 'staff', inspectionType: 'footing' },
         cancel: { reason: 'permit_suspended', byName: null, on: '2026-11-01' as CivilDate },
       }),
     )
@@ -252,7 +265,12 @@ describe('a cancelled inspection', () => {
   it('leaves out Scheduled when it was never booked', () => {
     const plan = planInspection(
       input({
-        row: { status: 'cancelled', scheduledDate: null, startMinute: null },
+        row: {
+          stateCategory: 'closed_other',
+          cancelReason: 'staff',
+          scheduledDate: null,
+          startMinute: null,
+        },
         cancel: { reason: 'requester', byName: 'Pat Owner', on: null },
       }),
     )

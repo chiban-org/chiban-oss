@@ -4,6 +4,12 @@ import { inspections } from '@/db/schema'
 import { hasFullRecordAccess } from '@/features/access/roles'
 import { inspectionName } from '@/features/inspections/inspectorFocus'
 import { loadSiteInfo } from '@/features/inspections/siteInfo'
+import {
+  inspectionStateLabel,
+  standingChip,
+  standingIn,
+  standingOf,
+} from '@/features/inspections/standing'
 import { utcToLocal } from '@/features/inspections/zonedTime'
 import { inspectionOpenGroup } from '@/features/parcels/openGroups'
 import {
@@ -15,22 +21,6 @@ import { getTownSettings } from '@/features/town/settings'
 import type { CivilDate } from '@/types/civilDate'
 
 const FALLBACK_ZONE = 'America/New_York'
-
-const LABEL = {
-  requested: 'Requested',
-  scheduled: 'Scheduled',
-  passed: 'Passed',
-  failed: 'Failed',
-  cancelled: 'Cancelled',
-} as const
-
-const CHIP = {
-  requested: 'neutral',
-  scheduled: 'neutral',
-  passed: 'passed',
-  failed: 'failed',
-  cancelled: 'neutral',
-} as const
 
 export async function summarizeInspections(
   db: DbOrTx,
@@ -45,13 +35,14 @@ export async function summarizeInspections(
     .where(
       and(
         inArray(inspections.id, ids),
-        full ? undefined : inArray(inspections.status, ['scheduled', 'passed', 'failed']),
+        full ? undefined : standingIn('booked', 'passed', 'failed'),
       ),
     )
   const town = await getTownSettings(db, signal)
   const zone = town.ok ? town.value.timeZone : FALLBACK_ZONE
   const out: ParcelRecordSummary[] = []
   for (const row of rows) {
+    const standing = standingOf(row)
     const site = await loadSiteInfo(db, row.applicationId, new Date(), signal)
     const decidedOn =
       row.resultRecordedAt === null ? null : utcToLocal(row.resultRecordedAt, zone).date
@@ -61,11 +52,11 @@ export async function summarizeInspections(
       recordId: row.id,
       title: inspectionName(row),
       number: site?.applicationNumber ?? null,
-      status: { label: LABEL[row.status], chip: CHIP[row.status] },
+      status: { label: inspectionStateLabel(row), chip: standingChip(standing) },
       date: (decidedOn ?? row.scheduledDate ?? requestedOn) as CivilDate,
       type: { key: 'inspection', label: 'Inspection' },
-      closed: inspectionOpenGroup(row.status) === null,
-      openAs: inspectionOpenGroup(row.status),
+      closed: inspectionOpenGroup(standing) === null,
+      openAs: inspectionOpenGroup(standing),
       scheduled: row.scheduledDate as CivilDate | null,
       dates: {
         filed: requestedOn,

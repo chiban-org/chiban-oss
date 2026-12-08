@@ -1,10 +1,10 @@
 import type { Stage } from '@/components/layout/StageStrip'
-import { ACKNOWLEDGED_LABEL, isAcknowledgedOnly } from '@/features/rtk/requestStatus'
+import { ACKNOWLEDGED_LABEL } from '@/features/rtk/requestStatus'
 import type { RtkRequestView } from '@/features/rtk/requests'
 
 export type RequestStageInput = Pick<
   RtkRequestView,
-  'status' | 'statedDue' | 'firstResponseOn' | 'current'
+  'stage' | 'statedDue' | 'firstResponseOn' | 'current'
 > &
   Partial<Pick<RtkRequestView, 'firstResponseKind' | 'acknowledgedOn' | 'followUpOn'>>
 
@@ -33,7 +33,7 @@ function respondedBeforeEnd(input: RequestStageInput): boolean {
 function ended(input: RequestStageInput): Stage[] {
   const responded = respondedBeforeEnd(input) ? [stage('responded', 'Responded', 'done')] : []
   const last =
-    input.status === 'withdrawn'
+    input.stage === 'requester_withdrew'
       ? stage('withdrawn', 'Withdrawn', 'current')
       : stage('closed', 'Closed', 'done')
   return [...reached(input), ...responded, last]
@@ -50,9 +50,7 @@ function awaitingDecision(input: RequestStageInput, overdue: boolean): Stage[] {
 }
 
 function responded(input: RequestStageInput): Stage[] {
-  if (
-    isAcknowledgedOnly({ status: input.status, firstResponseKind: input.firstResponseKind ?? null })
-  ) {
+  if (input.stage === 'acknowledged') {
     return [
       stage('received', 'Received', 'done'),
       ...(input.statedDue === null ? [] : [stage('time_stated', 'Time stated', 'done')]),
@@ -70,19 +68,20 @@ function responded(input: RequestStageInput): Stage[] {
 
 export function requestStages(input: RequestStageInput): Stage[] {
   const overdue = input.current?.kind === 'overdue'
-  switch (input.status) {
-    case 'open':
+  switch (input.stage) {
+    case 'unanswered':
       return [
         stage('received', 'Received', 'current', overdue),
         stage('responded', 'Responded', 'upcoming'),
         stage('closed', 'Closed', 'upcoming'),
       ]
-    case 'awaiting_decision':
+    case 'time_stated':
       return awaitingDecision(input, overdue)
-    case 'responded':
+    case 'acknowledged':
+    case 'answered':
       return responded(input)
-    case 'closed':
-    case 'withdrawn':
+    case 'town_closed':
+    case 'requester_withdrew':
       return ended(input)
   }
 }

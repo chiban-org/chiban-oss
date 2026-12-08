@@ -1,8 +1,8 @@
 import { desc, eq, ilike, or } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { enforcementCases, parcels } from '@/db/schema'
+import { caseStateLabel } from '@/features/enforcement/caseStates'
 import { caseChipStatus } from '@/features/enforcement/chipStatus'
-import { CASE_STATUS_LABELS } from '@/features/enforcement/labels'
 import { GROUP_LIMIT, likePattern, type SearchGroup } from './searchTypes'
 
 export async function caseMatches(db: DbOrTx, query: string): Promise<SearchGroup> {
@@ -12,6 +12,9 @@ export async function caseMatches(db: DbOrTx, query: string): Promise<SearchGrou
       id: enforcementCases.id,
       number: enforcementCases.number,
       status: enforcementCases.status,
+      state: enforcementCases.state,
+      lifecycleKey: enforcementCases.lifecycleKey,
+      lifecycleVersion: enforcementCases.lifecycleVersion,
       locationText: enforcementCases.locationText,
     })
     .from(enforcementCases)
@@ -35,7 +38,7 @@ export async function caseMatches(db: DbOrTx, query: string): Promise<SearchGrou
       href: `/staff/enforcement/${r.id}`,
       title: r.number,
       detail: r.locationText,
-      chip: { status: caseChipStatus(r.status), label: CASE_STATUS_LABELS[r.status] },
+      chip: { status: caseChipStatus(r.status), label: caseStateLabel(r) },
       newTab: false,
     })),
   }

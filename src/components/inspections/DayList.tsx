@@ -3,17 +3,11 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { StatusChip } from '@/components/StatusChip'
 import { Card, CardContent } from '@/components/ui/card'
-import type { Status } from '@/features/design/tokens'
 import type { DayListRow } from '@/features/inspections/dayList'
 import { weekdayName } from '@/features/inspections/slotWeeks'
+import { standingChip } from '@/features/inspections/standing'
 import { minutesToClock } from '@/features/inspections/zonedTime'
 import { formatCivilDate } from '@/lib/formatDate'
-
-const STATUS: Record<DayListRow['status'], { chip: Status; label: string }> = {
-  scheduled: { chip: 'neutral', label: 'Scheduled' },
-  passed: { chip: 'passed', label: 'Passed' },
-  failed: { chip: 'failed', label: 'Failed' },
-}
 
 const LINK = 'inline-flex min-h-11 items-center gap-2'
 const ARROW = `${LINK} min-w-11 justify-center`
@@ -32,7 +26,7 @@ function telHref(phone: string): string {
 type Phase = 'owed' | 'today' | 'ahead' | 'recorded'
 
 function phaseOf(stop: DayListRow, date: string, today: string): Phase {
-  if (stop.status !== 'scheduled') return 'recorded'
+  if (stop.standing !== 'booked') return 'recorded'
   if (date < today) return 'owed'
   return date === today ? 'today' : 'ahead'
 }
@@ -65,7 +59,8 @@ function StopActions({ stop, phase }: { stop: DayListRow; phase: Phase }) {
 function Stop({ stop, date, today }: { stop: DayListRow; date: string; today: string }) {
   const address = addressText(stop)
   const phase = phaseOf(stop, date, today)
-  const status = phase === 'owed' ? OWED_STATUS : STATUS[stop.status]
+  const status =
+    phase === 'owed' ? OWED_STATUS : { chip: standingChip(stop.standing), label: stop.stateLabel }
   return (
     <li className="list-none">
       <Card className="gap-2 py-4">

@@ -13,8 +13,6 @@ export const XX_ROLES: PackRoles = {
     zoningOrder: 'xx.enf.order_zoning',
     buildingCodeOrder: 'xx.enf.order_building',
     enforcementPenalty: null,
-    rtkResponse: 'xx.rtk.response',
-    rtkStatedTime: 'xx.rtk.stated_time',
     planningDecision: null,
     appealsDecision: null,
     planningCompleteness: null,

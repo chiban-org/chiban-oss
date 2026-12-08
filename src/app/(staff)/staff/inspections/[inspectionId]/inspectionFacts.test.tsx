@@ -11,7 +11,11 @@ function recordWith(offGridReason: string | null): InspectionRecord {
       showContactPhone: false,
       inspection: {
         applicationId: 'a1',
-        status: 'scheduled',
+        state: 'scheduled',
+        stateCategory: 'open',
+        cancelReason: null,
+        lifecycleKey: null,
+        lifecycleVersion: null,
         scheduledDate: '2027-07-13',
         startMinute: 600,
         contactName: 'Pat',

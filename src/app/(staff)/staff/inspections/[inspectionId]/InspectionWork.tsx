@@ -6,6 +6,7 @@ import { DoThisNowCard } from '@/components/layout/WorkPlan'
 import { NEW_TAB } from '@/components/newTab'
 import { Button } from '@/components/ui/button'
 import type { InspectionRecord } from '@/features/inspections/inspectionRecord'
+import { hasResult, standingOf } from '@/features/inspections/standing'
 import { recordResultAction } from './actions'
 import { cancelFactList } from './inspectionFacts'
 
@@ -13,7 +14,7 @@ const OUTCOME = { pass: 'Pass', fail: 'Fail', na: 'N/A' } as const
 
 function LastTime({ record }: { record: InspectionRecord }) {
   const notes = record.view.previousFailureNotes
-  if (notes === null || record.view.inspection.status !== 'scheduled') return null
+  if (notes === null || standingOf(record.view.inspection) !== 'booked') return null
   return (
     <p>
       <span className="attention font-semibold">Last time:</span> {notes}
@@ -83,7 +84,7 @@ export function InspectionDoThisNow({ record }: { record: InspectionRecord }) {
 
 export function ChecklistPreview({ record }: { record: InspectionRecord }) {
   const { view } = record
-  if (view.inspection.status !== 'scheduled' || view.canRecord) return null
+  if (standingOf(view.inspection) !== 'booked' || view.canRecord) return null
   return (
     <section aria-label="Checklist" id="checklist">
       <h2>Checklist</h2>
@@ -117,7 +118,7 @@ export function ConditionsPanel({ record }: { record: InspectionRecord }) {
 
 export function ResultPanel({ record }: { record: InspectionRecord }) {
   const { inspection, items } = record.view
-  if (inspection.status !== 'passed' && inspection.status !== 'failed') return null
+  if (!hasResult(standingOf(inspection))) return null
   return (
     <section aria-label="Result" id="result">
       <h2>Result</h2>

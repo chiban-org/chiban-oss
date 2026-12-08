@@ -18,7 +18,11 @@ function row(id: string, patch: Partial<InspectionHistoryRow>): InspectionHistor
   return {
     id,
     inspectionType: 'framing',
-    status: 'failed',
+    state: 'failed',
+    stateCategory: 'closed_other',
+    cancelReason: null,
+    lifecycleKey: null,
+    lifecycleVersion: null,
     reinspectionOf: null,
     scheduledDate: null,
     startMinute: null,
@@ -60,7 +64,21 @@ describe('InspectionsPanel', () => {
   })
 
   it('counts one photo in the singular', () => {
-    renderPanel(data([row('a', { status: 'passed', photoCount: 1 })], []))
+    renderPanel(
+      data(
+        [
+          row('a', {
+            state: 'passed',
+            stateCategory: 'closed_approved',
+            cancelReason: null,
+            lifecycleKey: null,
+            lifecycleVersion: null,
+            photoCount: 1,
+          }),
+        ],
+        [],
+      ),
+    )
     expect(screen.getByText('1 photo')).toBeTruthy()
   })
 
@@ -69,7 +87,11 @@ describe('InspectionsPanel', () => {
       data(
         [
           row('a', {
-            status: 'passed',
+            state: 'passed',
+            stateCategory: 'closed_approved',
+            cancelReason: null,
+            lifecycleKey: null,
+            lifecycleVersion: null,
             scheduledDate: '2026-10-15',
             startMinute: 690,
             resultNotes: 'Box fill acceptable.',
@@ -86,7 +108,20 @@ describe('InspectionsPanel', () => {
   })
 
   it('offers cancelling an open inspection as a small text action', () => {
-    renderPanel(data([row('a', { status: 'requested' })], []))
+    renderPanel(
+      data(
+        [
+          row('a', {
+            state: 'requested',
+            stateCategory: 'intake',
+            cancelReason: null,
+            lifecycleKey: null,
+            lifecycleVersion: null,
+          }),
+        ],
+        [],
+      ),
+    )
     const summary = screen.getByText('Cancel', { selector: 'summary' })
     expect(summary).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Cancel this inspection' })).toBeTruthy()

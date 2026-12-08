@@ -3,7 +3,7 @@ import { ProvisionFields } from '@/components/enforcement/ProvisionFields'
 import { NEW_TAB } from '@/components/newTab'
 import { AreaField, SelectField, TextField } from '@/components/staff/fields'
 import type { CaseDetail } from '@/features/enforcement/caseDetail'
-import { mayRecordFinding } from '@/features/enforcement/caseTransitions'
+import { findingsOpenIn } from '@/features/enforcement/caseStates'
 import { openFindingChoices } from '@/features/enforcement/findingChoices'
 import { findingUses } from '@/features/enforcement/findingUses'
 import { NOTICE_METHOD_LABELS, NOTICE_SENT_PHRASES } from '@/features/enforcement/labels'
@@ -182,7 +182,7 @@ export function FindingsSection({
   const open = detail.findings.filter((f) => f.status === 'open')
   const uses = findingUses(detail)
   const finding =
-    can.manage && mayRecordFinding(detail.staff.row.status) && !hosted.has('record_finding')
+    can.manage && findingsOpenIn(detail.staff.row.stateCategory) && !hosted.has('record_finding')
   return (
     <Section id="findings" title="Findings and notices of violation">
       {detail.findings.length === 0 ? <p>No violation has been found yet.</p> : null}

@@ -1,8 +1,7 @@
-import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { officeClosures, rtkRequests } from '@/db/schema'
+import { officeClosures } from '@/db/schema'
 import { addOneOffClosure } from '@/features/officeClosures/changeClosures'
-import { logRequest } from '@/features/rtk/requests'
+import { logRequest, rtkRequestView } from '@/features/rtk/requests'
 import { type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { blockedOrSettled } from '@/test/lockWait'
@@ -46,12 +45,15 @@ describe('a records request logged while a closure is added', () => {
     )
     if (!logged.ok) throw new Error(logged.error)
     await closure.running
-    const [row] = await handle.db
-      .select()
-      .from(rtkRequests)
-      .where(eq(rtkRequests.id, logged.value.requestId))
-    expect(row?.openDueOn).toBe('2027-07-12')
-    expect(row?.responseDue.due).toBe('2027-07-12')
+    const view = await rtkRequestView(
+      handle.db,
+      custodian,
+      logged.value.requestId,
+      '2027-07-02' as CivilDate,
+      signal,
+    )
+    expect(view.ok && view.value.current?.dueOn).toBe('2027-07-12')
+    expect(view.ok && view.value.responseDue.due).toBe('2027-07-12')
     expect(waited.outcome).toBe('blocked')
   })
 })

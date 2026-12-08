@@ -2,15 +2,16 @@ import { Clock } from 'lucide-react'
 import Link from 'next/link'
 import { ActionForm } from '@/components/ActionForm'
 import { FactList } from '@/components/layout/PageHeader'
+import { CasePanel } from '@/components/lifecycle/CasePanel'
 import type { InspectionRecord } from '@/features/inspections/inspectionRecord'
+import { hasResult, isOpenStanding, standingOf } from '@/features/inspections/standing'
+import type { CasePanelView } from '@/features/lifecycle/panel/casePanelView'
+import { recordCaseMoveAction } from '../../cases/caseMoveActions'
 import { cancelInspectionAction } from '../actions'
 import { inspectionFacts } from './inspectionFacts'
 
-const LISTED_STATUSES: readonly string[] = ['scheduled', 'passed', 'failed']
-
 function opensForScheduling(record: InspectionRecord): boolean {
-  const { status } = record.view.inspection
-  return record.maySchedule && (status === 'requested' || status === 'scheduled')
+  return record.maySchedule && isOpenStanding(standingOf(record.view.inspection))
 }
 
 export function InspectionMoreActions({ record }: { record: InspectionRecord }) {
@@ -21,7 +22,7 @@ export function InspectionMoreActions({ record }: { record: InspectionRecord }) 
     <details className="more-actions">
       <summary>More actions</summary>
       <div className="flex flex-col gap-3">
-        {inspection.status === 'scheduled' ? (
+        {standingOf(inspection) === 'booked' ? (
           <p>
             <Link href={`/staff/inspections?request=${inspection.id}`}>Reschedule</Link>
           </p>
@@ -47,7 +48,8 @@ export function InspectionMoreActions({ record }: { record: InspectionRecord }) 
 }
 
 function PublicLine({ record }: { record: InspectionRecord }) {
-  if (!LISTED_STATUSES.includes(record.view.inspection.status)) return null
+  const standing = standingOf(record.view.inspection)
+  if (standing !== 'booked' && !hasResult(standing)) return null
   return (
     <p className="text-muted-foreground">
       The public parcel page lists this inspection with its number, type, status and dates.
@@ -55,9 +57,20 @@ function PublicLine({ record }: { record: InspectionRecord }) {
   )
 }
 
-export function InspectionRail({ record }: { record: InspectionRecord }) {
+export function InspectionRail({
+  record,
+  panel,
+}: {
+  record: InspectionRecord
+  panel: CasePanelView | null
+}) {
   return (
     <>
+      {panel === null ? null : (
+        <div className="rail-card">
+          <CasePanel panel={panel} action={recordCaseMoveAction} />
+        </div>
+      )}
       {opensForScheduling(record) ? (
         <div className="rail-card">
           <InspectionMoreActions record={record} />

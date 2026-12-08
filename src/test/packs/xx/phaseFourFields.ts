@@ -1,9 +1,9 @@
-import type { Lifecycle, PackManifest, StatePack } from '@/features/packs/schema'
+import type { Lifecycle, LinkKind, PackManifest, StatePack } from '@/features/packs/schema'
 import type { SettingKind } from '@/features/packs/schema/vesting'
 import { XX_PACK } from './index'
 import { XX_BOARD_KEY } from './permitLifecycle'
 import { XX_BASE_SUSPENSION_KIND } from './permitSuspension'
-import { XX_PHASE_FIVE_LINK_KINDS } from './phaseFive'
+import { withPhaseFiveLinks } from './phaseFive'
 
 export const XX_CITATION = {
   label: 'Vellmora Permit Act 9',
@@ -86,7 +86,7 @@ export function withHoldKinds(kinds: unknown[]): unknown {
 }
 
 export function withLinkKinds(kinds: unknown[]): unknown {
-  return manifestWith({ linkKinds: [...kinds, ...XX_PHASE_FIVE_LINK_KINDS] })
+  return manifestWith({ linkKinds: withPhaseFiveLinks(kinds as LinkKind[]) })
 }
 
 export function withVestingKinds(kinds: unknown[]): unknown {
@@ -104,7 +104,7 @@ export function withLifecycleClockRules(key: string, rules: string[]): unknown {
 export const XX_APPEAL_MANIFEST: PackManifest = {
   ...base,
   lifecycles: [...(base.lifecycles ?? []), XX_BOARD_APPEAL],
-  linkKinds: [XX_APPEAL_OF],
+  linkKinds: withPhaseFiveLinks([XX_APPEAL_OF]),
 }
 
 function withBoardActor(lifecycles: readonly Lifecycle[], actor: string): Lifecycle[] {
@@ -164,8 +164,7 @@ export function withPhaseFour(pack: StatePack): StatePack {
           citation: XX_CITATION,
         },
       ],
-      linkKinds: [
-        ...XX_PHASE_FIVE_LINK_KINDS,
+      linkKinds: withPhaseFiveLinks([
         XX_APPEAL_OF,
         {
           key: 'xx.heard_as',
@@ -212,7 +211,7 @@ export function withPhaseFour(pack: StatePack): StatePack {
           from: 'application',
           to: 'application',
         },
-      ],
+      ]),
       vestingKinds: [
         {
           ...XX_VESTING,

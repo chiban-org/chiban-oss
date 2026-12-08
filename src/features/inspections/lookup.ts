@@ -1,4 +1,4 @@
-import { and, desc, eq, ne } from 'drizzle-orm'
+import { and, desc, eq } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { applications, inspections } from '@/db/schema'
 import { applicationVisibleTo } from '@/features/access/predicates'
@@ -6,6 +6,7 @@ import type { Actor } from '@/features/auth/actor'
 import { inspectableTypes } from '@/features/inspections/eligibility'
 import { INSPECTION_ERROR_COPY } from '@/features/inspections/errorCopy'
 import { permitIsSuspended } from '@/features/inspections/permitSuspension'
+import { standingIn } from '@/features/inspections/standing'
 import { inspectionVisibleTo } from '@/features/inspections/visibility'
 import { isIssuedApplication } from '@/features/lifecycle/applicationStanding'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
@@ -50,12 +51,17 @@ export async function reinspectableFailureIds(
   const failed = await db
     .select()
     .from(inspections)
-    .where(and(eq(inspections.applicationId, applicationId), eq(inspections.status, 'failed')))
+    .where(and(eq(inspections.applicationId, applicationId), standingIn('failed')))
     .orderBy(desc(inspections.requestedAt), desc(inspections.id))
   const followUps = await db
     .select({ of: inspections.reinspectionOf })
     .from(inspections)
-    .where(and(eq(inspections.applicationId, applicationId), ne(inspections.status, 'cancelled')))
+    .where(
+      and(
+        eq(inspections.applicationId, applicationId),
+        standingIn('awaiting_booking', 'booked', 'passed', 'failed'),
+      ),
+    )
   const answered = new Set(followUps.map((f) => f.of))
   const latestPerType = new Map<string, string>()
   for (const row of failed) {
@@ -81,7 +87,7 @@ export async function findReinspectionTarget(
       and(
         eq(inspections.id, inspectionId),
         eq(inspections.applicationId, applicationId),
-        eq(inspections.status, 'failed'),
+        standingIn('failed'),
         inspectionVisibleTo(actor),
       ),
     )

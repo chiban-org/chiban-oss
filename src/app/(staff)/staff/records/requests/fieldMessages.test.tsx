@@ -55,7 +55,7 @@ function refuseWith(field: string, message: string) {
 
 const request = {
   id: REQUEST_ID,
-  status: 'open',
+  stage: 'unanswered',
   firstResponseKind: null,
   firstResponseOn: null,
   timeliness: { kind: 'open' },
@@ -203,7 +203,7 @@ describe('request forms show a refusal beside its field', () => {
     refuseWith('deniedOn', message)
     const waiting = {
       ...request,
-      status: 'awaiting_decision',
+      stage: 'time_stated',
       withholdings: [{ id: 'w1' }],
     } as unknown as RtkRequestView
     inProvider(<DenyStep request={waiting} today={TODAY} />)

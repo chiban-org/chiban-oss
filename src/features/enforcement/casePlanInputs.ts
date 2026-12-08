@@ -17,7 +17,9 @@ import {
 } from '@/db/schema'
 import { casePlanCitationsById } from '@/features/citations/citationPlan'
 import { buildOrderDetail } from '@/features/enforcement/caseDetail'
+import { purposesOffered } from '@/features/enforcement/caseLifecycle'
 import { remedyFactsFor, withRemedyFacts } from '@/features/enforcement/caseRemedies'
+import { purposesArriving } from '@/features/enforcement/caseStates'
 import { casePlanCure, packHasCureRules } from '@/features/enforcement/cureRules'
 import { serviceStateOf } from '@/features/enforcement/service'
 import { staysFor } from '@/features/enforcement/stay'
@@ -48,6 +50,19 @@ async function cureKeyRows(db: DbOrTx, caseIds: string[]) {
     .where(inArray(enforcementCases.id, caseIds))
 }
 
+async function caseStateRows(db: DbOrTx, caseIds: string[]) {
+  return await db
+    .select({
+      id: enforcementCases.id,
+      state: enforcementCases.state,
+      stateCategory: enforcementCases.stateCategory,
+      lifecycleKey: enforcementCases.lifecycleKey,
+      lifecycleVersion: enforcementCases.lifecycleVersion,
+    })
+    .from(enforcementCases)
+    .where(inArray(enforcementCases.id, caseIds))
+}
+
 export async function loadCasePlanInputs(
   db: DbOrTx,
   cases: readonly { caseId: string; status: EnforcementStatus }[],
@@ -58,7 +73,7 @@ export async function loadCasePlanInputs(
   const inputs = new Map<string, CasePlanInput>()
   if (cases.length === 0) return inputs
   const caseIds = cases.map((c) => c.caseId)
-  const [stays, findings, notices, orders, fines, referrals, cureRows, caseRows] =
+  const [stays, findings, notices, orders, fines, referrals, cureRows, caseRows, stateRows] =
     await Promise.all([
       staysFor(db, caseIds, today, signal),
       db
@@ -88,6 +103,7 @@ export async function loadCasePlanInputs(
         .orderBy(asc(counselReferrals.referredOn)),
       cureNoticeRows(db, caseIds),
       cureKeyRows(db, caseIds),
+      caseStateRows(db, caseIds),
     ])
   const orderIds = orders.map((o) => o.id)
   const referralIds = referrals.map((r) => r.id)
@@ -133,6 +149,7 @@ export async function loadCasePlanInputs(
   const referralsBy = groupBy(referrals, (r) => r.caseId)
   const cureBy = groupBy(cureRows, (r) => r.caseId)
   const cureKeyBy = new Map(caseRows.map((r) => [r.id, r.cureRuleKey]))
+  const stateBy = new Map(stateRows.map((r) => [r.id, r]))
   const citationBy = await casePlanCitationsById(db, caseIds, today, signal)
   const stepsBy = groupBy(steps, (s) => s.orderId)
   const checksBy = groupBy(checks, (c) => c.orderId)
@@ -141,8 +158,11 @@ export async function loadCasePlanInputs(
   const outcomesBy = groupBy(outcomes, (o) => o.referralId)
   for (const { caseId, status } of cases) {
     const stay = stays.get(caseId) ?? { stayed: false, reason: null, appealId: null }
+    const pinned = stateBy.get(caseId)
     inputs.set(caseId, {
-      staff: { row: { status } },
+      staff: { row: { status, stateCategory: pinned?.stateCategory ?? 'intake' } },
+      offers: pinned === undefined ? [] : purposesOffered(pinned),
+      arrivals: pinned === undefined ? [] : purposesArriving(pinned),
       today,
       stay,
       banner: null,

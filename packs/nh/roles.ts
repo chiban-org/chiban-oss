@@ -13,8 +13,6 @@ export const NH_ROLES: PackRoles = {
     zoningOrder: 'nh.enf.cd_zoning',
     buildingCodeOrder: 'nh.enf.cd_building',
     enforcementPenalty: null,
-    rtkResponse: 'nh.rtk.response',
-    rtkStatedTime: 'nh.rtk.stated_time',
     planningDecision: 'nh.pb.decision',
     appealsDecision: 'nh.zba.decision',
     planningCompleteness: 'nh.pb.completeness',

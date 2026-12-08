@@ -21,7 +21,8 @@ const stop: DayListRow = {
   accessNotes: 'Gate code 4411',
   isReinspection: false,
   previousFailureNotes: null,
-  status: 'scheduled',
+  standing: 'booked',
+  stateLabel: 'Scheduled',
   rowVersion: 1,
 }
 
@@ -154,7 +155,7 @@ describe('DayList', () => {
       <DayList
         date="2027-07-05"
         today="2027-07-07"
-        stops={[{ ...stop, status: 'passed' }]}
+        stops={[{ ...stop, standing: 'passed', stateLabel: 'Passed' }]}
         previousHref="/p"
         nextHref="/n"
       />,

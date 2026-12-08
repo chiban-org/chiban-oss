@@ -11,20 +11,28 @@ import {
 } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { nextNumber } from '@/features/applications/createApplication'
+import type { SystemActor } from '@/features/audit/actorRef'
 import { type AuditActor, writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
 import { computeSubjectDue, type SubjectDue } from '@/features/clocks/subjectDue'
-import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
+import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
+import { openCase } from '@/features/lifecycle/runner/openCase'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
-import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { activePack } from '@/features/packs/registry'
-import { packRoles } from '@/features/packs/roles'
 import { civilDateSchema } from '@/features/packs/schema'
 import { recordSystemEvent } from '@/features/records/recordEvents'
 import { rtkRequestVisibleTo } from '@/features/rtk/access'
 import { rtkDueContext } from '@/features/rtk/dueContext'
+import {
+  intakeResponseRule,
+  moveRequest,
+  offersMove,
+  recordsLifecycleOf,
+  requestRef,
+} from '@/features/rtk/recordsMove'
 import { requestCompletedOn } from '@/features/rtk/requestCompletion'
+import { requestDues } from '@/features/rtk/requestDues'
 import {
   residencyCategoryIssue,
   residencyDenialAllowed,
@@ -36,6 +44,12 @@ import { townToday } from '@/features/town/today'
 import { type CivilDate, civilYear, daysBetween } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 
+export { type RtkRequestView, rtkRequestView } from '@/features/rtk/requestView'
+
+const REQUEST_OPENER: SystemActor = { kind: 'system', job: 'rtk.request_opened' }
+
+const PRE_FILING_ROW_VERSION = 0
+
 const LogSchema = z.object({
   receivedOn: civilDateSchema,
   receivedVia: z.enum(RTK_RECEIVED_VIA),
@@ -44,15 +58,6 @@ const LogSchema = z.object({
   description: z.string().trim().min(1).max(5000),
   residencyCategory: z.string().trim().min(1).max(100).optional(),
 })
-
-export function responseRule() {
-  const rule = ruleByKey(loadPack(), packRoles().rules.rtkResponse)
-  if (rule.kind !== 'clock')
-    throw new AppError(ErrorIds.RTK_INVARIANT, 'The records response rule is not a clock', {
-      key: rule.key,
-    })
-  return rule
-}
 
 export async function logRequest(
   db: Db,
@@ -85,6 +90,7 @@ export async function logRequest(
         { ...value, residencyStatementRequired: statementRequired, createdBy: actor.userId },
         { kind: 'user', userId: actor.userId },
         signal,
+        now,
       ),
     )
   })
@@ -106,8 +112,14 @@ export async function insertRequest(
   value: NewRequest,
   auditActor: AuditActor,
   signal: AbortSignal,
+  now: Date = new Date(),
 ): Promise<{ requestId: string; number: string; due: CivilDate }> {
-  const due = computeSubjectDue(responseRule(), value.receivedOn, await rtkDueContext(tx, signal))
+  const lifecycle = recordsLifecycleOf()
+  const intakeDue = computeSubjectDue(
+    intakeResponseRule(lifecycle),
+    value.receivedOn,
+    await rtkDueContext(tx, signal),
+  )
   const number = await nextNumber(
     tx,
     activePack().labels.recordsRequestPrefix,
@@ -124,13 +136,34 @@ export async function insertRequest(
       description: value.description,
       residencyCategory: residencyToStore(value.residencyCategory),
       residencyStatementRequired: value.residencyStatementRequired,
-      responseDue: due,
-      openDueOn: due.due,
+      responseDue: intakeDue,
       createdBy: value.createdBy,
-      ...withStatus('records_request', 'open'),
+      lifecycleKey: lifecycle.key,
+      lifecycleVersion: lifecycle.version,
+      state: PRE_FILING_STATE,
+      stateCategory: 'intake',
+      rowVersion: PRE_FILING_ROW_VERSION,
     })
     .returning({ id: rtkRequests.id })
   const requestId = row?.id ?? ''
+  const opened = await openCase(
+    tx,
+    REQUEST_OPENER,
+    {
+      case: requestRef(requestId),
+      onDate: value.receivedOn,
+      expectedRowVersion: PRE_FILING_ROW_VERSION,
+    },
+    signal,
+    now,
+  )
+  if (!opened.ok) {
+    throw new AppError(ErrorIds.RTK_INVARIANT, 'A records request did not open', {
+      requestId,
+      error: opened.error,
+    })
+  }
+  const due = (await requestDues(tx, requestId)).responseDue.due
   await writeAudit(
     tx,
     {
@@ -138,104 +171,11 @@ export async function insertRequest(
       action: 'rtk.request_logged',
       entityType: 'rtk_request',
       entityId: requestId,
-      after: { number, receivedOn: value.receivedOn, due: due.due },
+      after: { number, receivedOn: value.receivedOn, due },
     },
     signal,
   )
-  return { requestId, number, due: due.due }
-}
-
-export interface RtkRequestView {
-  id: string
-  number: string
-  receivedOn: CivilDate
-  receivedVia: (typeof RTK_RECEIVED_VIA)[number]
-  requesterName: string | null
-  requesterContact: string | null
-  residencyCategory: string | null
-  description: string
-  status: RtkStatus
-  responseDue: SubjectDue
-  statedDue: SubjectDue | null
-  firstResponseOn: CivilDate | null
-  firstResponseKind: string | null
-  firstResponseUrl: string | null
-  acknowledgedOn: CivilDate | null
-  clarificationQuestion: string | null
-  clarificationAnswer: string | null
-  clarificationAnsweredOn: CivilDate | null
-  withdrawalNote: string | null
-  completedOn: CivilDate | null
-  followUpOn: CivilDate | null
-  deniedOn: CivilDate | null
-  residencyDenialAllowed: boolean
-  rowVersion: number
-  timeliness: RtkTimeliness
-  current: RtkTimeliness | null
-  timeStatements: (typeof rtkTimeStatements.$inferSelect)[]
-  withholdings: (typeof rtkWithholdings.$inferSelect)[]
-}
-
-export async function rtkRequestView(
-  db: Db,
-  actor: Actor,
-  requestId: string,
-  today: CivilDate,
-  signal: AbortSignal,
-): Promise<Result<RtkRequestView, 'not_found'>> {
-  signal.throwIfAborted()
-  if (!z.string().uuid().safeParse(requestId).success) return err('not_found')
-  const [row] = await db
-    .select()
-    .from(rtkRequests)
-    .where(and(eq(rtkRequests.id, requestId), rtkRequestVisibleTo(actor)))
-  if (row === undefined) return err('not_found')
-  const timeStatements = await db
-    .select()
-    .from(rtkTimeStatements)
-    .where(eq(rtkTimeStatements.requestId, requestId))
-    .orderBy(asc(rtkTimeStatements.statedOn))
-  const withholdings = await db
-    .select()
-    .from(rtkWithholdings)
-    .where(eq(rtkWithholdings.requestId, requestId))
-    .orderBy(asc(rtkWithholdings.createdAt))
-  const firstResponseOn = row.firstResponseOn as CivilDate | null
-  const timeliness = firstResponseTimeliness(row.responseDue.due, firstResponseOn, today)
-  const current =
-    row.openDueOn === null || row.status === 'closed' || row.status === 'withdrawn'
-      ? null
-      : firstResponseTimeliness(row.openDueOn as CivilDate, null, today)
-  return ok({
-    id: row.id,
-    number: row.number,
-    receivedOn: row.receivedOn as CivilDate,
-    receivedVia: row.receivedVia,
-    requesterName: row.requesterName,
-    requesterContact: row.requesterContact,
-    residencyCategory: row.residencyCategory,
-    description: row.description,
-    status: row.status,
-    responseDue: row.responseDue,
-    statedDue: row.statedDue,
-    firstResponseOn,
-    firstResponseKind: row.firstResponseKind,
-    firstResponseUrl: row.firstResponseUrl,
-    acknowledgedOn: row.acknowledgedOn as CivilDate | null,
-    clarificationQuestion: row.clarificationQuestion,
-    clarificationAnswer: row.clarificationAnswer,
-    clarificationAnsweredOn: row.clarificationAnsweredOn as CivilDate | null,
-    withdrawalNote: row.withdrawalNote,
-    completedOn: await requestCompletedOn(db, row, signal),
-    followUpOn: row.followUpOn as CivilDate | null,
-    deniedOn: row.deniedOn as CivilDate | null,
-    residencyDenialAllowed: residencyDenialAllowed(row),
-    rowVersion: row.rowVersion,
-    timeliness,
-    current,
-    timeStatements,
-    withholdings,
-  })
+  return { requestId, number, due }
 }
 
 function noteOf(note: string | undefined): string | null {
@@ -258,7 +198,9 @@ export async function closeRequest(
   signal.throwIfAborted()
   const allowed = await requireCapability(db, actor.userId, 'rtk.manage', signal)
   if (!allowed.ok) return err('forbidden')
+  const purpose = input.to === 'withdrawn' ? 'withdraw' : 'close'
   return await transactionResult(db, async (tx) => {
+    await lockClosuresShared(tx)
     const [row] = await tx
       .select()
       .from(rtkRequests)
@@ -266,19 +208,16 @@ export async function closeRequest(
       .for('update')
     if (row === undefined) return err('not_found')
     if (row.rowVersion !== input.expectedRowVersion) return err('stale_version')
-    if (row.status === 'closed' || row.status === 'withdrawn') return err('already_closed')
+    if (!(await offersMove(tx, row.id, { purpose }, signal))) return err('already_closed')
     const note = input.to === 'withdrawn' ? noteOf(input.withdrawalNote) : null
     const today = await townToday(tx, now, signal)
-    await tx
-      .update(rtkRequests)
-      .set({
-        ...withStatus('records_request', input.to),
-        openDueOn: null,
-        withdrawalNote: note,
-        rowVersion: row.rowVersion + 1,
-      })
-      .where(eq(rtkRequests.id, row.id))
-    await recordSystemEvent(tx, { kind: 'request_completed', rtkRequestId: row.id }, today)
+    await moveRequest(
+      tx,
+      actor,
+      { requestId: row.id, purpose, effectiveOn: today },
+      { signal, now },
+    )
+    await tx.update(rtkRequests).set({ withdrawalNote: note }).where(eq(rtkRequests.id, row.id))
     await writeAudit(
       tx,
       {

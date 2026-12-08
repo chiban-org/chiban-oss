@@ -7,6 +7,7 @@ import { mayActAsPlumbingOwnerOf } from '@/features/applications/plumbingOwner'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
 import type { DocKind, RecordRef } from '@/features/documents/types'
+import { hasResult, standingOf } from '@/features/inspections/standing'
 import { recordsInspection } from '@/features/inspections/visibility'
 
 const MINUTE_MS = 60 * 1000
@@ -66,10 +67,10 @@ async function mayUploadToInspection(
   const [row] = await db.select().from(inspections).where(eq(inspections.id, inspectionId))
   if (row === undefined) return false
   if (!recordsInspection(actor, row.inspectorUserId)) return false
-  if (row.status === 'scheduled') return true
-  const decided = row.status === 'passed' || row.status === 'failed'
+  const standing = standingOf(row)
+  if (standing === 'booked') return true
   return (
-    decided &&
+    hasResult(standing) &&
     row.resultRecordedAt !== null &&
     now.getTime() - row.resultRecordedAt.getTime() <= PHOTO_WINDOW_MS
   )

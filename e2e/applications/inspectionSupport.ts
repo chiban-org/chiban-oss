@@ -16,9 +16,9 @@ export async function inspectionOf(
   status?: string,
 ): Promise<InspectionRow> {
   return await db.one<InspectionRow>(
-    `select i.id, i.status, i.scheduled_date::text, i.start_minute, i.preferred_date::text
+    `select i.id, i.state as status, i.scheduled_date::text, i.start_minute, i.preferred_date::text
        from inspections i join applications a on a.id = i.application_id
-      where a.number = $1 and i.inspection_type = $2 and ($3::text is null or i.status = $3)
+      where a.number = $1 and i.inspection_type = $2 and ($3::text is null or i.state = $3)
       order by i.requested_at desc limit 1`,
     [number, type, status ?? null],
   )

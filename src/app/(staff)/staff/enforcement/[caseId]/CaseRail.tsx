@@ -1,9 +1,13 @@
 import Link from 'next/link'
 import { FactList } from '@/components/layout/PageHeader'
+import { CasePanel } from '@/components/lifecycle/CasePanel'
 import type { CaseDetail } from '@/features/enforcement/caseDetail'
+import { CLOSE_MOVE } from '@/features/enforcement/caseTransitions'
 import { duePhrase } from '@/features/enforcement/workPlan'
 import type { CaseWorkPlan } from '@/features/enforcement/workPlanTypes'
+import type { CasePanelView } from '@/features/lifecycle/panel/casePanelView'
 import { formatCivilDate } from '@/lib/formatDate'
+import { recordCaseMoveAction } from '../../cases/caseMoveActions'
 import { CaseAssignee, type CaseAssigneeData } from './CaseAssignee'
 import { CaseParcel } from './CaseParcel'
 import { CaseMoreActions } from './CaseStatusForm'
@@ -15,6 +19,15 @@ export interface CaseRailProps {
   can: Can
   assignee: CaseAssigneeData
   plan: CaseWorkPlan
+  panel?: CasePanelView | null
+}
+
+function closeMoves(plan: CaseWorkPlan) {
+  return plan.moves.filter((move) => move === CLOSE_MOVE)
+}
+
+function CaseMoves({ panel }: { panel: CasePanelView | null | undefined }) {
+  return panel == null ? null : <CasePanel panel={panel} action={recordCaseMoveAction} />
 }
 
 function caseFacts(detail: CaseDetail) {
@@ -65,17 +78,19 @@ export function FactsAndActions(props: CaseRailProps) {
   return (
     <div className="flex flex-col gap-4">
       <CaseFacts detail={props.detail} can={props.can} assignee={props.assignee} />
-      <CaseMoreActions detail={props.detail} moves={props.plan.moves} />
+      <CaseMoves panel={props.panel} />
+      <CaseMoreActions detail={props.detail} moves={closeMoves(props.plan)} />
     </div>
   )
 }
 
-export function CaseRail({ detail, can, assignee, plan }: CaseRailProps) {
+export function CaseRail({ detail, can, assignee, plan, panel }: CaseRailProps) {
   return (
     <>
-      {plan.moves.length === 0 && plan.heldNote === null ? null : (
+      <CaseMoves panel={panel} />
+      {closeMoves(plan).length === 0 && plan.heldNote === null ? null : (
         <div className="rail-card flex flex-col gap-3">
-          <CaseMoreActions detail={detail} moves={plan.moves} note={plan.heldNote} />
+          <CaseMoreActions detail={detail} moves={closeMoves(plan)} note={plan.heldNote} />
         </div>
       )}
       <CaseAssignee caseId={detail.staff.row.id} data={assignee} canManage={can.manage} />

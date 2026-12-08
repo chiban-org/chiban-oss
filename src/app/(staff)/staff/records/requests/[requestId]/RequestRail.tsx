@@ -1,9 +1,12 @@
+import { recordCaseMoveAction } from '@/app/(staff)/staff/cases/caseMoveActions'
 import { consequenceText, DueRule } from '@/components/enforcement/DueLine'
 import { type Fact, FactList } from '@/components/layout/PageHeader'
+import { CasePanel } from '@/components/lifecycle/CasePanel'
 import { START_EVENT_LABELS } from '@/features/clocks/explainClock'
 import type { SubjectDue } from '@/features/clocks/subjectDue'
+import type { CasePanelView } from '@/features/lifecycle/panel/casePanelView'
 import { RTK_VIA_LABELS, responseDateOf, responseLabel } from '@/features/rtk/labels'
-import { ACKNOWLEDGED_LABEL } from '@/features/rtk/requestStatus'
+import { ACKNOWLEDGED_LABEL, isRequestOpen } from '@/features/rtk/requestStatus'
 import type { RtkRequestView } from '@/features/rtk/requests'
 import { residencyLabel, residencyRule } from '@/features/rtk/residency'
 import { duePhrase } from '@/features/rtk/workPlan'
@@ -17,11 +20,12 @@ export interface RailData {
   plan: RequestWorkPlan
   today: CivilDate
   canManage: boolean
+  panel: CasePanelView | null
 }
 
 function liveClock(request: RtkRequestView): SubjectDue | null {
-  if (request.status === 'open') return request.responseDue
-  return request.status === 'awaiting_decision' ? request.statedDue : null
+  if (request.stage === 'unanswered') return request.responseDue
+  return request.stage === 'time_stated' ? request.statedDue : null
 }
 
 function given<T>(value: T | null | undefined): value is T {
@@ -53,15 +57,15 @@ function answeredFact(request: RtkRequestView): Fact[] {
 }
 
 function completionFacts(request: RtkRequestView): Fact[] {
-  if (request.status !== 'closed' && request.status !== 'withdrawn') return []
+  if (isRequestOpen(request)) return []
   const facts: Fact[] = []
   if (given(request.completedOn)) {
     facts.push({
-      label: request.status === 'withdrawn' ? 'Withdrawn' : 'Closed',
+      label: request.stage === 'requester_withdrew' ? 'Withdrawn' : 'Closed',
       value: formatCivilDate(request.completedOn),
     })
   }
-  if (request.status === 'withdrawn' && given(request.withdrawalNote)) {
+  if (request.stage === 'requester_withdrew' && given(request.withdrawalNote)) {
     facts.push({ label: 'How it was withdrawn', value: request.withdrawalNote })
   }
   return facts
@@ -148,6 +152,7 @@ export function RequestRail({ data }: { data: RailData }) {
       <section aria-label="Key facts" data-plain className="rail-card">
         <FactList facts={requestFacts(data.request)} stacked />
       </section>
+      {data.panel === null ? null : <CasePanel panel={data.panel} action={recordCaseMoveAction} />}
     </>
   )
 }

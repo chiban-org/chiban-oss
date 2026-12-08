@@ -1,10 +1,10 @@
-import type { InspectionStatus } from '@/db/schema'
+import type { StateCategory } from '@/features/packs/schema/stateCategories'
 
 export const INSPECTION_BOOKINGS = ['pending', 'held', 'none'] as const
 export type InspectionBooking = (typeof INSPECTION_BOOKINGS)[number]
 
-export function bookingFor(status: InspectionStatus): InspectionBooking {
-  if (status === 'requested') return 'pending'
-  if (status === 'scheduled') return 'held'
+export function bookingFor(category: StateCategory): InspectionBooking {
+  if (category === 'intake') return 'pending'
+  if (category === 'open') return 'held'
   return 'none'
 }

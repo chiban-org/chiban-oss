@@ -92,8 +92,10 @@ describe('Kentucky records requests', () => {
     }
   })
 
-  it('names the delay clock as the stated-time role', () => {
-    expect(KY_PACK_MANIFEST.roles.rules.rtkStatedTime).toBe('ky.records.delay')
-    expect(KY_PACK_MANIFEST.roles.rules.rtkResponse).toBe('ky.records.response')
+  it('binds the response and delay clocks to the records request lifecycle', () => {
+    const lifecycle = (KY_PACK_MANIFEST.lifecycles ?? []).find(
+      (l) => l.key === 'ky.records_request',
+    )
+    expect(lifecycle?.clockRules).toEqual(['ky.records.response', 'ky.records.delay'])
   })
 })

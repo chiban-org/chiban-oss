@@ -21,6 +21,8 @@ const EXPECTED_BY_LAW_EDGES: Record<string, [string, string][]> = {
   'ky.board_appeal': [],
   'ky.court_petition': [],
   'ky.enforcement': [],
+  'ky.records_request': [],
+  'ky.inspection': [],
 }
 
 describe('Kentucky lifecycles against the core graph', () => {

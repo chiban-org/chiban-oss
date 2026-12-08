@@ -1,6 +1,6 @@
 import { KY_PACK } from '@packs/ky'
 import { NH_PACK } from '@packs/nh'
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { auditLog, clocks, officeClosures, rtkRequests } from '@/db/schema'
 import { computeDue } from '@/features/clocks/computeDue'
@@ -235,14 +235,14 @@ describe('a proclaimed holiday on a day already closed one-off', () => {
     const spanning = await openClock('2027-11-22', '2027-11-30')
     expect(await addTownLegalHoliday(handle.db, world.admin, PROCLAIMED, signal, NOW)).toEqual({
       ok: true,
-      value: { movedClocks: 1, movedDeadlines: 1 },
+      value: { movedClocks: 2, movedDeadlines: 0 },
     })
     expect(await currentDueOf(spanning)).toBe('2027-12-01')
     const [request] = await handle.db
-      .select({ openDueOn: rtkRequests.openDueOn })
-      .from(rtkRequests)
-      .where(eq(rtkRequests.id, logged.value.requestId))
-    expect(request?.openDueOn).toBe('2027-12-01')
+      .select({ currentDue: clocks.currentDue })
+      .from(clocks)
+      .where(and(eq(clocks.caseKind, 'records_request'), eq(clocks.caseId, logged.value.requestId)))
+    expect(request?.currentDue).toBe('2027-12-01')
     const oneOff = await handle.db
       .select({ id: officeClosures.id })
       .from(officeClosures)

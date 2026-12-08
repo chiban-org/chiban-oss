@@ -1,13 +1,13 @@
-import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { rtkRequests } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { listRtkRequestPage, rtkRequestFacets } from '@/features/rtk/requestList'
 import { requestChipGroups } from '@/features/rtk/requestListChips'
 import { readRequestsView } from '@/features/rtk/requestListParams'
 import { logRequest } from '@/features/rtk/requests'
+import { recordFirstResponse } from '@/features/rtk/responses'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { makeTestStore } from '@/test/objectStore'
 import { ACKNOWLEDGING_PACK } from '@/test/packs/acknowledgingPack'
 import { seedParcelWorld, staffActor } from '@/test/parcels'
 import type { CivilDate } from '@/types/civilDate'
@@ -32,6 +32,21 @@ async function log(description: string): Promise<string> {
   return result.value.requestId
 }
 
+type Fields = Omit<Parameters<typeof recordFirstResponse>[3], 'requestId' | 'respondedOn'>
+
+async function respond(requestId: string, on: string, fields: Fields): Promise<void> {
+  const store = (await makeTestStore()).store
+  const done = await recordFirstResponse(
+    handle.db,
+    store,
+    staff,
+    { requestId, respondedOn: on, ...fields },
+    signal,
+    NOW,
+  )
+  if (!done.ok) throw new Error(done.error)
+}
+
 beforeAll(async () => {
   setActivePackForTest(ACKNOWLEDGING_PACK)
   handle = await makeTestDb()
@@ -40,19 +55,12 @@ beforeAll(async () => {
   await log('Alder Pond beach permits')
   acknowledgedOnly = await log('Vellmora Road minutes')
   answered = await log('Fernhollow dam reports')
-  await handle.db
-    .update(rtkRequests)
-    .set({ status: 'responded', firstResponseKind: 'acknowledged', acknowledgedOn: '2027-07-06' })
-    .where(eq(rtkRequests.id, acknowledgedOnly))
-  await handle.db
-    .update(rtkRequests)
-    .set({
-      status: 'responded',
-      firstResponseKind: 'made_available',
-      acknowledgedOn: '2027-07-06',
-      followUpOn: '2027-07-09',
-    })
-    .where(eq(rtkRequests.id, answered))
+  await respond(acknowledgedOnly, '2027-07-06', { kind: 'acknowledged' })
+  await respond(answered, '2027-07-06', { kind: 'acknowledged' })
+  await respond(answered, '2027-07-09', {
+    kind: 'website_reference',
+    websiteUrl: 'https://records.example.org/dam',
+  })
 })
 afterAll(async () => {
   await handle.drop()

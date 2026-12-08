@@ -1,4 +1,6 @@
 import type { EnforcementStatus } from '@/db/schema'
+import { enforcementCaseLifecycle, purposesOffered } from '@/features/enforcement/caseLifecycle'
+import { purposesArriving } from '@/features/enforcement/caseStates'
 import {
   type CasePlanExtras,
   type CasePlanInput,
@@ -6,6 +8,7 @@ import {
   planCaseWork,
 } from '@/features/enforcement/workPlan'
 import type { CaseActionKind } from '@/features/enforcement/workPlanTypes'
+import { legacyCategoryOf } from '@/features/lifecycle/kinds/legacyCategories'
 import type { CivilDate } from '@/types/civilDate'
 
 export const PLAN_TODAY = '2026-11-07' as CivilDate
@@ -38,12 +41,27 @@ export const ANSWER_DUE: CasePlanOrder['answerDues'] = [
   { name: 'Larkspur Family Trust', due: { due: '2026-11-20' as CivilDate }, answeredOn: null },
 ]
 
+export function planState(
+  status: EnforcementStatus,
+): Pick<CasePlanInput, 'staff' | 'offers' | 'arrivals'> {
+  const pinned = {
+    state: status,
+    lifecycleKey: enforcementCaseLifecycle().key,
+    lifecycleVersion: enforcementCaseLifecycle().version,
+  }
+  return {
+    staff: { row: { status, stateCategory: legacyCategoryOf('enforcement_case', status) } },
+    offers: purposesOffered(pinned),
+    arrivals: purposesArriving(pinned),
+  }
+}
+
 export function planInput(
   status: EnforcementStatus,
   overrides: Partial<CasePlanInput> = {},
 ): CasePlanInput {
   return {
-    staff: { row: { status } },
+    ...planState(status),
     today: PLAN_TODAY,
     stay: { stayed: false, reason: null },
     banner: null,

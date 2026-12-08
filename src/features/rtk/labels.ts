@@ -1,14 +1,6 @@
-import type { RtkCostLine, RtkResponseKind, RtkStatus } from '@/db/schema'
+import type { RtkCostLine, RtkResponseKind } from '@/db/schema'
 import { formatCents } from '@/lib/money'
 import type { CivilDate } from '@/types/civilDate'
-
-export const RTK_STATUS_LABELS: Record<RtkStatus, string> = {
-  open: 'Open',
-  responded: 'Responded',
-  awaiting_decision: "Waiting for the town's estimated date",
-  closed: 'Closed',
-  withdrawn: 'Withdrawn by the requester',
-}
 
 export const RTK_VIA_LABELS = {
   in_person: 'In person',

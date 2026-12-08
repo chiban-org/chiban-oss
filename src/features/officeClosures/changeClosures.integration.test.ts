@@ -1,6 +1,6 @@
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { auditLog, officeClosures, rtkRequests } from '@/db/schema'
+import { auditLog, clocks, officeClosures, rtkRequests } from '@/db/schema'
 import {
   addOneOffClosure,
   removeOneOffClosure,
@@ -37,10 +37,14 @@ async function requestReceived(receivedOn: string): Promise<string> {
 }
 
 async function requestDue(id: string): Promise<{ responseDue: string; openDueOn: string | null }> {
-  const [row] = await handle.db.select().from(rtkRequests).where(eq(rtkRequests.id, id))
+  const [clock] = await handle.db
+    .select()
+    .from(clocks)
+    .where(and(eq(clocks.caseKind, 'records_request'), eq(clocks.caseId, id)))
+  const running = clock?.status === 'running' || clock?.status === 'overdue'
   return {
-    responseDue: (row?.responseDue as { due: string }).due,
-    openDueOn: row?.openDueOn ?? null,
+    responseDue: clock?.currentDue ?? '',
+    openDueOn: running ? clock.currentDue : null,
   }
 }
 
@@ -74,11 +78,11 @@ describe('changing closures in New Hampshire', () => {
         signal,
         at('2027-07-02'),
       ),
-    ).toEqual(ok({ movedClocks: 0, movedDeadlines: 1 }))
+    ).toEqual(ok({ movedClocks: 1, movedDeadlines: 0 }))
     expect(await requestDue(id)).toEqual({ responseDue: '2027-07-12', openDueOn: '2027-07-12' })
     expect(await auditActions()).toContain('office_closure.added')
     const moved = (await handle.db.select().from(auditLog)).find(
-      (row) => row.action === 'subject_due.office_closure',
+      (row) => row.action === 'clock.office_closure',
     )
     expect(moved?.after).toMatchObject({ closedOn: '2027-07-07' })
   })

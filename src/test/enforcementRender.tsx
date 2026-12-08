@@ -36,6 +36,8 @@ export function stubDetail(overrides: Record<string, unknown> = {}): CaseDetail 
         id: 'c1',
         rowVersion: 3,
         status: 'investigating',
+        state: 'investigating',
+        stateCategory: 'open',
         parcelId: null,
         isPublic: false,
         publicSummary: null,

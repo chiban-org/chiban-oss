@@ -116,7 +116,7 @@ describe('pack roles', () => {
     const roles = XX_PACK_MANIFEST.roles
     const broken = {
       ...XX_PACK_MANIFEST,
-      roles: { ...roles, rules: { ...roles.rules, rtkResponse: null } },
+      roles: { ...roles, recordSeries: { ...roles.recordSeries, rtkCorrespondence: null } },
     }
     expect(issuesOf(broken).length).toBeGreaterThan(0)
   })

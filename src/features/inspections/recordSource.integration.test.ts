@@ -1,5 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import type { inspections as inspectionTable } from '@/db/schema'
+import { bookingFor } from '@/features/inspections/booking'
 import { requestInspection } from '@/features/inspections/requestInspection'
+import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { getParcelHistory } from '@/features/parcels/parcelHistory'
 import { makeTestDb, type TestDb } from '@/test/db'
 import {
@@ -48,9 +51,15 @@ async function linked(patch: Parameters<typeof insertInspection>[3]) {
   const { eq } = await import('drizzle-orm')
   await handle.db
     .update(inspections)
-    .set(patch ?? {})
+    .set(withStatusOf(patch ?? {}))
     .where(eq(inspections.id, made.value.inspectionId))
   return { permit, id: made.value.inspectionId }
+}
+
+function withStatusOf(patch: Partial<typeof inspectionTable.$inferInsert>) {
+  if (patch.status === undefined) return patch
+  const columns = withStatus('inspection', patch.status)
+  return { ...patch, ...columns, bookingStatus: bookingFor(columns.stateCategory) }
 }
 
 describe('inspections in parcel history', () => {

@@ -12,7 +12,7 @@ export interface PlanApproval {
 export interface RequestPlanInput {
   request: Pick<
     RtkRequestView,
-    | 'status'
+    | 'stage'
     | 'firstResponseKind'
     | 'firstResponseOn'
     | 'statedDue'

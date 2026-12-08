@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { complaints, enforcementCases } from '@/db/schema'
 import { recordComplaint } from '@/features/enforcement/complaints'
+import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { CHECK_PASSED, refuseField } from '@/server/formInput'
 import { idMessage, textMessage } from '@/test/boardCases'
 import { lazy } from '@/test/boardPanelFixtures'
@@ -98,7 +99,7 @@ describe('attachComplaintAction on a complaint whose case has work', () => {
     const other = await complaintOn('62 Maple Street')
     await h.db
       .update(enforcementCases)
-      .set({ status: 'investigating' })
+      .set({ ...withStatus('enforcement_case', 'investigating') })
       .where(eq(enforcementCases.id, other.caseId))
     const copy =
       'That complaint is on a case that already has work recorded, so it cannot be moved.'

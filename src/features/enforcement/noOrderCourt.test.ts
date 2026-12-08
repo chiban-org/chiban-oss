@@ -96,7 +96,7 @@ describe('a case in court with no order', () => {
   })
 
   it('leaves counsel referral open to town counsel', () => {
-    expect(counselReferralApplies({ status: 'in_court', stayed: false })).toBe(true)
+    expect(counselReferralApplies({ category: 'active', stayed: false })).toBe(true)
   })
 
   it('leads with the counsel and fines panels when the orders panel is empty', () => {
@@ -132,9 +132,12 @@ describe('the stage strip when no order is possible', () => {
   }
 
   it('shows no Order issued stage', () => {
-    const labels = caseStages({ ...base, status: 'violation_found', orderPossible: false }).map(
-      (s) => s.label,
-    )
+    const labels = caseStages({
+      ...base,
+      status: 'violation_found',
+      category: 'open',
+      orderPossible: false,
+    }).map((s) => s.label)
     expect(labels).toEqual([
       'Received',
       'Investigating',
@@ -146,7 +149,12 @@ describe('the stage strip when no order is possible', () => {
   })
 
   it('marks In court current on a case with no order', () => {
-    const stages = caseStages({ ...base, status: 'in_court', orderPossible: false })
+    const stages = caseStages({
+      ...base,
+      status: 'in_court',
+      category: 'active',
+      orderPossible: false,
+    })
     expect(stages.map((s) => `${s.label}:${s.status}`)).toEqual([
       'Received:done',
       'Investigating:done',
@@ -158,9 +166,12 @@ describe('the stage strip when no order is possible', () => {
   })
 
   it('keeps Order issued when an order is possible', () => {
-    const labels = caseStages({ ...base, status: 'violation_found', orderPossible: true }).map(
-      (s) => s.label,
-    )
+    const labels = caseStages({
+      ...base,
+      status: 'violation_found',
+      category: 'open',
+      orderPossible: true,
+    }).map((s) => s.label)
     expect(labels).toContain('Order issued')
   })
 })

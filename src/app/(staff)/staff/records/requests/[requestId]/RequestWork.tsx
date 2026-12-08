@@ -70,7 +70,7 @@ export function RequestDoThisNow({ data }: { data: WorkData }) {
           startOnRelease={searched(data) || pendingApprovals(data.approvals).length > 0}
           releaseStep={<ReleaseStep data={data} />}
           letterNote={letterNoteFor(data.request.requesterContact)}
-          acknowledgement={acknowledgementEnabled() && data.request.status === 'open'}
+          acknowledgement={acknowledgementEnabled() && data.request.stage === 'unanswered'}
         />
       ) : null}
       {now.kind === 'release' ? <ReleaseStep data={data} /> : null}

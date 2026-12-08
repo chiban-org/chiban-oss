@@ -84,7 +84,7 @@ test.describe('recording an inspection result', () => {
       await expect(result).toContainText('Structural framing: Pass')
       await expect(result).toContainText('Notes: Framing corrected and fire blocking in place.')
       const row = await db.one<{ status: string; result_notes: string }>(
-        'select status, result_notes from inspections where id = $1',
+        'select state as status, result_notes from inspections where id = $1',
         [booked.id],
       )
       expect(row).toEqual({

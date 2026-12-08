@@ -20,7 +20,7 @@ const STATED_DATE = 'Date the town stated:'
 export function requestDue(request: Request): RequestDue | null {
   const current = request.current
   if (current === null) return null
-  const label = request.status === 'awaiting_decision' ? STATED_DATE : FIRST_RESPONSE_DUE
+  const label = request.stage === 'time_stated' ? STATED_DATE : FIRST_RESPONSE_DUE
   switch (current.kind) {
     case 'running':
       return { label, date: current.dueOn, daysLeft: current.daysRemaining }
@@ -40,36 +40,35 @@ export function duePhrase(due: RequestDue): string {
 }
 
 function ask(request: Request, pending: number, due: RequestDue | null): string | null {
-  switch (request.status) {
-    case 'open':
+  switch (request.stage) {
+    case 'unanswered':
       return due !== null && due.daysLeft < 0
         ? 'Send the first response now'
         : 'Send the first response'
-    case 'awaiting_decision':
+    case 'time_stated':
       return 'Release the records or deny the request'
-    case 'responded':
-      if (request.firstResponseKind === 'acknowledged') {
-        return 'Send the time estimate or the records'
-      }
+    case 'acknowledged':
+      return 'Send the time estimate or the records'
+    case 'answered':
       return pending > 0
         ? 'Release the approved records, then close the request'
         : 'Close the request'
-    case 'closed':
-    case 'withdrawn':
+    case 'town_closed':
+    case 'requester_withdrew':
       return null
   }
 }
 
 function sentenceOf(request: Request, pending: number, due: RequestDue | null): string {
-  if (request.status === 'closed') return 'This request is closed.'
-  if (request.status === 'withdrawn') return 'The requester withdrew this request.'
+  if (request.stage === 'town_closed') return 'This request is closed.'
+  if (request.stage === 'requester_withdrew') return 'The requester withdrew this request.'
   const waiting = `Waiting on: Town. ${ask(request, pending, due) ?? ''}.`
   return due === null ? waiting : `${waiting} ${duePhrase(due)}`
 }
 
 function warningsOf(request: Request, due: RequestDue | null): WorkWarning[] {
   if (due === null || due.daysLeft > 0) return []
-  const first = request.status === 'open'
+  const first = request.stage === 'unanswered'
   if (due.daysLeft === 0) {
     const text = first ? 'The first response is due today.' : 'The date the town stated is today.'
     return [{ key: 'due', text }]
@@ -83,25 +82,24 @@ function warningsOf(request: Request, due: RequestDue | null): WorkWarning[] {
 
 function nowOf(request: Request, pending: number, due: RequestDue | null): RequestNowStep | null {
   const warnings = warningsOf(request, due)
-  switch (request.status) {
-    case 'open':
+  switch (request.stage) {
+    case 'unanswered':
       return { kind: 'respond', task: 'Send the first response', note: null, warnings }
-    case 'awaiting_decision':
+    case 'time_stated':
       return {
         kind: 'release',
         task: 'Release the records',
         note: 'Find each record, approve the version to release, then release it. Deny the request instead once a withheld record is on file.',
         warnings,
       }
-    case 'responded':
-      if (request.firstResponseKind === 'acknowledged') {
-        return {
-          kind: 'respond',
-          task: 'Send the time estimate or the records',
-          note: null,
-          warnings,
-        }
+    case 'acknowledged':
+      return {
+        kind: 'respond',
+        task: 'Send the time estimate or the records',
+        note: null,
+        warnings,
       }
+    case 'answered':
       return pending > 0
         ? { kind: 'release', task: 'Release the records', note: null, warnings }
         : {
@@ -110,8 +108,8 @@ function nowOf(request: Request, pending: number, due: RequestDue | null): Reque
             note: 'Nothing approved is waiting to be released.',
             warnings,
           }
-    case 'closed':
-    case 'withdrawn':
+    case 'town_closed':
+    case 'requester_withdrew':
       return null
   }
 }

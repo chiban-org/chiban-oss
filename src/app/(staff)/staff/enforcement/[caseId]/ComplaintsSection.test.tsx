@@ -94,7 +94,10 @@ describe('attaching another complaint', () => {
     const base = withComplaint({ attachable })
     const detail = {
       ...base,
-      staff: { ...base.staff, row: { ...base.staff.row, status: 'closed' } },
+      staff: {
+        ...base.staff,
+        row: { ...base.staff.row, status: 'closed', stateCategory: 'closed_other' },
+      },
     }
     renderForm(<ComplaintsSection detail={detail as typeof base} can={ALL_CAN} />)
     expect(screen.queryByText('Attach another complaint')).toBeNull()

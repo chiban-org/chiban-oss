@@ -4,6 +4,7 @@ import { applications, inspections, users } from '@/db/schema'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
 import { inspectionTypeLabel } from '@/features/inspections/siteInfo'
+import { standingIn } from '@/features/inspections/standing'
 import { inspectionVisibleTo } from '@/features/inspections/visibility'
 import { type CivilDate, daysBetween } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
@@ -40,11 +41,7 @@ export async function listOwedResults(
     .innerJoin(applications, eq(applications.id, inspections.applicationId))
     .leftJoin(users, eq(users.id, inspections.inspectorUserId))
     .where(
-      and(
-        eq(inspections.status, 'scheduled'),
-        lt(inspections.scheduledDate, today),
-        inspectionVisibleTo(actor),
-      ),
+      and(standingIn('booked'), lt(inspections.scheduledDate, today), inspectionVisibleTo(actor)),
     )
     .orderBy(asc(inspections.scheduledDate), asc(inspections.startMinute), asc(inspections.id))
   return ok(

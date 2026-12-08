@@ -5,17 +5,15 @@ import { transactionResult } from '@/db/transactionResult'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { mayActOnInspection } from '@/features/authz/classificationScope'
-import { markInspectionClocksMet } from '@/features/clocks/triggeredClocks'
 import { getVersion } from '@/features/config/store'
 import type { GateResult } from '@/features/gates/evaluateGates'
-import { bookingFor } from '@/features/inspections/booking'
 import type { ChecklistBody } from '@/features/inspections/checklistSchema'
 import { applyPassedFinal } from '@/features/inspections/closeOnFinal'
+import { moveInspection } from '@/features/inspections/inspectionCase'
 import { lockInspectionAfterApplication } from '@/features/inspections/lockInspection'
 import { permitIsSuspended } from '@/features/inspections/permitSuspension'
 import { inspectionTypeLabel } from '@/features/inspections/siteInfo'
 import { recordsInspection } from '@/features/inspections/visibility'
-import { withStatus } from '@/features/lifecycle/kinds/legacyCategories'
 import { INSPECTION_PARTY_ROLES, queueForParties } from '@/features/notifications/queue'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { recordSystemEvent } from '@/features/records/recordEvents'
@@ -114,7 +112,7 @@ async function prepare(
   const { inspection: locked, app } = found
   if (app === null) return err('not_found')
   if (locked.rowVersion !== input.expectedRowVersion) return err('stale_version')
-  if (locked.status !== 'scheduled') return err('not_scheduled')
+  if (locked.bookingStatus !== 'held') return err('not_scheduled')
   if (!recordsInspection(actor, locked.inspectorUserId)) return err('not_assigned')
   if (await permitIsSuspended(tx, locked.applicationId, app.stateCategory, signal)) {
     return err('permit_suspended')
@@ -146,16 +144,25 @@ async function recordInTransaction(
   await tx
     .update(inspections)
     .set({
-      ...withStatus('inspection', input.result),
-      bookingStatus: bookingFor(input.result),
       resultNotes: notes === '' ? null : notes,
       resultRecordedBy: actor.userId,
       resultRecordedAt: new Date(),
-      rowVersion: locked.rowVersion + 1,
-      updatedAt: new Date(),
     })
     .where(eq(inspections.id, locked.id))
-  await markInspectionClocksMet(tx, locked.applicationId, today, input.result, signal)
+  const moved = await moveInspection(
+    tx,
+    actor,
+    {
+      inspectionId: locked.id,
+      purpose: 'record_result',
+      outcome: input.result,
+      effectiveOn: today,
+      now,
+      payload: { inspection_id: locked.id, ...(notes === '' ? {} : { note: notes }) },
+    },
+    signal,
+  )
+  if (!moved.ok) return err(moved.error === 'not_moveable' ? 'not_scheduled' : moved.error)
   const passedFinal = input.result === 'passed' && locked.isFinal
   const outcome = passedFinal
     ? await applyPassedFinal(tx, actor, locked.applicationId, today, signal, now)

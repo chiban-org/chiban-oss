@@ -12,6 +12,8 @@ import {
   type InspectionRecord,
   loadInspectionRecord,
 } from '@/features/inspections/inspectionRecord'
+import { inspectionStateLabel, standingChip, standingOf } from '@/features/inspections/standing'
+import { viewableCasePanel } from '@/features/lifecycle/panel/viewableCasePanel'
 import { requireStaffContext } from '@/server/requireStaff'
 import { isUuid } from '@/utils/uuid'
 import { InspectionRail, InspectionStrip, OwedLine } from './InspectionRail'
@@ -26,14 +28,6 @@ import {
 export const metadata: Metadata = { title: 'Inspection' }
 
 export const dynamic = 'force-dynamic'
-
-const STATUS = {
-  requested: { chip: 'neutral', label: 'Requested' },
-  scheduled: { chip: 'neutral', label: 'Scheduled' },
-  passed: { chip: 'passed', label: 'Passed' },
-  failed: { chip: 'failed', label: 'Failed' },
-  cancelled: { chip: 'neutral', label: 'Cancelled' },
-} as const
 
 function Summary({ record }: { record: InspectionRecord }) {
   return (
@@ -63,8 +57,14 @@ export default async function InspectionPage({
     notFound()
   }
   const record = loaded.value
+  const viewed = await viewableCasePanel(
+    ctx.db,
+    { kind: 'inspection', id: inspectionId },
+    ctx.actor,
+    ctx.signal,
+  )
+  const panel = viewed === null || viewed === 'forbidden' ? null : viewed
   const { view } = record
-  const status = STATUS[view.inspection.status]
   return (
     <main className="public-shell">
       <PageHeader
@@ -74,12 +74,17 @@ export default async function InspectionPage({
           </Link>
         }
         title={view.name}
-        status={<StatusChip status={status.chip} label={status.label} />}
+        status={
+          <StatusChip
+            status={standingChip(standingOf(view.inspection))}
+            label={inspectionStateLabel(view.inspection)}
+          />
+        }
         lead={honestText(view.siteAddress, 'Address not on file')}
         summary={<Summary record={record} />}
       />
       <RecordLayout
-        rail={<InspectionRail record={record} />}
+        rail={<InspectionRail record={record} panel={panel} />}
         strip={<InspectionStrip record={record} />}
       >
         <InspectionDoThisNow record={record} />

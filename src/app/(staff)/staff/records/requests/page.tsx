@@ -95,11 +95,7 @@ export default async function RightToKnowLogPage({
                   <td className="whitespace-nowrap">{formatCivilDate(row.receivedOn)}</td>
                   <td>
                     <StatusChip
-                      status={requestRowChipStatus(
-                        row.status,
-                        row.dueOn !== null && row.dueOn < today,
-                        row.firstResponseKind,
-                      )}
+                      status={requestRowChipStatus(row, row.dueOn !== null && row.dueOn < today)}
                       label={requestStatusLabel(row)}
                     />
                   </td>

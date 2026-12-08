@@ -47,10 +47,10 @@ describe('which case page a viewer gets', () => {
 
 describe('when the plan lets a counsel referral apply', () => {
   it('applies while an order is in force and no appeal stays it', () => {
-    expect(counselReferralApplies({ status: 'order_issued', stayed: false })).toBe(true)
-    expect(counselReferralApplies({ status: 'in_court', stayed: false })).toBe(true)
-    expect(counselReferralApplies({ status: 'in_court', stayed: true })).toBe(false)
-    expect(counselReferralApplies({ status: 'violation_found', stayed: false })).toBe(false)
-    expect(counselReferralApplies({ status: 'resolved', stayed: false })).toBe(false)
+    expect(counselReferralApplies({ category: 'active', stayed: false })).toBe(true)
+    expect(counselReferralApplies({ category: 'active', stayed: false })).toBe(true)
+    expect(counselReferralApplies({ category: 'active', stayed: true })).toBe(false)
+    expect(counselReferralApplies({ category: 'open', stayed: false })).toBe(false)
+    expect(counselReferralApplies({ category: 'decided', stayed: false })).toBe(false)
   })
 })

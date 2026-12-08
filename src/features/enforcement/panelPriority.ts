@@ -27,12 +27,16 @@ const PRIORITY: Record<EnforcementStatus, readonly CasePanelKey[]> = {
 
 const ORDER = new Map(Object.entries(PRIORITY))
 
-const AFTER_THE_ORDER: readonly EnforcementStatus[] = [
-  'order_issued',
-  'in_court',
-  'resolved',
-  'closed',
-]
+const SHOWS_HISTORY: Record<EnforcementStatus, boolean> = {
+  intake: false,
+  investigating: false,
+  violation_found: false,
+  no_violation: false,
+  order_issued: true,
+  in_court: true,
+  resolved: true,
+  closed: true,
+}
 const HISTORY: readonly CasePanelKey[] = ['complaints', 'notes']
 
 export function casePanelPriority(status: EnforcementStatus, stayed: boolean): CasePanelKey[] {
@@ -41,7 +45,7 @@ export function casePanelPriority(status: EnforcementStatus, stayed: boolean): C
 }
 
 export function caseHistoryPanels(status: EnforcementStatus, stayed: boolean): CasePanelKey[] {
-  if (!AFTER_THE_ORDER.includes(status)) return []
+  if (!SHOWS_HISTORY[status]) return []
   const lead = casePanelPriority(status, stayed)
   return HISTORY.filter((key) => !lead.includes(key))
 }

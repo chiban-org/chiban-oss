@@ -10,27 +10,18 @@ import type { InspectionHistoryRow } from '@/features/inspections/history'
 import { listInspectionHistory } from '@/features/inspections/history'
 import { describeIntakeBlock, reinspectableFailureIds } from '@/features/inspections/lookup'
 import { inspectionTypeLabel } from '@/features/inspections/siteInfo'
+import {
+  hasResult,
+  inspectionStateLabel,
+  isOpenStanding,
+  standingChip,
+  standingOf,
+} from '@/features/inspections/standing'
 import { minutesToClock } from '@/features/inspections/zonedTime'
 import { townToday } from '@/features/town/today'
 import { formatCivilDate } from '@/lib/formatDate'
 import type { StaffContext } from '@/server/requireStaff'
 import { cancelInspectionAction, issueCertificateAction } from '../../inspections/actions'
-
-const CHIP = {
-  requested: 'neutral',
-  scheduled: 'neutral',
-  passed: 'passed',
-  failed: 'failed',
-  cancelled: 'neutral',
-} as const
-
-const LABEL = {
-  requested: 'Requested',
-  scheduled: 'Scheduled',
-  passed: 'Passed',
-  failed: 'Failed',
-  cancelled: 'Cancelled',
-} as const
 
 export interface InspectionsPanelData {
   history: InspectionHistoryRow[]
@@ -62,7 +53,7 @@ export async function loadInspectionsPanelData(
     ctx.signal,
   )
   const latestFinal = history
-    .filter((h) => h.isFinal && (h.status === 'passed' || h.status === 'failed'))
+    .filter((h) => h.isFinal && hasResult(standingOf(h)))
     .sort((a, b) => (a.resultRecordedAt?.getTime() ?? 0) - (b.resultRecordedAt?.getTime() ?? 0))
     .at(-1)
   return {
@@ -73,7 +64,8 @@ export async function loadInspectionsPanelData(
       app !== null &&
       isInForce(stageOf(app)) &&
       app.typeBody.workflow.closesOn === 'certificate_of_occupancy' &&
-      latestFinal?.status === 'passed',
+      latestFinal !== undefined &&
+      standingOf(latestFinal) === 'passed',
     rowVersion: app?.rowVersion ?? 1,
     today: await townToday(ctx.db, new Date(), ctx.signal),
     reinspectableIds: [...(await reinspectableFailureIds(ctx.db, applicationId))],
@@ -106,8 +98,8 @@ export function RowActions({
 }) {
   if (!data.canSchedule) return null
   const reinspect =
-    data.takesRequests && row.status === 'failed' && data.reinspectableIds.includes(row.id)
-  const open = row.status === 'requested' || row.status === 'scheduled'
+    data.takesRequests && standingOf(row) === 'failed' && data.reinspectableIds.includes(row.id)
+  const open = isOpenStanding(standingOf(row))
   if (!reinspect && !open) return null
   return (
     <div className="flex flex-wrap items-start gap-x-4 text-sm">
@@ -159,7 +151,7 @@ export function InspectionRow({
         <Link href={`/staff/inspections/${row.id}`} className="font-medium">
           {`${inspectionTypeLabel(row.inspectionType)} inspection`}
         </Link>
-        <StatusChip status={CHIP[row.status]} label={LABEL[row.status]} />
+        <StatusChip status={standingChip(standingOf(row))} label={inspectionStateLabel(row)} />
         {row.reinspectionOf === null ? null : <span className="text-sm">Reinspection</span>}
         {when === null ? null : <span className="text-sm text-muted-foreground">{when}</span>}
       </div>
