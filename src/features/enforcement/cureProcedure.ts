@@ -6,6 +6,7 @@ import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
 import { cureRuleByKey } from '@/features/enforcement/cureRules'
+import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { TERMINAL_CATEGORIES } from '@/features/packs/schema/stateCategories'
 import { err, ok, type Result } from '@/types/result'
 
@@ -22,6 +23,7 @@ export async function applyCureProcedure(
   if (!allowed.ok) return err('forbidden')
   if (input.ruleKey !== null && cureRuleByKey(input.ruleKey) === null) return err('unknown_rule')
   return await transactionResult(db, async (tx) => {
+    await lockClosuresShared(tx)
     const [row] = await tx
       .select()
       .from(enforcementCases)

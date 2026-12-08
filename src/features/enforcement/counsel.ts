@@ -80,6 +80,7 @@ export async function referToCounsel(
   if (!parsed.success) return err('invalid')
   const value = parsed.data
   return await transactionResult(db, async (tx) => {
+    await lockClosuresShared(tx)
     const [caseRow] = await tx
       .select({ number: enforcementCases.number, stateCategory: enforcementCases.stateCategory })
       .from(enforcementCases)

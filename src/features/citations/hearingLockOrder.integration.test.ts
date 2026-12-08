@@ -5,6 +5,7 @@ import { recordCitationHearing } from '@/features/citations/hearingOutcome'
 import { recordCitationHearingNotice, scheduleCitationHearing } from '@/features/citations/hearings'
 import { setActivePackForTest } from '@/features/packs/registry'
 import type { ObjectStore } from '@/features/storage/objectStore'
+import { closureLockFirst } from '@/test/caseLockRace'
 import {
   type CitationWorld,
   citationWorld,
@@ -99,5 +100,22 @@ describe('citation hearing lock order', () => {
       ),
     )
     expect(free).toBe(true)
+  })
+
+  it('waits for an office closure edit before the hearing notice locks the citation', async () => {
+    const { waited, free, result } = await closureLockFirst(
+      handle.db,
+      { kind: 'citation', id: citationId },
+      () =>
+        recordCitationHearingNotice(
+          handle.db,
+          w.staff,
+          { hearingId, sentOn: '2027-04-01' as CivilDate, method: 'certified_mail' },
+          signal,
+          NOW_0401,
+        ),
+    )
+    expect(result).toMatchObject({ ok: true })
+    expect({ waited, free }).toEqual({ waited: 'blocked', free: true })
   })
 })
