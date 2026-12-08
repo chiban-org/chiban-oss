@@ -151,12 +151,37 @@ function conditionsOfRecorded(found: OperativeDecision): DecisionCondition[] {
   return conditionsOf((source?.payload as Record<string, unknown> | undefined)?.conditions)
 }
 
+function amendingMoves(pack: Pack): ReadonlySet<string> {
+  return new Set(
+    (pack.lifecycles ?? []).flatMap((l) =>
+      l.transitions.flatMap((t) =>
+        (t.effects ?? [])
+          .filter((e) => e.type === 'amend_parent_conditions')
+          .map((e) => String(e.transition)),
+      ),
+    ),
+  )
+}
+
+function latestAmendment(found: OperativeDecision): CaseTransitionRow | null {
+  const amending = amendingMoves(found.live.pack)
+  return found.live.rows
+    .filter((r) => amending.has(r.transitionKey) && laterThan(r, found.move))
+    .reduce<CaseTransitionRow | null>(
+      (best, r) => (best === null || laterThan(r, best) ? r : best),
+      null,
+    )
+}
+
 export async function conditionsInForce(
   db: DbOrTx,
   applicationId: string,
 ): Promise<DecisionCondition[]> {
   const found = await operativeDecisionOf(db, { kind: 'application', id: applicationId })
-  return found === null ? [] : conditionsOfDecision(found)
+  if (found === null) return []
+  const amended = latestAmendment(found)
+  if (amended === null) return conditionsOfDecision(found)
+  return numbered(conditionsOf((amended.payload as Record<string, unknown>).conditions))
 }
 
 function decisionNodeKind(transition: LifecycleTransition): string | null {

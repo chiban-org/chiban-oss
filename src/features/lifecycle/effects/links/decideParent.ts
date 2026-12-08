@@ -11,7 +11,7 @@ export function decidesParent(kind: Pick<LinkKind, 'decidesParent'> | null): boo
 export const DECIDE_PARENT: EffectDef = {
   paramsSchema: EFFECT_PARAMS.decide_parent,
   async apply(tx, ctx, params) {
-    const { decideParent } = await import('./decideParentMove')
+    const { decideParent } = await import('./parentMoves')
     return await decideParent(tx, ctx, params)
   },
 }

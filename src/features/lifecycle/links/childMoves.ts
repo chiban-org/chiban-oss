@@ -22,12 +22,18 @@ export interface ParentInvocation {
   payload: Record<string, unknown>
 }
 
+function amendedConditions(payload: Record<string, unknown>): Record<string, unknown> {
+  return typeof payload.conditions === 'string' ? { conditions: payload.conditions } : {}
+}
+
 function payloadFor(
   stepType: string,
   input: { effectiveOn: CivilDate; payload: Record<string, unknown> },
   note: string,
 ): Record<string, unknown> | null {
-  if (stepType === 'staff_action') return { acted_on: input.effectiveOn, note }
+  if (stepType === 'staff_action') {
+    return { acted_on: input.effectiveOn, note, ...amendedConditions(input.payload) }
+  }
   if (stepType === 'court_ruling') return input.payload
   return null
 }

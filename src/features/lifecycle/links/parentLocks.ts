@@ -52,7 +52,7 @@ export async function transitionOnCase(
   )
 }
 
-const PARENT_MOVES: readonly string[] = ['move_parent', 'decide_parent']
+const PARENT_MOVES: readonly string[] = ['move_parent', 'decide_parent', 'amend_parent_conditions']
 
 interface ParentTarget {
   ref: CaseRef

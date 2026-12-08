@@ -8,9 +8,26 @@ import {
 } from '@/features/citations/citationPdf'
 import { citationRuleAt } from '@/features/citations/citationRule'
 import { designationOn } from '@/features/enforcement/designations'
+import type { CaseRef } from '@/features/lifecycle/caseRef'
+import { currentParty } from '@/features/parties/currentParty'
 import { documentFrame } from '@/features/pdf/documentFrame'
-import { type PreviewSource, SAMPLE_LIMIT } from '@/features/templates/preview/previewTypes'
+import {
+  type PreviewScope,
+  type PreviewSource,
+  SAMPLE_LIMIT,
+} from '@/features/templates/preview/previewTypes'
+import { townToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
+
+async function respondentOn(
+  scope: PreviewScope,
+  citationId: string,
+  on: CivilDate,
+): Promise<{ respondentName?: string }> {
+  const ref: CaseRef = { kind: 'citation', id: citationId }
+  const name = await currentParty(scope.db, ref, { role: 'respondent', on }, scope.signal)
+  return name === null ? {} : { respondentName: name }
+}
 
 export const CITATION_SOURCE: PreviewSource = {
   async samples({ db, signal }) {
@@ -22,7 +39,8 @@ export const CITATION_SOURCE: PreviewSource = {
       .limit(SAMPLE_LIMIT)
     return rows.map((r) => ({ id: r.id, label: `${r.number}, ${r.name}` }))
   },
-  async input({ db, signal }, id) {
+  async input(scope, id) {
+    const { db, signal } = scope
     const [row] = await db
       .select({ citation: citations, property: enforcementCases.locationText })
       .from(citations)
@@ -38,6 +56,7 @@ export const CITATION_SOURCE: PreviewSource = {
       officerTitle: designation?.title ?? 'Code enforcement officer',
       boardName: await citationBoardName(db, signal),
       frame: await documentFrame(db, {}, signal),
+      ...(await respondentOn(scope, citation.id, await townToday(db, new Date(), signal))),
     })
   },
 }
@@ -57,7 +76,8 @@ export const CITATION_FINAL_ORDER_SOURCE: PreviewSource = {
       .limit(SAMPLE_LIMIT)
     return rows.map((r) => ({ id: r.id, label: `${r.number}, ${FINAL_ORDER_KIND_WORDS[r.kind]}` }))
   },
-  async input({ db, signal }, id) {
+  async input(scope, id) {
+    const { db, signal } = scope
     const [row] = await db
       .select({ order: citationFinalOrders, citation: citations })
       .from(citationFinalOrders)
@@ -70,6 +90,7 @@ export const CITATION_FINAL_ORDER_SOURCE: PreviewSource = {
       rule: citationRuleAt(row.citation.ruleKey, row.citation.ruleVersion),
       boardName: await citationBoardName(db, signal),
       frame: await documentFrame(db, {}, signal),
+      ...(await respondentOn(scope, row.citation.id, row.order.enteredOn as CivilDate)),
     })
   },
 }

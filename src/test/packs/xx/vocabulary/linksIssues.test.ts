@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { packById } from '@/features/packs/registry'
-import type { Lifecycle, PackManifest } from '@/features/packs/schema'
+import type { Lifecycle, LifecycleTransition, PackManifest } from '@/features/packs/schema'
 import { lifecycleVersionKeyIssues } from '@/features/packs/schema/lifecycleVersionKeyIssues'
 import { XX_HOOK_KEY } from '../hookKeys'
 import { issuesOf } from './helpers'
+import { XX_CHILDREN_PACK } from './linksChildren'
+import { XX_SALE_PACK } from './linksParties'
 import { WRIT_DECIDES, writPack, XX_WRIT_PACK } from './linksWrit'
 
 const manifest = XX_WRIT_PACK.manifest
@@ -57,5 +59,67 @@ describe('decide_parent in a pack', () => {
       'lifecycle xx.hook@2: drops transition writ_decides, which version 1 names in the decide_parent effect of xx.challenge grant_writ',
       'lifecycle xx.hook@2: drops transition writ_decides, which version 1 names in the decide_parent effect of xx.challenge grant_plain_writ',
     ])
+  })
+})
+
+function withMove(pack: PackManifest, key: string, patch: Partial<LifecycleTransition>) {
+  return {
+    ...pack,
+    lifecycles: (pack.lifecycles ?? []).map((l) => ({
+      ...l,
+      transitions: l.transitions.map((t) => (t.key === key ? { ...t, ...patch } : t)),
+    })),
+  }
+}
+
+const children = XX_CHILDREN_PACK.manifest
+const sale = XX_SALE_PACK.manifest
+
+describe('child effects and party substitution in a pack', () => {
+  it('accepts the children and sale packs, an event emitted on children counting as emitted', () => {
+    expect(issuesOf(children)).toEqual([])
+    expect(issuesOf(sale)).toEqual([])
+  })
+
+  it('refuses an amended parent move that changes state', () =>
+    expect(issuesOf(withMove(children, 'amend_conditions', { to: 'closed' }))).toContain(
+      'lifecycle xx.hook@1: transition amend_conditions is fired by amend_parent_conditions but is not a record-only staff action with a required conditions field',
+    ))
+
+  it('refuses an amending move with no conditions field', () =>
+    expect(
+      issuesOf(withMove(children, 'decide_appeal', { action: { type: 'staff_action' } })),
+    ).toContain(
+      'lifecycle xx.hook@1: transition decide_appeal effect amend_parent_conditions carries no conditions field to amend with',
+    ))
+
+  it('refuses children reached through a link kind that does not run to the case', () =>
+    expect(
+      issuesOf(
+        withMove(children, 'reconsider_children', {
+          effects: [
+            {
+              type: 'emit_on_children',
+              event: 'xx.reconsideration_opened',
+              links: ['xx.citation_of'],
+            },
+          ],
+        }),
+      ),
+    ).toContain(
+      'lifecycle xx.hook@1: transition reconsider_children effect emit_on_children names link xx.citation_of, which the pack does not declare',
+    ))
+
+  it('refuses a substituted role the case kind does not name, or a sale without its fields', () => {
+    expect(
+      issuesOf(
+        withMove(sale, 'record_sale', { effects: [{ type: 'substitute_party', role: 'owner' }] }),
+      ),
+    ).toContain(
+      'lifecycle xx.citation@1: transition record_sale effect substitute_party substitutes the owner, which a citation case does not name',
+    )
+    expect(issuesOf(withMove(sale, 'record_sale', { action: { type: 'staff_action' } }))).toContain(
+      'lifecycle xx.citation@1: transition record_sale effect substitute_party needs required fields new_party_name (text) and transferred_on (date)',
+    )
   })
 })

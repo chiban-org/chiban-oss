@@ -24,6 +24,7 @@ export interface CitationPdfInput {
   property: string
   officerTitle: string
   boardName: string
+  respondentName?: string
 }
 
 const paragraph = (text: string): PdfBlock => ({ kind: 'paragraph', text })
@@ -54,7 +55,7 @@ export function citationValues(input: CitationPdfInput): Record<string, string> 
   return {
     'citation.number': c.number,
     'citation.issuedAt': dateAndTime(c.issuedOn, c.issuedAtMinute),
-    'citation.violatorName': c.violatorName,
+    'citation.violatorName': input.respondentName ?? c.violatorName,
     'citation.violatorAddress': c.violatorAddress,
     'citation.offenseAt': dateAndTime(c.offenseOn, c.offenseAtMinute),
     'citation.ordinanceSection': c.ordinanceSection,
@@ -154,6 +155,7 @@ export function finalOrderDocumentInput(input: {
   rule: CitationRule
   boardName: string | null
   frame: DocumentFrame
+  respondentName?: string
 }): DocumentInput {
   const { citation, order, rule } = input
   const fine = orderFineCents(citation, order)
@@ -163,6 +165,7 @@ export function finalOrderDocumentInput(input: {
     property: '',
     officerTitle: '',
     boardName: input.boardName ?? '',
+    ...(input.respondentName === undefined ? {} : { respondentName: input.respondentName }),
   })
   return {
     subtitle: citation.number,
