@@ -80,4 +80,21 @@ describe('the state packs as the generator loads them', () => {
         /^packs\/nh\/pack\.yaml:\d+:\d+ holidays: nh\.legal_holidays is not a function$/,
       ),
     ]))
+
+  it('refuses an unknown key nested in action parameters', async () =>
+    expect(
+      issuesOf(
+        await loadStatePack('nh', {
+          'lifecycles/permit.yaml': (t) =>
+            t.replace(
+              '      action:\n        type: staff_action\n      actors: [official]\n',
+              '      action:\n        type: staff_action\n        extraFields:\n          - key: count\n            label: Count\n            type: integer\n            required: false\n            validation:\n              minimum: 10\n      actors: [official]\n',
+            ),
+        }),
+      ),
+    ).toEqual([
+      expect.stringMatching(
+        /^packs\/nh\/lifecycles\/permit\.yaml:50:15 manifest\.lifecycles\.\d+\.transitions\.\d+\.action\.extraFields\.0\.validation\.minimum: unknown key$/,
+      ),
+    ]))
 })
