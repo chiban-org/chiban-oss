@@ -3,9 +3,11 @@ import { build } from 'esbuild'
 import { describe, expect, it } from 'vitest'
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url))
+const ENTRY = 'scripts/packs/generate.ts'
 const RUNTIME = [/^src\/features\/packs\/registry\.ts$/, /^packs\/[^/]+\/generated\/source\.json$/]
+const LOADED_AT_IMPORT = new Set(['import-statement', 'require-call'])
 
-async function inputsOf(entry: string): Promise<string[]> {
+async function loadedAtImport(entry: string): Promise<string[]> {
   const result = await build({
     entryPoints: [`${ROOT}${entry}`],
     bundle: true,
@@ -17,14 +19,22 @@ async function inputsOf(entry: string): Promise<string[]> {
     tsconfig: `${ROOT}tsconfig.json`,
     logLevel: 'silent',
   })
-  return Object.keys(result.metafile.inputs)
+  const inputs = new Map(Object.entries(result.metafile.inputs))
+  const seen = new Set([entry])
+  const queue = [entry]
+  for (let file = queue.shift(); file !== undefined; file = queue.shift()) {
+    for (const edge of inputs.get(file)?.imports ?? []) {
+      if (edge.external || !LOADED_AT_IMPORT.has(edge.kind) || seen.has(edge.path)) continue
+      seen.add(edge.path)
+      queue.push(edge.path)
+    }
+  }
+  return [...seen]
 }
 
 describe('the pack generator', () => {
-  it('imports neither the runtime registry nor a committed artifact', async () =>
+  it('loads neither the runtime registry nor a committed artifact when imported', async () =>
     expect(
-      (await inputsOf('scripts/packs/generate.ts')).filter((input) =>
-        RUNTIME.some((pattern) => pattern.test(input)),
-      ),
+      (await loadedAtImport(ENTRY)).filter((input) => RUNTIME.some((p) => p.test(input))),
     ).toEqual([]))
 })

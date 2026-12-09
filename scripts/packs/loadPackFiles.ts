@@ -1,8 +1,7 @@
 import type { z } from 'zod'
 import type { AppError } from '@/constants/errorIds'
-import { ApplicationTypeBodySchema } from '@/features/applications/applicationTypeSchema'
-import { FeeScheduleBodySchema } from '@/features/fees/feeSchema'
-import { withPackForTest } from '@/features/packs/registry'
+import { applicationTypeIssues } from '@/features/applications/applicationTypeFields'
+import { feeScheduleIssues } from '@/features/fees/feeScheduleBody'
 import { packPartIssues } from '@/features/packs/schema/packPartIssues'
 import type { StatePack } from '@/features/packs/schema/statePack'
 import type { PackCode } from '@/features/packs/source/packCode'
@@ -26,8 +25,12 @@ export type LoadResult =
 
 type Located = { root: string; provenance: Provenance; tree: unknown }
 
-function zodIssues(prefix: (string | number)[], error: z.ZodError, input: unknown): SourceIssue[] {
-  return error.issues
+function zodIssues(
+  prefix: (string | number)[],
+  issues: readonly z.core.$ZodIssue[],
+  input: unknown,
+): SourceIssue[] {
+  return issues
     .flatMap((issue) => matchedIssues(issue, input))
     .map((issue) => {
       const path = issue.path.map((p) => (typeof p === 'symbol' ? String(p) : p))
@@ -38,7 +41,7 @@ function zodIssues(prefix: (string | number)[], error: z.ZodError, input: unknow
 
 function sourceIssues(tree: unknown): { parsed: PackSource | null; issues: SourceIssue[] } {
   const parsed = PackSourceSchema.safeParse(tree)
-  if (!parsed.success) return { parsed: null, issues: zodIssues([], parsed.error, tree) }
+  if (!parsed.success) return { parsed: null, issues: zodIssues([], parsed.error.issues, tree) }
   return {
     parsed: parsed.data,
     issues: [
@@ -62,24 +65,18 @@ function crossIssues(source: PackSourceInput, parsed: PackSource, code: PackCode
 }
 
 function starterIssues(pack: StatePack, source: PackSourceInput): SourceIssue[] {
-  return withPackForTest(pack, () =>
-    source.starters.flatMap((starter, i) => {
-      const application = ApplicationTypeBodySchema.safeParse(starter.applicationType)
-      const fees = FeeScheduleBodySchema.safeParse(starter.feeSchedule)
-      return [
-        ...(application.success
-          ? []
-          : zodIssues(
-              ['starters', i, 'applicationType'],
-              application.error,
-              starter.applicationType,
-            )),
-        ...(fees.success
-          ? []
-          : zodIssues(['starters', i, 'feeSchedule'], fees.error, starter.feeSchedule)),
-      ]
-    }),
-  )
+  return source.starters.flatMap((starter, i) => [
+    ...zodIssues(
+      ['starters', i, 'applicationType'],
+      applicationTypeIssues(pack, starter.applicationType),
+      starter.applicationType,
+    ),
+    ...zodIssues(
+      ['starters', i, 'feeSchedule'],
+      feeScheduleIssues(pack, starter.feeSchedule),
+      starter.feeSchedule,
+    ),
+  ])
 }
 
 function failed(at: Located, issues: readonly SourceIssue[]): LoadResult {

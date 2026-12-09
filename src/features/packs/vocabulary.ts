@@ -1,6 +1,11 @@
-import { boardType, boardTypeFor, packBoardTypes } from '@/features/boards/boardFunctions'
+import { boardType, packBoardTypes } from '@/features/boards/boardFunctions'
+import {
+  functionBoardArticleIn,
+  functionBoardWordIn,
+  type UniqueFunction,
+} from '@/features/boards/boardWords'
 import { activePack } from '@/features/packs/registry'
-import type { BoardType, LabelForms, UNIQUE_BOARD_FUNCTIONS } from '@/features/packs/schema'
+import type { BoardType, LabelForms } from '@/features/packs/schema'
 
 export function recordsLaw(): string {
   return activePack().labels.recordsLaw
@@ -42,16 +47,8 @@ export function boardAbbrev(kind: string): string {
   return boardType(kind).abbreviation
 }
 
-type UniqueFunction = (typeof UNIQUE_BOARD_FUNCTIONS)[number]
-
-const FUNCTION_FALLBACK: Readonly<Record<UniqueFunction, string>> = {
-  planning: 'Planning board',
-  appeals: 'Appeals board',
-}
-
 function ofFunction(fn: UniqueFunction, pick: (type: BoardType) => string): string {
-  const key = boardTypeFor(fn)
-  return key === null ? FUNCTION_FALLBACK[fn] : pick(boardType(key))
+  return functionBoardWordIn(packBoardTypes(), fn, pick)
 }
 
 export function functionBoardLabel(fn: UniqueFunction): string {
@@ -69,8 +66,7 @@ export function functionBoardShort(fn: UniqueFunction): string {
 }
 
 export function functionBoardArticle(fn: UniqueFunction): 'a' | 'an' {
-  const key = boardTypeFor(fn)
-  return key === null ? 'a' : boardType(key).article
+  return functionBoardArticleIn(packBoardTypes(), fn)
 }
 
 export function functionBoardAbbrev(fn: UniqueFunction): string {
