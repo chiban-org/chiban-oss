@@ -21,6 +21,7 @@ const PLAN: WorkPlan = {
 const letter = (partyName: string, mailedOn: string | null): LetterToMail => ({
   id: partyName,
   partyName,
+  partyAddress: null,
   partyRole: 'agent',
   documentId: 'doc',
   documentTitle: 'Decision letter',

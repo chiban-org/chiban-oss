@@ -12,6 +12,7 @@ afterEach(cleanup)
 const base: LetterToMail = {
   id: 'm1',
   partyName: 'Pat Paper',
+  partyAddress: null,
   partyRole: 'agent',
   documentId: 'd1',
   documentTitle: 'Decision letter',
@@ -44,6 +45,19 @@ describe('LettersToMail', () => {
     expect(screen.getByText('Mailed July 12, 2027.')).toBeDefined()
     expect(screen.getByText('Not mailed yet.')).toBeDefined()
     expect(screen.queryByRole('button', { name: 'Record mailed' })).toBeNull()
+  })
+
+  it('prints the mailing address when the letter carries one', () => {
+    render(
+      <LettersToMail
+        data={{
+          letters: [{ ...base, partyAddress: '9 Quay Street, Vellmora' }],
+          canRecord: false,
+          today: '2027-07-12',
+        }}
+      />,
+    )
+    expect(screen.getByText('9 Quay Street, Vellmora')).toBeDefined()
   })
 
   it('renders nothing when no letter needs mailing', () => {

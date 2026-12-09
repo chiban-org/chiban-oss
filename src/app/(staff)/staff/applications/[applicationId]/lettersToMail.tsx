@@ -38,6 +38,7 @@ function LetterRow({ letter, data }: { letter: LetterToMail; data: LettersData }
         <span className="font-semibold">{letter.partyName}</span>
         {`, ${letter.partyRole}`}
       </p>
+      {letter.partyAddress === null ? null : <p>{letter.partyAddress}</p>}
       <p>
         <a {...NEW_TAB} href={`/api/documents/${letter.documentId}`}>
           {`Print ${letter.documentTitle}`}

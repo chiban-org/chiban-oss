@@ -102,6 +102,8 @@ export const letterMailings = pgTable(
     documentId: uuid('document_id')
       .notNull()
       .references(() => documents.id),
+    recipientName: text('recipient_name'),
+    recipientAddress: text('recipient_address'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     mailedOn: date('mailed_on', { mode: 'string' }),
     mailedBy: uuid('mailed_by'),

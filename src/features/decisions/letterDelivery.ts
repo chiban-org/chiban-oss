@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm'
 import type { Db, DbOrTx, Tx } from '@/db/client'
 import {
   applications,
@@ -10,6 +10,7 @@ import {
   projectParties,
 } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
+import { substitutedApplicant } from '@/features/abutters/applicantRecipient'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { hasCapability } from '@/features/authz/capabilities'
@@ -40,7 +41,7 @@ async function boardNameOf(tx: Tx, meetingId: string): Promise<string | null> {
 
 async function lettersParties(tx: Tx, applicationId: string) {
   return await tx
-    .select({ id: projectParties.id })
+    .select({ id: projectParties.id, name: projectParties.name, role: projectParties.role })
     .from(applications)
     .innerJoin(projectParties, eq(projectParties.projectId, applications.projectId))
     .where(
@@ -79,15 +80,26 @@ export async function deliverDecisionLetter(
   if (letterId === null) return
   const paper = await lettersParties(tx, decision.applicationId)
   if (paper.length === 0) return
+  const substituted = await substitutedApplicant(
+    tx,
+    decision.applicationId,
+    decision.votedOn as CivilDate,
+    signal,
+  )
   await tx
     .insert(letterMailings)
     .values(
-      paper.map((p) => ({
-        applicationId: decision.applicationId,
-        decisionId: decision.id,
-        partyId: p.id,
-        documentId: letterId,
-      })),
+      paper.map((p) => {
+        const current = p.role === 'applicant' ? substituted : null
+        return {
+          applicationId: decision.applicationId,
+          decisionId: decision.id,
+          partyId: p.id,
+          documentId: letterId,
+          recipientName: current?.name ?? p.name,
+          recipientAddress: current?.address ?? null,
+        }
+      }),
     )
     .onConflictDoNothing()
 }
@@ -95,6 +107,7 @@ export async function deliverDecisionLetter(
 export interface LetterToMail {
   id: string
   partyName: string
+  partyAddress: string | null
   partyRole: RecipientRole
   documentId: string
   documentTitle: string
@@ -110,7 +123,8 @@ export async function lettersToMail(
   return await db
     .select({
       id: letterMailings.id,
-      partyName: projectParties.name,
+      partyName: sql<string>`coalesce(${letterMailings.recipientName}, ${projectParties.name})`,
+      partyAddress: letterMailings.recipientAddress,
       partyRole: projectParties.role,
       documentId: letterMailings.documentId,
       documentTitle: documents.title,

@@ -1,7 +1,10 @@
+import { eq } from 'drizzle-orm'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { AppError, ErrorIds } from '@/constants/errorIds'
+import { boardDecisions, documents } from '@/db/schema'
 import { resolveApplicant } from '@/features/abutters/parcelOwners'
 import type { IncompleteReason } from '@/features/abutters/types'
+import { deliverDecisionLetter, lettersToMail } from '@/features/decisions/letterDelivery'
 import { recordDecision } from '@/features/decisions/recordDecision'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { TRANSFER_APPLICATION, TRANSFER_PACK } from '@/test/applicantTransferFixtures'
@@ -81,9 +84,8 @@ describe('notices to an applicant substituted mid-case', () => {
     expect(incomplete.map((i) => i.code)).toEqual(['address_missing'])
   })
 
-  it('plans the decision delivery to the new applicant', async () => {
-    const held = await transferred({ new_party_name: 'Harbor Lane Holdings' })
-    const decided = await recordDecision(
+  async function decided(held: { applicationId: string; hearingId: string }) {
+    const made = await recordDecision(
       handle.db,
       world.staff,
       {
@@ -97,10 +99,47 @@ describe('notices to an applicant substituted mid-case', () => {
       signal,
       BOARD_FIXTURE_NOW,
     )
-    if (!decided.ok) throw new AppError(ErrorIds.DB_INVARIANT, JSON.stringify(decided.error))
+    if (!made.ok) throw new AppError(ErrorIds.DB_INVARIANT, JSON.stringify(made.error))
+    return made.value.decisionId
+  }
+
+  it('plans the decision delivery to the new applicant', async () => {
+    const held = await transferred({ new_party_name: 'Harbor Lane Holdings' })
+    await decided(held)
     const rows = await deliveriesOf(handle.db, held.applicationId)
     expect(rows.filter((r) => r.recipientRole === 'applicant').map((r) => r.recipientName)).toEqual(
       ['Harbor Lane Holdings'],
     )
+  })
+
+  it('lists the paper decision letter for the applicant current on the decision date', async () => {
+    const held = await transferred({
+      new_party_name: 'Harbor Lane Holdings',
+      new_party_address: '9 Quay Street, Vellmora',
+    })
+    const decisionId = await decided(held)
+    const [letter] = await handle.db
+      .insert(documents)
+      .values({
+        recordKind: 'application',
+        recordId: held.applicationId,
+        title: 'Decision letter',
+        docKind: 'attachment',
+        createdByKind: 'system',
+      })
+      .returning({ id: documents.id })
+    const [decision] = await handle.db
+      .update(boardDecisions)
+      .set({ letterDocumentId: letter?.id ?? '' })
+      .where(eq(boardDecisions.id, decisionId))
+      .returning()
+    if (decision === undefined) throw new AppError(ErrorIds.DB_INVARIANT, 'no decision')
+    await handle.db.transaction((tx) =>
+      deliverDecisionLetter(tx, { ...decision, filedOn: '2027-04-20' }, signal),
+    )
+    const listed = await lettersToMail(handle.db, held.applicationId, signal)
+    expect(listed.map((l) => [l.partyRole, l.partyName, l.partyAddress])).toEqual([
+      ['applicant', 'Harbor Lane Holdings', '9 Quay Street, Vellmora'],
+    ])
   })
 })

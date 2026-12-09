@@ -2118,6 +2118,8 @@ File: `data/letter_mailings.ndjson`. Ordered by id.
 - `decision_id`: uuid
 - `party_id`: uuid
 - `document_id`: uuid
+- `recipient_name`: text, nullable
+- `recipient_address`: text, nullable
 - `created_at`: timestamp with time zone
 - `mailed_on`: date, nullable
 - `mailed_by`: uuid, nullable
