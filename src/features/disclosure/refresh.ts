@@ -8,6 +8,7 @@ import { loadPack } from '@/features/packs/loadPack'
 import { townToday } from '@/features/town/today'
 import type { CivilDate } from '@/types/civilDate'
 import { dependsOnCredential, disclosedWithExpiredCredential } from './credentialExpiry'
+import { undisclosedWithAgedEvents } from './eventAge'
 import { dependsOnDeadline, disclosureHolds, disclosureRuleOf, noonOf } from './rules'
 import { liveDisclosure, replaceDisclosure, supersedeDisclosure } from './store'
 
@@ -96,8 +97,14 @@ export async function refreshDisclosuresForDay(
     .orderBy(asc(clocks.caseKind), asc(clocks.caseId))
   const credentialKinds: CaseKind[] = rules.filter(dependsOnCredential).map((r) => r.caseKind)
   const expired = await disclosedWithExpiredCredential(tx, credentialKinds, today)
-  const seen = new Set(candidates.map((c) => `${c.kind}:${c.id}`))
-  const due = [...candidates, ...expired.filter((c) => !seen.has(`${c.kind}:${c.id}`))]
+  const aged = await undisclosedWithAgedEvents(tx, rules, today)
+  const seen = new Set<string>()
+  const due = [...candidates, ...expired, ...aged].filter((c) => {
+    const key = `${c.kind}:${c.id}`
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
   for (const candidate of due) {
     await refreshAsOf(tx, { kind: candidate.kind, id: candidate.id }, noonOf(today), signal)
   }
