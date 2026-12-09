@@ -1,5 +1,6 @@
+import { and, eq, inArray } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
-import { markClockMet } from '@/features/clocks/startClocks'
+import { clocks } from '@/db/schema'
 import { afterCaseEvents } from '@/features/lifecycle/runner/afterEvents'
 import { startRuleClock } from '@/features/lifecycle/runner/clockStep'
 import { appendCaseEvents } from '@/features/lifecycle/store/events'
@@ -42,8 +43,16 @@ export async function startOverdueWindow(
     },
     run.signal,
   )
-  if (parent.case.kind === 'application') {
-    await markClockMet(tx, parent.case.id, ruleKey, filedOn, run.signal)
-  }
+  await tx
+    .update(clocks)
+    .set({ status: 'met', metOn: filedOn })
+    .where(
+      and(
+        eq(clocks.caseKind, parent.case.kind),
+        eq(clocks.caseId, parent.case.id),
+        eq(clocks.ruleKey, ruleKey),
+        inArray(clocks.status, ['running', 'overdue']),
+      ),
+    )
   await afterCaseEvents(tx, parent.case, [opened], null, run.signal, run.now)
 }
