@@ -1,8 +1,8 @@
 import { KY_APPEAL_ROUTES } from '@packs/ky/appealRoutes'
 import { KY_STATE_CODE_SECTIONS } from '@packs/ky/buildingCodeSections'
 import { KY_CLASSIFICATIONS } from '@packs/ky/classifications'
+import { PACK_CODE } from '@packs/ky/code'
 import { KY_COUNTING } from '@packs/ky/counting'
-import { kyLegalHolidays } from '@packs/ky/holidays'
 import { KY_LICENSE_LOOKUP, KY_LICENSE_TYPES, kyDefaultLicenseType } from '@packs/ky/licenseTypes'
 import { KY_PACK_MANIFEST } from '@packs/ky/manifest'
 import { KY_ORDER_TEXTS } from '@packs/ky/orderTexts'
@@ -23,7 +23,7 @@ export const KY_PACK: StatePack = {
   classificationKeys: KY_CLASSIFICATIONS.map((c) => c.key),
   starters: KY_STARTERS,
   inspectionSettingsDefault: KY_INSPECTION_SETTINGS_DEFAULT,
-  holidays: kyLegalHolidays,
+  holidays: PACK_CODE.holidays['ky.legal_holidays'],
   counting: KY_COUNTING,
   licenseTypes: KY_LICENSE_TYPES,
   defaultLicenseType: kyDefaultLicenseType,

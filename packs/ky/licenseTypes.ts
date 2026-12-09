@@ -11,7 +11,13 @@ export const KY_LICENSE_TYPES: readonly LicenseTypeGroup[] = [
   },
 ]
 
-const DEFAULT_BY_TYPE: ReadonlyMap<string, string> = new Map([['EL', 'Electrical contractor']])
+export const KY_DEFAULT_LICENSE_TYPES: Readonly<Record<string, string>> = {
+  EL: 'Electrical contractor',
+}
+
+const DEFAULT_BY_TYPE: ReadonlyMap<string, string> = new Map(
+  Object.entries(KY_DEFAULT_LICENSE_TYPES),
+)
 
 export function kyDefaultLicenseType(applicationTypeKey: string): string | null {
   return DEFAULT_BY_TYPE.get(applicationTypeKey) ?? null
