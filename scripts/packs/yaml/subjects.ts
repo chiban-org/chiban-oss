@@ -80,12 +80,26 @@ const actionParams: Finder = (groups, tree) => {
   return [...at, 'action', ...inAction]
 }
 
-const firstTransition: Finder = ([key], tree) => {
-  for (const [l, value] of listAt(tree, LIFECYCLES).entries()) {
-    const t = nthIndex(listAt(value, ['transitions']), fieldIs('key', key), 0)
-    if (t !== null) return [...LIFECYCLES, l, 'transitions', t]
+type TransitionMatch = (transition: unknown, detail: string) => boolean
+
+function transitionWhere(match: TransitionMatch): Finder {
+  return ([key, detail = ''], tree) => {
+    const wanted = (t: unknown) => child(t, 'key') === key && match(t, detail)
+    for (const [l, value] of listAt(tree, LIFECYCLES).entries()) {
+      const t = nthIndex(listAt(value, ['transitions']), wanted, 0)
+      if (t !== null) return [...LIFECYCLES, l, 'transitions', t]
+    }
+    return null
   }
-  return null
+}
+
+const firstTransition = transitionWhere(() => true)
+
+function listEffectNames(field: 'rule' | 'field'): TransitionMatch {
+  return (t, detail) =>
+    listAt(t, ['effects']).some(
+      (e) => child(e, 'type') === 'start_clocks_from_list' && child(e, field) === detail,
+    )
 }
 
 const constraint: Finder = (groups, tree) =>
@@ -144,6 +158,18 @@ export const SUBJECTS: readonly Subject[] = [
   { pattern: /^lifecycle ([^\s@]+)@(\d+): state ([^\s:,]+)/, find: lifecyclePart('states') },
   { pattern: /^lifecycle ([^\s@]+)@(\d+)(?::| uses clock )/, find: lifecycle },
   { pattern: /^Lifecycle ([^\s@]+)@(\d+)/, find: lifecycle },
+  {
+    pattern: /^transition ([^\s:]+): instanceField (\S+) /,
+    find: transitionWhere((t, detail) => child(t, 'instanceField') === detail),
+  },
+  {
+    pattern: /^transition ([^\s:]+): start_clocks_from_list names clock ([^\s,]+),/,
+    find: transitionWhere(listEffectNames('rule')),
+  },
+  {
+    pattern: /^transition ([^\s:]+): start_clocks_from_list field (\S+) /,
+    find: transitionWhere(listEffectNames('field')),
+  },
   { pattern: /^transition ([^\s:]+):/, find: firstTransition },
   { pattern: /^classification ([^\s:]+)[: ]/, find: item([M, 'classifications']) },
   {

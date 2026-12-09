@@ -114,4 +114,19 @@ describe('the state packs as the generator loads them', () => {
         /^packs\/nh\/lifecycles\/boards\.yaml:48:\d+ lifecycle nh\.planning_board@1: transition accept action body_vote params are invalid at thresholds\.0$/,
       ),
     ]))
+
+  it('locates a transition issue in the lifecycle that has it', async () =>
+    expect(
+      issuesOf(
+        await loadStatePack('nh', {
+          'lifecycles/boards.yaml': (t) =>
+            t.replace(
+              '    - key: issue\n      label: Issue\n',
+              '    - key: issue\n      instanceField: missing\n      label: Issue\n',
+            ),
+        }),
+      ),
+    ).toEqual([
+      'packs/nh/lifecycles/boards.yaml:114:7 transition issue: instanceField missing is not a required field of the move',
+    ]))
 })
