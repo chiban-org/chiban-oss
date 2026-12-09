@@ -3,7 +3,7 @@ import { resolveCodeEdition } from '@/features/building/codeEdition'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { activePack, packById, withPackForTest } from '@/features/packs/registry'
 import { PackManifestSchema } from '@/features/packs/schema'
-import { appealRouteIssues } from '@/features/packs/schema/appealRoutes'
+import { packPartIssues } from '@/features/packs/schema/packPartIssues'
 import type { CivilDate } from '@/types/civilDate'
 import { ME_ABUTTER_PARAMS } from './abutters/params'
 import { ME_CODE_EDITIONS } from './codeEditions'
@@ -18,7 +18,7 @@ describe('me pack', () => {
     expect(parsed.error?.issues ?? []).toEqual([])
     withPackForTest(ME_PACK, () => {
       expect(loadPack().id).toBe('me')
-      expect(loadPack().version).toBe('0.18.0')
+      expect(loadPack().version).toBe('0.19.0')
     })
   })
 
@@ -200,6 +200,6 @@ describe('me pack', () => {
     })
   })
 
-  it('keeps every appeal route valid against the manifest', () =>
-    expect(appealRouteIssues(ME_PACK.appealRoutes, ME_PACK.manifest)).toEqual([]))
+  it('keeps every appeal route and common job valid against the manifest', () =>
+    expect(packPartIssues(PackManifestSchema.parse(ME_PACK.manifest), ME_PACK)).toEqual([]))
 })

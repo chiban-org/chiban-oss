@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 import { resolveCodeEdition } from '@/features/building/codeEdition'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { PackManifestSchema, PackRuleSchema } from '@/features/packs/schema'
-import { appealRouteIssues } from '@/features/packs/schema/appealRoutes'
+import { packPartIssues } from '@/features/packs/schema/packPartIssues'
 import type { CivilDate } from '@/types/civilDate'
 import { todayInTimeZone } from '@/types/civilDate'
 
@@ -162,6 +162,6 @@ describe('nh pack', () => {
     })
   })
 
-  it('keeps every appeal route valid against the manifest', () =>
-    expect(appealRouteIssues(NH_PACK.appealRoutes, NH_PACK.manifest)).toEqual([]))
+  it('keeps every appeal route and common job valid against the manifest', () =>
+    expect(packPartIssues(PackManifestSchema.parse(NH_PACK.manifest), NH_PACK)).toEqual([]))
 })

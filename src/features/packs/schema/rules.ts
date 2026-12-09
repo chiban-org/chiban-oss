@@ -139,10 +139,12 @@ export const RecordRuleSchema = z.object({
 
 export type RecordRule = z.infer<typeof RecordRuleSchema>
 
+export const EFFECT_RULE_EFFECTS = ['stay_enforcement_on_appeal'] as const
+
 export const EffectRuleSchema = z.object({
   ...base,
   kind: z.literal('effect'),
-  effect: z.enum(['suspend_on_appeal_of_issuance', 'stay_enforcement_on_appeal']).optional(),
+  effect: z.enum(EFFECT_RULE_EFFECTS).optional(),
   overridePolicy: OverridePolicySchema,
 })
 

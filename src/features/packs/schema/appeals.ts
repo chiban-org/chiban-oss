@@ -1,5 +1,5 @@
-import type { AppealRouteData } from '@/features/packs/schema/appealRoutes'
-import type { BoardKind } from '@/features/packs/schema/boards'
+import type { z } from 'zod'
+import type { AppealRouteData, AppealRouteWhenSchema } from '@/features/packs/schema/appealRoutes'
 
 export const APPEAL_NODE_KINDS = [
   'administrative_decision',
@@ -13,13 +13,6 @@ export const APPEAL_NODE_KINDS = [
 ] as const
 export type AppealNodeKind = (typeof APPEAL_NODE_KINDS)[number]
 
-export interface AppealRouteWhen {
-  outcome?: 'granted' | 'denied'
-  linkedComponent?: boolean
-  finalReviewBoard?: BoardKind
-  significant?: boolean
-  originalOutcome?: 'granted' | 'denied'
-  label: string
-}
+export type AppealRouteWhen = z.infer<typeof AppealRouteWhenSchema>
 
 export type AppealRoute = AppealRouteData

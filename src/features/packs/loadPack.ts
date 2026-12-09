@@ -7,47 +7,51 @@ import {
   PackManifestSchema,
   PackPartsSchema,
   type PackRule,
+  packPartsOf,
   type StatePack,
 } from '@/features/packs/schema'
-import { countingProfileIssues } from '@/features/packs/schema/countingProfiles'
+import { loadPartIssues } from '@/features/packs/schema/packPartIssues'
 
 export type Pack = PackManifestData
 
 const parsedByManifest = new WeakMap<PackManifest, Pack>()
 const checkedParts = new WeakSet<StatePack>()
 
+function invalid(issues: string[]): AppError {
+  return new AppError(ErrorIds.PACK_INVALID, 'The jurisdiction pack failed its schema', { issues })
+}
+
 function packInvalid(error: z.ZodError): AppError {
-  return new AppError(ErrorIds.PACK_INVALID, 'The jurisdiction pack failed its schema', {
-    issues: error.issues.map((i) => `${i.path.join('.')}: ${i.message}`),
-  })
+  return invalid(error.issues.map((i) => `${i.path.join('.')}: ${i.message}`))
 }
 
-function checkParts(pack: StatePack): void {
-  if (checkedParts.has(pack)) return
-  const parts = {
-    counting: pack.counting,
-    countingProfiles: pack.countingProfiles,
-    labels: pack.labels,
-    portal: pack.portal,
-  }
-  const parsed = PackPartsSchema.safeParse(parts)
+function parseParts(pack: StatePack): void {
+  const parsed = PackPartsSchema.safeParse(packPartsOf(pack))
   if (!parsed.success) throw packInvalid(parsed.error)
-  const issues = countingProfileIssues(pack)
-  if (issues.length > 0) {
-    throw new AppError(ErrorIds.PACK_INVALID, 'The jurisdiction pack failed its schema', { issues })
-  }
-  checkedParts.add(pack)
 }
 
-export function loadPack(): Pack {
-  const pack = activePack()
-  checkParts(pack)
+function crossCheckParts(pack: StatePack, manifest: Pack): void {
+  const issues = loadPartIssues(manifest, pack)
+  if (issues.length > 0) throw invalid(issues.map((i) => `${i.path.join('.')}: ${i.message}`))
+}
+
+function parsedManifest(pack: StatePack): Pack {
   const cached = parsedByManifest.get(pack.manifest)
   if (cached !== undefined) return cached
   const parsed = PackManifestSchema.safeParse(pack.manifest)
   if (!parsed.success) throw packInvalid(parsed.error)
   parsedByManifest.set(pack.manifest, parsed.data)
   return parsed.data
+}
+
+export function loadPack(): Pack {
+  const pack = activePack()
+  if (checkedParts.has(pack)) return parsedManifest(pack)
+  parseParts(pack)
+  const manifest = parsedManifest(pack)
+  crossCheckParts(pack, manifest)
+  checkedParts.add(pack)
+  return manifest
 }
 
 export function ruleByKey(pack: Pack, key: string, version?: number): PackRule {

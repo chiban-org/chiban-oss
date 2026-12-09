@@ -35,7 +35,7 @@ const at = (on: string) => new Date(`${on}T16:00:00Z`)
 const TODAY_FIRST_REQUEST_DUE = {
   ruleKey: 'nh.rtk.response',
   ruleVersion: 1,
-  packVersion: '0.18.0',
+  packVersion: '0.19.0',
   startEvent: 'rtk_request_received',
   startDate: '2026-10-30',
   countingMethod:

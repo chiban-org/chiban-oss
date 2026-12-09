@@ -26,6 +26,16 @@ const MALFORMED: [string, Record<string, unknown>, string][] = [
     { portal: { ...XX_PACK.portal, officeClassifications: [7] } },
     'portal.officeClassifications.0',
   ],
+  [
+    'parcelIdFormats',
+    { parcelIdFormats: [{ ...XX_PACK.parcelIdFormats[0], width: null }] },
+    'parcelIdFormats.0',
+  ],
+  [
+    'spatial',
+    { spatial: { projectedSrid: 'NAD83', label: 'Vellmora grid' } },
+    'spatial.projectedSrid',
+  ],
 ]
 
 describe('loadPack', () => {

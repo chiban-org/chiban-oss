@@ -139,10 +139,13 @@ function fromIssues(r: AppealRouteData, lifecycles: Lifecycles, clocks: Readonly
   return []
 }
 
-export function appealRouteIssues(routes: readonly unknown[], m: PackManifestData): string[] {
+export function appealRouteIssuesByRoute(
+  routes: readonly unknown[],
+  m: PackManifestData,
+): string[][] {
   const lifecycles = m.lifecycles ?? []
   const clocks = new Set(clockRulesOf(m).map((r) => r.key))
-  return routes.flatMap((raw, index) => {
+  return routes.map((raw, index) => {
     const parsed = AppealRouteSchema.safeParse(raw)
     if (!parsed.success) return [`appealRoute ${index}: does not parse`]
     const r = parsed.data
@@ -158,4 +161,8 @@ export function appealRouteIssues(routes: readonly unknown[], m: PackManifestDat
       ...nodeIssues(r),
     ]
   })
+}
+
+export function appealRouteIssues(routes: readonly unknown[], m: PackManifestData): string[] {
+  return appealRouteIssuesByRoute(routes, m).flat()
 }

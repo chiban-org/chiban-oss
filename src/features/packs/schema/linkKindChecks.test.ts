@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { LINK_KEY, manifestOfLink, REACH } from '@/features/packs/probes/linkKindFixtures'
 import { packById } from '@/features/packs/registry'
-import type { LinkKind, PackManifest } from '@/features/packs/schema'
+import { type LinkKind, type PackManifest, PackManifestSchema } from '@/features/packs/schema'
 import { appealRouteIssues } from '@/features/packs/schema/appealRoutes'
 import type { MemberFilter } from '@/features/packs/schema/linkKindFields'
+import { packPartIssues } from '@/features/packs/schema/packPartIssues'
 import { XX_PACK } from '@/test/packs/xx'
 import { XX_LIFECYCLE } from '@/test/packs/xx/lifecycle'
 import { XX_APPEAL_MANIFEST, XX_ROUTE } from '@/test/packs/xx/phaseFourFields'
@@ -104,11 +105,11 @@ describe('the real packs and the base xx pack', () => {
   it.each(['nh', 'me', 'ky'])('adds no issue to %s', (id) => {
     const pack = packById(id)
     expect(issuesOf(pack.manifest)).toEqual([])
-    expect(appealRouteIssues(pack.appealRoutes, pack.manifest)).toEqual([])
+    expect(packPartIssues(PackManifestSchema.parse(pack.manifest), pack)).toEqual([])
   })
 
   it('adds no issue to the base xx pack', () => {
     expect(issuesOf(XX_PACK.manifest)).toEqual([])
-    expect(appealRouteIssues(XX_PACK.appealRoutes, XX_PACK.manifest)).toEqual([])
+    expect(packPartIssues(PackManifestSchema.parse(XX_PACK.manifest), XX_PACK)).toEqual([])
   })
 })

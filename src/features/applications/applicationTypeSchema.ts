@@ -15,13 +15,11 @@ export function isApplicationClassification(key: string): boolean {
   )
 }
 
-const ApplicationTypeBodyShape = z.object({
+export const ApplicationTypeBodyFields = z.object({
   key: z.string().min(1),
   label: z.string().min(1),
   prefix: z.string().regex(/^[A-Z]{1,4}$/, 'Use one to four capital letters, such as BP.'),
-  classification: z
-    .string({ error: CLASSIFICATION_REQUIRED })
-    .refine(isApplicationClassification, CLASSIFICATION_REQUIRED),
+  classification: z.string({ error: CLASSIFICATION_REQUIRED }),
   formKey: z.string().min(1),
   feeScheduleKey: z.string().min(1),
   conditionLibraryKey: z.string().min(1),
@@ -53,6 +51,12 @@ const ApplicationTypeBodyShape = z.object({
   }),
   documents: z.array(DocumentItemSchema).optional(),
   reportFields: z.array(z.string().regex(/^[a-z][a-z0-9_]*$/)).optional(),
+})
+
+const ApplicationTypeBodyShape = ApplicationTypeBodyFields.extend({
+  classification: z
+    .string({ error: CLASSIFICATION_REQUIRED })
+    .refine(isApplicationClassification, CLASSIFICATION_REQUIRED),
 })
 
 export function boardKindOf(classification: string | undefined): string | null {
