@@ -48,6 +48,16 @@ describe('emitPackFiles', () => {
         ],
       }),
     ).toThrow('emit: manifest.rules item 1 differs from the source'))
+  it('takes layout items that differ from the source only by undefined keys', () =>
+    expect(
+      emitPackFiles(SOURCE, {
+        ...LAYOUT,
+        'manifest.rules': [
+          { file: 'rules/a.yaml', items: [{ key: 'xx.a', onlyWhen: undefined }, { key: 'xx.b' }] },
+          { file: 'rules/b.yaml', items: [{ key: 'xx.c' }] },
+        ],
+      }).get('rules/a.yaml'),
+    ).toBe('- key: xx.a\n- key: xx.b\n'))
   it('refuses a layout path the source does not hold', () =>
     expect(() => emitPackFiles(SOURCE, { portal: 'portal.yaml' })).toThrow(
       'emit: portal is not in the source',

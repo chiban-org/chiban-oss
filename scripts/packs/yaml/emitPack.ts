@@ -16,6 +16,15 @@ function valueAt(source: unknown, path: readonly string[]): unknown {
   return path.reduce<unknown>((node, key) => new Map(entriesOf(node)).get(key), source)
 }
 
+function written(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(written)
+  const entries = entriesOf(value)
+  if (entries.length === 0) return value
+  return Object.fromEntries(
+    entries.filter(([, v]) => v !== undefined).map(([k, v]) => [k, written(v)]),
+  )
+}
+
 function listFiles(
   path: readonly string[],
   value: unknown,
@@ -27,7 +36,7 @@ function listFiles(
     throw emitRefusal(path, `files hold ${items.length} items, the source holds ${value.length}`)
   }
   items.forEach((item, i) => {
-    if (!isDeepStrictEqual(item, value.at(i)))
+    if (!isDeepStrictEqual(written(item), written(value.at(i))))
       throw emitRefusal(path, `item ${i} differs from the source`)
   })
   return files.map((f) => [f.file, emitYaml(f.items)] as const)
