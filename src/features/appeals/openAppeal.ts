@@ -20,6 +20,7 @@ import { shapeOf } from '@/features/packs/schema/linkKindFields'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 import { challengeNodeOf, followedNodeId, hasCourtPetitionOn } from './challengeNodes'
+import { challengesAnIssue } from './issuingMove'
 import { filedAfterMoveWindow } from './moveWindow'
 import { type LockedParent, lockedParent } from './openParent'
 import { startOverdueWindow } from './overdueWindow'
@@ -75,7 +76,10 @@ async function refusal(
 ): Promise<OpenAppealError | null> {
   const { filedOn } = filing
   if (compareCivil(filedOn, parent.occurredOn) < 0) return 'before_parent'
-  const issuance = 'transitions' in route.from && parent.case.kind === 'application'
+  const issuance =
+    'transitions' in route.from &&
+    parent.case.kind === 'application' &&
+    (await challengesAnIssue(tx, parent.targetTransitionId))
   if (issuance && !(await parentActive(tx, parent))) return 'not_issued'
   const late = filing.appealsPermit ? await filingDateRefusal(tx, parent, filedOn) : null
   if (late !== null) return late

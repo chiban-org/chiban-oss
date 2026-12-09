@@ -6,6 +6,7 @@ import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
 import { packRoles } from '@/features/packs/roles'
 import type { AppealRoute } from '@/features/packs/schema'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
+import { challengesAnIssue } from './issuingMove'
 import type { LockedParent } from './openParent'
 import { acceptsAppealOnCases } from './permitAcceptance'
 
@@ -14,7 +15,7 @@ export async function appealsThePermit(
   parent: LockedParent,
   route: AppealRoute,
 ): Promise<boolean> {
-  if ('transitions' in route.from) return true
+  if ('transitions' in route.from) return await challengesAnIssue(tx, parent.targetTransitionId)
   if (route.node !== 'board_appeal' || parent.node?.kind !== 'administrative_decision') return false
   const row = await loadCaseRow(tx, parent.case)
   return (

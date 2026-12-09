@@ -14,6 +14,7 @@ import { loadPack } from '@/features/packs/loadPack'
 import type { LifecycleTransition } from '@/features/packs/schema'
 import { type CivilDate, compareCivil } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
+import { issuedUnderItsVersion } from './issuingMove'
 import { type OpenAppealError, openAppeal } from './openAppeal'
 import { acceptsAppealOnCases } from './permitAcceptance'
 import {
@@ -57,12 +58,8 @@ const permitRef = (id: string): CaseRef => ({ kind: 'application', id })
 
 async function liveIssueMove(tx: DbOrTx, app: ApplicationContext) {
   if (app.lifecycleKey === null || app.lifecycleVersion === null) return undefined
-  const lifecycle = pinnedLifecycle(loadPack(), app.lifecycleKey, app.lifecycleVersion)
-  const issuing = new Set(
-    lifecycle.transitions.filter((t) => t.purpose === 'issue').map((t) => t.key),
-  )
   return (await caseTransitionsFor(tx, permitRef(app.id)))
-    .filter((m) => m.supersededAt === null && issuing.has(m.transitionKey))
+    .filter((m) => m.supersededAt === null && issuedUnderItsVersion(m))
     .at(-1)
 }
 
