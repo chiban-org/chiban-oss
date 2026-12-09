@@ -93,7 +93,7 @@ For what a suspended permit means for the application, see [the life of an appli
 An appeal recorded against a permit or an administrative decision gets a page of its own. Open it with **Open the appeal** in the permit's list of appeals, or from the **Appeal** column under **Boards**, **Appeals**. The page names the appeal, who filed it and when, and shows:
 
 - the stage the appeal is in, such as **Filed** or **Decided by the board**;
-- any hold it has placed on the permit, with the date it started;
+- the cases it is linked to, such as the permit it appeals;
 - the clocks running on the appeal;
 - each step recorded on it, in order.
 

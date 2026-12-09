@@ -69,7 +69,7 @@ When every item shows **On time**, the **Next step** box on the hearing page off
 
 After the meeting has taken place, the **Next step** box offers **Mark the hearing held**. Before the meeting it says to mark the hearing held after the meeting on that date.
 
-Enter the **Date held**. It starts as the meeting date and can be that date or any date up to today. Chiban refuses a date before the meeting or in the future. Once the hearing is held, a **Record the decision** section opens on the same page.
+Enter the **Date held**. It starts as the meeting date and can be that date or any date up to today. Chiban refuses a date before the meeting or in the future. Under **Participants** you can list the people who took part, one per line, with their name, an address if you have one, and whether they spoke or wrote in, such as "Pat Rowe | oral" or "Pat Rowe | 4 Elm Street | written". Once the hearing is held, a **Record the decision** section opens on the same page.
 
 ## Continue a hearing to another meeting
 

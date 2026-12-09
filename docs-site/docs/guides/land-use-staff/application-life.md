@@ -21,6 +21,7 @@ Open an application from the **Applications** list, from **Today**, from a parce
 - **The stage strip** shows where the permit is. A building permit goes **Submitted**, **Complete**, **Review**, **Decided**, **Issued**, **Inspections**, **Closed**. Other types have a shorter strip, and a board application has its own, such as **Filed**, **Accepted**, **Hearing**, **Decision**, **Appeal period**.
 - **Do this now** holds the next step and, when it can be done on the spot, the form for it. When the next move is the applicant's, such as paying a fee, the card says so and still gives you the payment form for when they are at the counter.
 - **Requirements** lists what must be true before the next moves. Each is marked **Done** or **Not done** with the reason, and a **Not done** requirement that you can act on has its own button.
+- **Below the requirements**, a section headed with the current stage, such as **Under review**, lists the clocks running, any linked cases and each step recorded so far, then a form for each move the stage allows. A move that is recorded elsewhere, such as a board decision, says where to record it instead.
 - **The side panel** shows **Due next**, **Responsible**, the parcel, and the dates received, complete and issued. **More actions** holds the rarer moves. **See what the public sees** opens the public view of the record.
 - **The panels below** hold **Fees and payments**, **State license check** for trade permits, **Documents**, **Reviewers**, **Clocks**, **Staff notes**, **Conditions** and the rest.
 

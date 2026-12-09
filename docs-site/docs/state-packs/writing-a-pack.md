@@ -213,7 +213,7 @@ A clock's `consequence.kind` is one of `none_stated`, `issuance_blocked`, `lapse
 
 Every case Chiban keeps runs on a lifecycle that the pack declares: the states a case can be in, the moves between them, who may make each move, what staff record with it and what follows from it. The engine runs what the pack declares and never names a state itself.
 
-The lifecycle files are listed under `manifest.lifecycles` in `pack.yaml`. Each lifecycle has a `key` (the pack prefix, a dot and a name), an integer `version`, a `caseKind`, an `initial` state, its `states` and its `transitions`. A lifecycle for anything other than applications also lists the clock rules its cases can run under `clockRules`. This is the start of New Hampshire's records request lifecycle, in `lifecycles/records.yaml`:
+The lifecycle files are listed under `manifest.lifecycles` in `pack.yaml`. Each lifecycle has a `key` (the pack prefix, a dot and a name), an integer `version`, a `caseKind`, an `initial` state, its `states` and its `transitions`. A lifecycle for anything other than applications may list the clock rules its cases can run under `clockRules`. This is the start of New Hampshire's records request lifecycle, in `lifecycles/records.yaml`:
 
 ```yaml
 - key: nh.records_request
@@ -311,7 +311,7 @@ A transition is a move from one or more states. Its fields:
 
 The reserved actors are `operation_of_law`, `applicant`, `town_clerk`, `state_agency`, `official`, `court`, `third_party_reviewer`, `third_party_inspector` and `other_local_government`. The reserved events are `received`, `completed`, `issued` and `decided`, and the engine records others itself, such as `hearing_held`. An event of the pack's own is declared under `events` with a key and a label, as Maine and Kentucky do in `events.yaml`. A clock that starts on, is cancelled by or is met by an event that nothing emits fails with a message saying so.
 
-The step types are `staff_action`, `completeness`, `body_vote`, `hearing`, `notice`, `transmittal`, `letter`, `service`, `payment`, `court_ruling`, `review_request`, `inspection_result`, `record_lapse`, `elect_version` and `party_binding`, with their parameters in `src/features/lifecycle/steps/params.ts`. The effects are in `src/features/lifecycle/effects/params.ts`. The further steps and effects for clocks, money, other cases, votes and parties are in `src/features/lifecycle/vocabulary`, one module for each area. A parameter the step or effect does not know fails with its file and line, as an unknown key does anywhere else.
+The step types are `staff_action`, `completeness`, `body_vote`, `hearing`, `notice`, `transmittal`, `letter`, `service`, `payment`, `court_ruling`, `review_request`, `inspection_result`, `record_lapse`, `elect_version` and `party_binding`, with their parameters in `src/features/lifecycle/steps/params.ts`. The effects are in `src/features/lifecycle/effects/params.ts`. The further steps and effects are in `src/features/lifecycle/vocabulary`, in a folder for each area, such as `clockExtensions`, `refunds`, `fines` and `votes`. A parameter the step or effect does not know fails with its file and line, as an unknown key does anywhere else.
 
 ### Holds, links and disclosure
 

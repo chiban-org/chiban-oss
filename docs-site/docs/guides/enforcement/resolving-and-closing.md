@@ -25,7 +25,7 @@ Open **More** on the finding and choose **Withdraw**. **Why it is withdrawn** is
 
 ## Close the case
 
-A **Resolved** or **No violation found** case shows **Close the case**. Choose it, enter the **Reason for closing**, and confirm. The case then shows **Closed**, with the date, and cannot be moved to another status.
+A **Resolved** or **No violation found** case shows **Close the case**. Choose it, enter the **Reason for closing** and the **Date closed**, which starts as today, and confirm. The case then shows **Closed**, with that date, and cannot be moved to another status.
 
 The demo has no resolved or closed case, so its **Closed** tab is empty.
 
@@ -33,6 +33,6 @@ The demo has no resolved or closed case, so its **Closed** tab is empty.
 
 A case starts private to town staff. To show it, open **Visibility** and choose **Show the case on the public site**, then write a **Public summary**. The public page for the parcel then shows the case number, status, dates, the summary, the public complaint text, the provisions cited and the numbers of issued orders. Photos and other documents stay private until you show them one at a time.
 
-Each complaint on the case needs public text first. Under **Complaints**, **Write the public text** and remove anything that could identify the complainant. Chiban refuses to publish while any complaint has none. To take a case off the site, choose **Hide the case from the public site**.
+Each complaint on the case needs public text first. Under **Complaints**, **Write the public text** and remove anything that could identify the complainant. Chiban refuses to publish while any complaint has none. To take a case off the site, enter the **Reason for hiding the case** and choose **Hide the case from the public site**. The reason is kept with the case.
 
 **See what the public sees** on the case opens the public page.
