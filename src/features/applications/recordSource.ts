@@ -1,4 +1,4 @@
-import { and, inArray, ne } from 'drizzle-orm'
+import { and, inArray, ne, not } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
 import { applications, certificatesOfOccupancy } from '@/db/schema'
 import {
@@ -9,6 +9,7 @@ import { applicationChipStatus } from '@/features/applications/chipStatus'
 import { expiryDates } from '@/features/applications/expiryDates'
 import { withStageFacts } from '@/features/applications/stageFacts'
 import { getVersion } from '@/features/config/store'
+import { withheldByDeclaredRuleSql } from '@/features/disclosure/withheld'
 import { isSuspendedApplication } from '@/features/lifecycle/applicationStanding'
 import { type ApplicationStatus, applicationStatusOf } from '@/features/lifecycle/caseStatus'
 import type { StateCategory } from '@/features/packs/schema/stateCategories'
@@ -87,7 +88,11 @@ export async function summarizeApplications(
       .select()
       .from(applications)
       .where(
-        and(inArray(applications.id, ids), full ? undefined : ne(applications.state, 'draft')),
+        and(
+          inArray(applications.id, ids),
+          full ? undefined : ne(applications.state, 'draft'),
+          full ? undefined : not(withheldByDeclaredRuleSql('application', applications.id)),
+        ),
       ),
   )
   const certificates = await db

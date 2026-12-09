@@ -9,6 +9,7 @@ import { loadMunicipalitiesPanel } from '@/features/boards/municipalitiesPanel'
 import { loadBoardPanel } from '@/features/boards/panelData'
 import { counterIntakeLine } from '@/features/counter/intake/intakeProvenance'
 import { loadStandaloneDeterminations } from '@/features/determinations/standaloneForms'
+import { withheldByDeclaredRule } from '@/features/disclosure/withheld'
 import { loadApplicationHearingsPanel } from '@/features/hearings/applicationPanel'
 import { inspectableTypes } from '@/features/inspections/eligibility'
 import { returnedCheckNotices } from '@/features/ledger/balanceNotice'
@@ -48,6 +49,7 @@ export async function loadAll(ctx: StaffContext, applicationId: string) {
     caseSections,
     municipalities,
     followUpPanels,
+    publicWithheld,
   ] = await Promise.all([
     loading,
     loading.then((v) => (v === null ? null : loadRecordsData(ctx, applicationId, v.projectId))),
@@ -75,6 +77,7 @@ export async function loadAll(ctx: StaffContext, applicationId: string) {
     loadCaseSections(ctx, applicationId),
     loadMunicipalitiesPanel(ctx.db, ctx.actor, applicationId, ctx.signal),
     loadFollowUpsData(ctx, applicationId),
+    withheldByDeclaredRule(ctx.db, { kind: 'application', id: applicationId }),
   ])
   if (view === null || records === null) return null
   return {
@@ -98,6 +101,7 @@ export async function loadAll(ctx: StaffContext, applicationId: string) {
     determinations,
     caseSections,
     municipalities,
+    publicWithheld,
     ...followUpPanels,
   }
 }

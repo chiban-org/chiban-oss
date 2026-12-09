@@ -69,7 +69,11 @@ export function RecordFrame({
         status={status}
         lead={view.projectTitle}
         summary={<RecordSummary view={view} plan={plan} board={ready.board !== null} />}
-        actions={<SeePublicLink href={applicationPublicHref(view)} />}
+        actions={
+          <SeePublicLink
+            href={applicationPublicHref({ ...view, withheld: ready.publicWithheld })}
+          />
+        }
       />
       {view.resubmissionWarning === null ? null : <p role="note">{view.resubmissionWarning}</p>}
       <RecordLayout
