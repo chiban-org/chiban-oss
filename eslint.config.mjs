@@ -12,6 +12,7 @@ export default tseslint.config(
       '.claude/**',
       '.worktrees/**',
       'docs-site/**',
+      'packs/*/generated/**',
       'next-env.d.ts',
       'dist/**',
       'build/**',

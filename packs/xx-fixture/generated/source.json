@@ -1,0 +1,2703 @@
+{
+  "manifest": {
+    "id": "xx",
+    "version": "0.19.0",
+    "rules": [
+      {
+        "kind": "clock",
+        "key": "xx.bp.decision",
+        "version": 1,
+        "label": "Building permit decision deadline",
+        "citation": {
+          "label": "Vellmora Permit Act 4",
+          "url": "https://laws.example/vellmora/permit-act"
+        },
+        "clockType": "action_due",
+        "whose": "official",
+        "startEvent": "application_completed",
+        "satisfiedBy": [
+          "decided",
+          "issued"
+        ],
+        "length": {
+          "unit": "days",
+          "value": 21
+        },
+        "direction": "after",
+        "consequence": {
+          "kind": "none_stated",
+          "text": "The act states no consequence."
+        },
+        "extension": {
+          "allowed": false,
+          "note": "The act provides no extension."
+        },
+        "waivable": false,
+        "overridePolicy": {
+          "policy": "fixed"
+        }
+      },
+      {
+        "kind": "clock",
+        "key": "xx.rtk.response",
+        "version": 1,
+        "label": "First response to a records request",
+        "citation": {
+          "label": "Vellmora Records Act 2",
+          "url": "https://laws.example/vellmora/records-act"
+        },
+        "clockType": "action_due",
+        "whose": "official",
+        "startEvent": "rtk_request_received",
+        "satisfiedBy": [
+          "decided",
+          "rtk_time_statement"
+        ],
+        "length": {
+          "unit": "business_days",
+          "value": 10
+        },
+        "direction": "after",
+        "consequence": {
+          "kind": "none_stated",
+          "text": "The request shows as overdue."
+        },
+        "extension": {
+          "allowed": false,
+          "note": "The act provides no extension."
+        },
+        "waivable": false,
+        "overridePolicy": {
+          "policy": "fixed"
+        }
+      },
+      {
+        "kind": "effect",
+        "key": "xx.appeal.suspension",
+        "version": 1,
+        "label": "Held while an appeal is heard",
+        "citation": {
+          "label": "Vellmora Permit Act 9",
+          "url": "https://laws.example/vellmora/permit-act"
+        },
+        "overridePolicy": {
+          "policy": "fixed"
+        }
+      },
+      {
+        "kind": "clock",
+        "key": "xx.rtk.stated_time",
+        "version": 1,
+        "label": "Time the town stated it needs for a records request",
+        "citation": {
+          "label": "Vellmora Records Act 3",
+          "url": "https://laws.example/vellmora/records-act"
+        },
+        "clockType": "action_due",
+        "whose": "official",
+        "startEvent": "rtk_time_statement",
+        "satisfiedBy": [
+          "decided"
+        ],
+        "length": {
+          "unit": "stated_date"
+        },
+        "direction": "after",
+        "consequence": {
+          "kind": "none_stated",
+          "text": "The request shows as overdue."
+        },
+        "extension": {
+          "allowed": false,
+          "note": "The act provides no extension."
+        },
+        "waivable": false,
+        "overridePolicy": {
+          "policy": "fixed"
+        }
+      },
+      {
+        "kind": "clock",
+        "key": "xx.zba.hearing",
+        "version": 1,
+        "label": "Variance hearing deadline",
+        "citation": {
+          "label": "Vellmora Permit Act 7",
+          "url": "https://laws.example/vellmora/permit-act"
+        },
+        "clockType": "action_due",
+        "whose": "board",
+        "startEvent": "application_received",
+        "length": {
+          "unit": "days",
+          "value": 45
+        },
+        "direction": "after",
+        "consequence": {
+          "kind": "none_stated",
+          "text": "The application shows as overdue."
+        },
+        "extension": {
+          "allowed": false,
+          "note": "The act provides no extension."
+        },
+        "waivable": false,
+        "overridePolicy": {
+          "policy": "fixed"
+        }
+      },
+      {
+        "kind": "clock",
+        "key": "xx.zba.notice_lead",
+        "version": 1,
+        "label": "Variance hearing notice lead",
+        "citation": {
+          "label": "Vellmora Permit Act 8",
+          "url": "https://laws.example/vellmora/permit-act"
+        },
+        "clockType": "notice_lead",
+        "whose": "board",
+        "startEvent": "acceptance_meeting_set",
+        "length": {
+          "unit": "days",
+          "value": 10
+        },
+        "direction": "before",
+        "consequence": {
+          "kind": "notice_defective",
+          "text": "Notice later than this is defective."
+        },
+        "extension": {
+          "allowed": false,
+          "note": "The act sets the minimum notice period."
+        },
+        "waivable": false,
+        "overridePolicy": {
+          "policy": "minimum",
+          "floor": 10
+        }
+      },
+      {
+        "kind": "notice_requirement",
+        "key": "xx.zba.notice.mail",
+        "version": 1,
+        "label": "Variance mailed notice to the parties",
+        "citation": {
+          "label": "Vellmora Permit Act 8",
+          "url": "https://laws.example/vellmora/permit-act"
+        },
+        "channel": "verified_mail",
+        "recipients": {
+          "roles": [
+            "applicant",
+            "abutter_owner"
+          ]
+        },
+        "leadRuleKey": "xx.zba.notice_lead",
+        "stage": "before_hearing",
+        "overridePolicy": {
+          "policy": "fixed"
+        }
+      },
+      {
+        "kind": "cease_and_desist",
+        "key": "xx.enf.order_zoning",
+        "version": 1,
+        "label": "Zoning order to stop",
+        "citation": {
+          "label": "Vellmora Enforcement Act 3",
+          "url": "https://laws.example/vellmora/enforcement-act"
+        },
+        "contentFields": [
+          "provisions",
+          "facts",
+          "inspectionDate",
+          "correctiveAction",
+          "correctiveDeadline",
+          "motionNotice",
+          "lienWarning"
+        ],
+        "issuerMustBeDesignated": false,
+        "recipientRoles": [
+          "record_owner",
+          "owner_agent",
+          "taxpayer",
+          "occupying_tenant",
+          "person_in_control",
+          "mortgagee_of_record"
+        ],
+        "ownerRoles": [
+          "record_owner"
+        ],
+        "personalServerRoles": [
+          "sheriff",
+          "deputy_sheriff",
+          "local_police_officer",
+          "constable"
+        ],
+        "ownerNotFoundFallback": {
+          "posting": true,
+          "publicationWeeks": 2
+        },
+        "answerRuleKey": "xx.enf.answer",
+        "courtFilingLeadDays": 3,
+        "judgmentAppealRuleKey": "xx.enf.answer",
+        "penaltyRuleKey": "xx.enf.penalty",
+        "lifecycle": "xx.order",
+        "overridePolicy": {
+          "policy": "fixed"
+        }
+      },
+      {
+        "kind": "cease_and_desist",
+        "key": "xx.enf.order_building",
+        "version": 1,
+        "label": "Building code order to stop",
+        "citation": {
+          "label": "Vellmora Enforcement Act 3",
+          "url": "https://laws.example/vellmora/enforcement-act"
+        },
+        "contentFields": [
+          "provisions",
+          "facts",
+          "inspectionDate",
+          "correctiveAction",
+          "correctiveDeadline",
+          "motionNotice",
+          "lienWarning"
+        ],
+        "issuerMustBeDesignated": false,
+        "recipientRoles": [
+          "record_owner",
+          "owner_agent",
+          "taxpayer",
+          "occupying_tenant",
+          "person_in_control",
+          "mortgagee_of_record"
+        ],
+        "ownerRoles": [
+          "record_owner"
+        ],
+        "personalServerRoles": [
+          "sheriff",
+          "deputy_sheriff",
+          "local_police_officer",
+          "constable"
+        ],
+        "ownerNotFoundFallback": {
+          "posting": true,
+          "publicationWeeks": 2
+        },
+        "answerRuleKey": "xx.enf.answer",
+        "courtFilingLeadDays": 3,
+        "judgmentAppealRuleKey": "xx.enf.answer",
+        "penaltyRuleKey": "xx.enf.penalty",
+        "lifecycle": "xx.order",
+        "overridePolicy": {
+          "policy": "fixed"
+        }
+      },
+      {
+        "kind": "clock",
+        "key": "xx.enf.answer",
+        "version": 1,
+        "label": "Answer to an order",
+        "citation": {
+          "label": "Vellmora Enforcement Act 4",
+          "url": "https://laws.example/vellmora/enforcement-act"
+        },
+        "clockType": "filing_window",
+        "whose": "third_party",
+        "startEvent": "order_served",
+        "length": {
+          "unit": "days",
+          "value": 15
+        },
+        "direction": "after",
+        "consequence": {
+          "kind": "none_stated",
+          "text": "The order stands."
+        },
+        "extension": {
+          "allowed": false,
+          "note": "The act provides no extension."
+        },
+        "waivable": false,
+        "overridePolicy": {
+          "policy": "fixed"
+        }
+      },
+      {
+        "kind": "civil_penalty",
+        "key": "xx.enf.penalty",
+        "version": 1,
+        "label": "Daily penalty",
+        "citation": {
+          "label": "Vellmora Enforcement Act 5",
+          "url": "https://laws.example/vellmora/enforcement-act"
+        },
+        "model": "fixed_daily",
+        "firstOffenseCentsPerDay": 5000,
+        "subsequentCentsPerDay": 10000,
+        "accrual": "after_earlier_of_conviction_or_written_notice",
+        "imposedBy": "court",
+        "overridePolicy": {
+          "policy": "fixed"
+        }
+      }
+    ],
+    "classifications": [
+      {
+        "key": "xx.building_permit",
+        "lifecycleKey": "xx.permit",
+        "label": "Building permit",
+        "mandatoryRuleKeys": [
+          "xx.bp.decision"
+        ],
+        "boardKind": null,
+        "abutters": null,
+        "noticeRequirementKeys": [],
+        "requiredSubsteps": [],
+        "directIssueAllowed": false,
+        "hearing": "required",
+        "recordingRequired": false,
+        "appealRights": "A decision may be appealed under Vellmora Permit Act 9."
+      },
+      {
+        "key": "xx.trade_permit",
+        "lifecycleKey": "xx.permit",
+        "label": "Trade permit",
+        "mandatoryRuleKeys": [],
+        "boardKind": null,
+        "abutters": null,
+        "noticeRequirementKeys": [],
+        "requiredSubsteps": [],
+        "directIssueAllowed": true,
+        "hearing": "required",
+        "recordingRequired": false,
+        "appealRights": "A decision may be appealed under Vellmora Permit Act 9."
+      },
+      {
+        "key": "xx.board_variance",
+        "lifecycleKey": "xx.board_hearing",
+        "label": "Variance",
+        "mandatoryRuleKeys": [
+          "xx.zba.hearing",
+          "xx.zba.notice_lead"
+        ],
+        "boardKind": "review_panel",
+        "abutters": {
+          "strategyKey": "nh.abutters.adjacency_projection",
+          "resolverKey": "nh.recipients.v1",
+          "roles": [
+            "applicant",
+            "abutter_owner"
+          ],
+          "conditionalRoles": []
+        },
+        "noticeRequirementKeys": [
+          "xx.zba.notice.mail"
+        ],
+        "requiredSubsteps": [
+          {
+            "state": "under_review",
+            "key": "hearing"
+          }
+        ],
+        "directIssueAllowed": false,
+        "hearing": "required",
+        "recordingRequired": false,
+        "appealRights": "A decision may be appealed under Vellmora Permit Act 9."
+      }
+    ],
+    "codeEditions": [
+      {
+        "key": "xx.edition.base",
+        "label": "Vellmora building code, first edition",
+        "status": "verified",
+        "effectiveFrom": "2000-01-01",
+        "enforcementFrom": null,
+        "components": [
+          {
+            "code": "IBC",
+            "edition": "2021"
+          }
+        ],
+        "amendmentPackages": [],
+        "electionWindow": null,
+        "citation": {
+          "label": "Vellmora Permit Act 2",
+          "url": "https://laws.example/vellmora/permit-act"
+        }
+      }
+    ],
+    "recordSeries": [
+      {
+        "key": "xx.rs.permits",
+        "version": 1,
+        "label": "Permits",
+        "citation": {
+          "label": "Vellmora Records Act 1",
+          "url": "https://laws.example/vellmora/records-act"
+        },
+        "retention": {
+          "kind": "permanent"
+        },
+        "preservation": "pdfa"
+      },
+      {
+        "key": "xx.rs.correspondence",
+        "version": 1,
+        "label": "Correspondence and enforcement files",
+        "citation": {
+          "label": "Vellmora Records Act 1",
+          "url": "https://laws.example/vellmora/records-act"
+        },
+        "retention": {
+          "kind": "duration",
+          "years": 5
+        },
+        "preservation": "original"
+      }
+    ],
+    "recordSeriesDefaults": {
+      "byClassification": {
+        "xx.building_permit": "xx.rs.permits"
+      },
+      "byApplicationType": {}
+    },
+    "abutterParams": [
+      {
+        "key": "xx.abutters.adjacent",
+        "version": 1,
+        "citation": {
+          "label": "Vellmora Permit Act 6",
+          "url": "https://laws.example/vellmora/permit-act"
+        },
+        "captureRadiusFt": 25,
+        "adjacencyToleranceFt": 1,
+        "simplifyToleranceFt": 2,
+        "cornerTurnDeg": 30,
+        "areaFrontageToleranceFt": 5,
+        "parallelToleranceDeg": 45,
+        "onFeatureToleranceFt": 0.5,
+        "maxCrossingFt": 200,
+        "alongDepthFt": 5,
+        "tolerancesLabel": "Fictional tolerances for tests."
+      }
+    ],
+    "roles": {
+      "classifications": {
+        "buildingPermit": [
+          "xx.building_permit"
+        ],
+        "tradePermit": null,
+        "enforcement": [],
+        "plumbingInspectorOwns": []
+      },
+      "rules": {
+        "buildingPermitDecision": "xx.bp.decision",
+        "zoningOrder": "xx.enf.order_zoning",
+        "buildingCodeOrder": "xx.enf.order_building",
+        "enforcementPenalty": null,
+        "planningDecision": null,
+        "appealsDecision": null,
+        "planningCompleteness": null,
+        "appealsHearing": "xx.zba.hearing",
+        "writtenDecision": null,
+        "decisionFiling": null,
+        "appealSuspension": null,
+        "adminAppealToBoard": null,
+        "codeEditionRecord": null,
+        "codeEditionGate": null,
+        "regionalImpactGate": null,
+        "regionalImpactComment": null,
+        "regionalImpactDetermination": null,
+        "regionalImpactTransmittal": null,
+        "abutterListAge": null,
+        "filingLead": null,
+        "proximityNotice": null,
+        "appealsExercise": null,
+        "restrictionCertificate": null,
+        "officialMapUpdate": null
+      },
+      "recordSeries": {
+        "rtkCorrespondence": "xx.rs.correspondence",
+        "complaintLog": "xx.rs.correspondence",
+        "codeEnforcementFiles": "xx.rs.correspondence",
+        "publicParcelFiles": [
+          "xx.rs.permits"
+        ]
+      },
+      "ruleGroups": {
+        "building": [
+          "xx.bp."
+        ],
+        "board": [],
+        "portalBoardDeadlines": []
+      },
+      "gates": {
+        "abutterListFresh": null,
+        "varianceRecorded": null
+      },
+      "determinations": {
+        "regionalImpact": null
+      },
+      "holds": {
+        "appealSuspension": "xx.permit_suspension",
+        "enforcementSuspension": null
+      },
+      "links": {
+        "reliance": null
+      }
+    },
+    "localOptions": {
+      "options": [
+        {
+          "kind": "on_off",
+          "key": "xx.permits_issued",
+          "label": "The town issues Vellmora building permits",
+          "citation": {
+            "label": "Vellmora Permit Act 2",
+            "url": "https://laws.example/vellmora/permit-act"
+          },
+          "default": true,
+          "gates": {
+            "classifications": [
+              "xx.building_permit"
+            ],
+            "provisionKinds": []
+          }
+        },
+        {
+          "kind": "choice",
+          "key": "xx.code",
+          "label": "Vellmora code the town enforces",
+          "citation": {
+            "label": "Vellmora Permit Act 3",
+            "url": "https://laws.example/vellmora/permit-act"
+          },
+          "choices": [
+            {
+              "key": "xx.code.a",
+              "label": "Vellmora Code A"
+            },
+            {
+              "key": "xx.code.b",
+              "label": "Vellmora Code B"
+            }
+          ],
+          "none": {
+            "label": "No Vellmora code"
+          },
+          "default": "xx.code.a",
+          "gates": {
+            "classifications": [],
+            "provisionKinds": [
+              "building_code"
+            ]
+          }
+        }
+      ],
+      "townFacts": [
+        {
+          "key": "xx.households",
+          "label": "Households"
+        }
+      ],
+      "constraints": [
+        {
+          "fact": "xx.households",
+          "above": 4000,
+          "option": "xx.code",
+          "mustBe": "xx.code.b",
+          "refusal": "towns over 4000 households must enforce Vellmora Code B"
+        }
+      ]
+    },
+    "determinations": [
+      {
+        "key": "xx.wetland_buffer",
+        "label": "Wetland buffer",
+        "recordPrompt": "Record the wetland buffer determination",
+        "recordedMessage": "Wetland buffer determination recorded.",
+        "missingText": "The wetland buffer determination has not been recorded.",
+        "activityPhrase": "Recorded the wetland buffer determination",
+        "citation": {
+          "label": "Vellmora Land Act 14",
+          "url": "https://laws.example/vellmora/land-act"
+        },
+        "answers": [
+          {
+            "key": "inside",
+            "label": "Inside the wetland buffer",
+            "recordedText": "The parcel is inside the wetland buffer.",
+            "satisfies": true,
+            "requires": null
+          },
+          {
+            "key": "outside",
+            "label": "Outside the wetland buffer",
+            "recordedText": "The parcel is outside the wetland buffer.",
+            "satisfies": false,
+            "requires": null
+          }
+        ]
+      }
+    ],
+    "agencyRecipients": [
+      {
+        "key": "water_office",
+        "label": "Vellmora Water Office",
+        "shortLabel": "Water Office"
+      }
+    ],
+    "boardTypes": [
+      {
+        "key": "land_board",
+        "function": "planning",
+        "article": "a",
+        "label": "Vellmora Land Board",
+        "defaultShortName": "Land Board",
+        "shortLabel": "Land Board",
+        "abbreviation": "Land Board",
+        "description": "Fictional."
+      },
+      {
+        "key": "review_panel",
+        "function": "appeals",
+        "article": "a",
+        "label": "Vellmora Review Panel",
+        "defaultShortName": "Review Panel",
+        "shortLabel": "Review Panel",
+        "abbreviation": "Review Panel",
+        "description": "Fictional."
+      },
+      {
+        "key": "tree_council",
+        "function": "advisory",
+        "article": "a",
+        "label": "Vellmora Tree Council",
+        "defaultShortName": "Tree Council",
+        "shortLabel": "Tree Council",
+        "abbreviation": "Tree Council",
+        "description": "Fictional."
+      }
+    ],
+    "lifecycles": [
+      {
+        "key": "xx.permit",
+        "version": 1,
+        "caseKind": "application",
+        "initial": "submitted",
+        "states": [
+          {
+            "key": "submitted",
+            "label": "Submitted",
+            "category": "intake"
+          },
+          {
+            "key": "under_review",
+            "label": "Under review",
+            "category": "open"
+          },
+          {
+            "key": "decided",
+            "label": "Decided",
+            "category": "decided"
+          },
+          {
+            "key": "issued",
+            "label": "Issued",
+            "category": "active",
+            "portalLabel": "Issued"
+          },
+          {
+            "key": "closed",
+            "label": "Closed",
+            "category": "closed_approved",
+            "terminal": true
+          },
+          {
+            "key": "denied",
+            "label": "Denied",
+            "category": "closed_denied",
+            "terminal": true
+          },
+          {
+            "key": "withdrawn",
+            "label": "Withdrawn",
+            "category": "closed_other",
+            "terminal": true,
+            "portalLabel": "Withdrawn"
+          },
+          {
+            "key": "expired",
+            "label": "Expired",
+            "category": "closed_other",
+            "terminal": true,
+            "portalLabel": "Expired"
+          }
+        ],
+        "transitions": [
+          {
+            "key": "complete",
+            "label": "Find complete",
+            "from": "submitted",
+            "to": "under_review",
+            "action": {
+              "type": "completeness"
+            },
+            "actors": [
+              "official"
+            ],
+            "purpose": "complete"
+          },
+          {
+            "key": "issue_at_counter",
+            "label": "Issue at the counter",
+            "from": "submitted",
+            "to": "issued",
+            "action": {
+              "type": "staff_action"
+            },
+            "actors": [
+              "official"
+            ],
+            "purpose": "issue",
+            "requiresSwitch": "xx.direct_issue"
+          },
+          {
+            "key": "decide",
+            "label": "Decide",
+            "from": "under_review",
+            "to": {
+              "approved": "decided",
+              "approved_with_conditions": "decided",
+              "denied": "denied"
+            },
+            "action": {
+              "type": "staff_action",
+              "outcomes": [
+                "approved",
+                "approved_with_conditions",
+                "denied"
+              ]
+            },
+            "actors": [
+              "official"
+            ],
+            "purpose": "decide",
+            "emits": [
+              "final_action_taken"
+            ],
+            "citation": {
+              "label": "Vellmora Permit Act 12",
+              "url": "https://laws.example/vellmora/permit-act"
+            }
+          },
+          {
+            "key": "notify_incomplete",
+            "label": "Notify of an incomplete application",
+            "from": "submitted",
+            "action": {
+              "type": "letter"
+            },
+            "actors": [
+              "official"
+            ],
+            "purpose": "notify_incomplete",
+            "emits": [
+              "incomplete_notice_sent"
+            ]
+          },
+          {
+            "key": "refuse_at_intake",
+            "label": "Refuse at intake",
+            "from": "submitted",
+            "to": "denied",
+            "action": {
+              "type": "staff_action"
+            },
+            "actors": [
+              "official"
+            ],
+            "purpose": "refuse",
+            "citation": {
+              "label": "Vellmora Permit Act 12",
+              "url": "https://laws.example/vellmora/permit-act"
+            }
+          },
+          {
+            "key": "issue",
+            "label": "Issue",
+            "from": "decided",
+            "to": "issued",
+            "action": {
+              "type": "staff_action"
+            },
+            "actors": [
+              "official"
+            ],
+            "purpose": "issue"
+          },
+          {
+            "key": "close",
+            "label": "Close",
+            "from": "issued",
+            "to": "closed",
+            "action": {
+              "type": "staff_action"
+            },
+            "actors": [
+              "official"
+            ],
+            "purpose": "close"
+          },
+          {
+            "key": "revoke",
+            "label": "Revoke",
+            "from": "issued",
+            "to": "closed",
+            "action": {
+              "type": "staff_action"
+            },
+            "actors": [
+              "official",
+              "operation_of_law"
+            ],
+            "purpose": "revoke"
+          },
+          {
+            "key": "expire",
+            "label": "Expire",
+            "from": [
+              "decided",
+              "issued"
+            ],
+            "to": "expired",
+            "action": {
+              "type": "staff_action"
+            },
+            "actors": [
+              "operation_of_law"
+            ],
+            "purpose": "expire"
+          },
+          {
+            "key": "withdraw",
+            "label": "Withdraw",
+            "from": [
+              "submitted",
+              "under_review",
+              "decided"
+            ],
+            "to": "withdrawn",
+            "action": {
+              "type": "staff_action"
+            },
+            "actors": [
+              "official"
+            ],
+            "purpose": "withdraw"
+          },
+          {
+            "key": "withdraw_by_applicant",
+            "label": "Withdraw by the applicant",
+            "from": [
+              "submitted",
+              "under_review",
+              "decided"
+            ],
+            "to": "withdrawn",
+            "action": {
+              "type": "staff_action"
+            },
+            "actors": [
+              "applicant"
+            ],
+            "purpose": "withdraw"
+          }
+        ]
+      },
+      {
+        "key": "xx.board",
+        "version": 1,
+        "caseKind": "application",
+        "initial": "submitted",
+        "states": [
+          {
+            "key": "submitted",
+            "label": "Submitted",
+            "category": "intake",
+            "authority": "review_panel"
+          },
+          {
+            "key": "under_review",
+            "label": "Under review",
+            "category": "open",
+            "authority": "review_panel"
+          },
+          {
+            "key": "decided",
+            "label": "Decided",
+            "category": "decided"
+          },
+          {
+            "key": "issued",
+            "label": "Issued",
+            "category": "active",
+            "portalLabel": "Issued"
+          },
+          {
+            "key": "closed",
+            "label": "Closed",
+            "category": "closed_approved",
+            "terminal": true
+          },
+          {
+            "key": "denied",
+            "label": "Denied",
+            "category": "closed_denied",
+            "terminal": true
+          },
+          {
+            "key": "withdrawn",
+            "label": "Withdrawn",
+            "category": "closed_other",
+            "terminal": true,
+            "portalLabel": "Withdrawn"
+          },
+          {
+            "key": "expired",
+            "label": "Expired",
+            "category": "closed_other",
+            "terminal": true,
+            "portalLabel": "Expired"
+          }
+        ],
+        "transitions": [
+          {
+            "key": "accept",
+            "label": "Accept",
+            "from": "submitted",
+            "to": "under_review",
+            "action": {
+              "type": "body_vote",
+              "outcomes": [
+                "accepted"
+              ],
+              "uncounted": true
+            },
+            "actors": [
+              "review_panel"
+            ],
+            "purpose": "accept",
+            "emits": [
+              "application_accepted"
+            ]
+          },
+          {
+            "key": "decide",
+            "label": "Decide",
+            "from": "under_review",
+            "to": {
+              "approved": "decided",
+              "approved_with_conditions": "decided",
+              "denied": "denied"
+            },
+            "action": {
+              "type": "body_vote",
+              "outcomes": [
+                "approved",
+                "approved_with_conditions",
+                "denied"
+              ]
+            },
+            "actors": [
+              "review_panel"
+            ],
+            "purpose": "decide",
+            "emits": [
+              "board_vote",
+              "final_action_taken"
+            ],
+            "citation": {
+              "label": "Vellmora Permit Act 12",
+              "url": "https://laws.example/vellmora/permit-act"
+            }
+          },
+          {
+            "key": "refuse_at_intake",
+            "label": "Refuse at intake",
+            "from": "submitted",
+            "to": "denied",
+            "action": {
+              "type": "staff_action"
+            },
+            "actors": [
+              "official",
+              "review_panel"
+            ],
+            "purpose": "refuse",
+            "citation": {
+              "label": "Vellmora Permit Act 12",
+              "url": "https://laws.example/vellmora/permit-act"
+            }
+          },
+          {
+            "key": "issue",
+            "label": "Issue",
+            "from": "decided",
+            "to": "issued",
+            "action": {
+              "type": "staff_action"
+            },
+            "actors": [
+              "official"
+            ],
+            "purpose": "issue"
+          },
+          {
+            "key": "close",
+            "label": "Close",
+            "from": "issued",
+            "to": "closed",
+            "action": {
+              "type": "staff_action"
+            },
+            "actors": [
+              "official"
+            ],
+            "purpose": "close"
+          },
+          {
+            "key": "revoke",
+            "label": "Revoke",
+            "from": "issued",
+            "to": "closed",
+            "action": {
+              "type": "staff_action"
+            },
+            "actors": [
+              "official",
+              "operation_of_law"
+            ],
+            "purpose": "revoke"
+          },
+          {
+            "key": "expire",
+            "label": "Expire",
+            "from": [
+              "decided",
+              "issued"
+            ],
+            "to": "expired",
+            "action": {
+              "type": "staff_action"
+            },
+            "actors": [
+              "operation_of_law"
+            ],
+            "purpose": "expire"
+          },
+          {
+            "key": "withdraw",
+            "label": "Withdraw",
+            "from": [
+              "submitted",
+              "under_review",
+              "decided"
+            ],
+            "to": "withdrawn",
+            "action": {
+              "type": "staff_action"
+            },
+            "actors": [
+              "official"
+            ],
+            "purpose": "withdraw"
+          },
+          {
+            "key": "withdraw_by_applicant",
+            "label": "Withdraw by the applicant",
+            "from": [
+              "submitted",
+              "under_review",
+              "decided"
+            ],
+            "to": "withdrawn",
+            "action": {
+              "type": "staff_action"
+            },
+            "actors": [
+              "applicant"
+            ],
+            "purpose": "withdraw"
+          }
+        ]
+      },
+      {
+        "key": "xx.board_hearing",
+        "version": 1,
+        "caseKind": "application",
+        "initial": "submitted",
+        "states": [
+          {
+            "key": "submitted",
+            "label": "Submitted",
+            "category": "intake",
+            "authority": "review_panel"
+          },
+          {
+            "key": "under_review",
+            "label": "Under review",
+            "category": "open",
+            "authority": "review_panel"
+          },
+          {
+            "key": "decided",
+            "label": "Decided",
+            "category": "decided"
+          },
+          {
+            "key": "issued",
+            "label": "Issued",
+            "category": "active",
+            "portalLabel": "Issued"
+          },
+          {
+            "key": "closed",
+            "label": "Closed",
+            "category": "closed_approved",
+            "terminal": true
+          },
+          {
+            "key": "denied",
+            "label": "Denied",
+            "category": "closed_denied",
+            "terminal": true
+          },
+          {
+            "key": "withdrawn",
+            "label": "Withdrawn",
+            "category": "closed_other",
+            "terminal": true,
+            "portalLabel": "Withdrawn"
+          },
+          {
+            "key": "expired",
+            "label": "Expired",
+            "category": "closed_other",
+            "terminal": true,
+            "portalLabel": "Expired"
+          }
+        ],
+        "transitions": [
+          {
+            "key": "open_hearing",
+            "label": "Open the hearing",
+            "from": "submitted",
+            "to": "under_review",
+            "action": {
+              "type": "hearing"
+            },
+            "actors": [
+              "review_panel"
+            ],
+            "purpose": "open_hearing",
+            "emits": [
+              "application_accepted"
+            ]
+          },
+          {
+            "key": "decide",
+            "label": "Decide",
+            "from": "under_review",
+            "to": {
+              "approved": "decided",
+              "approved_with_conditions": "decided",
+              "denied": "denied"
+            },
+            "action": {
+              "type": "body_vote",
+              "outcomes": [
+                "approved",
+                "approved_with_conditions",
+                "denied"
+              ]
+            },
+            "actors": [
+              "review_panel"
+            ],
+            "purpose": "decide",
+            "emits": [
+              "board_vote",
+              "final_action_taken"
+            ],
+            "citation": {
+              "label": "Vellmora Permit Act 12",
+              "url": "https://laws.example/vellmora/permit-act"
+            }
+          },
+          {
+            "key": "refuse_at_intake",
+            "label": "Refuse at intake",
+            "from": "submitted",
+            "to": "denied",
+            "action": {
+              "type": "staff_action"
+            },
+            "actors": [
+              "official",
+              "review_panel"
+            ],
+            "purpose": "refuse",
+            "citation": {
+              "label": "Vellmora Permit Act 12",
+              "url": "https://laws.example/vellmora/permit-act"
+            }
+          },
+          {
+            "key": "issue",
+            "label": "Issue",
+            "from": "decided",
+            "to": "issued",
+            "action": {
+              "type": "staff_action"
+            },
+            "actors": [
+              "official"
+            ],
+            "purpose": "issue"
+          },
+          {
+            "key": "close",
+            "label": "Close",
+            "from": "issued",
+            "to": "closed",
+            "action": {
+              "type": "staff_action"
+            },
+            "actors": [
+              "official"
+            ],
+            "purpose": "close"
+          },
+          {
+            "key": "revoke",
+            "label": "Revoke",
+            "from": "issued",
+            "to": "closed",
+            "action": {
+              "type": "staff_action"
+            },
+            "actors": [
+              "official",
+              "operation_of_law"
+            ],
+            "purpose": "revoke"
+          },
+          {
+            "key": "expire",
+            "label": "Expire",
+            "from": [
+              "decided",
+              "issued"
+            ],
+            "to": "expired",
+            "action": {
+              "type": "staff_action"
+            },
+            "actors": [
+              "operation_of_law"
+            ],
+            "purpose": "expire"
+          },
+          {
+            "key": "withdraw",
+            "label": "Withdraw",
+            "from": [
+              "submitted",
+              "under_review",
+              "decided"
+            ],
+            "to": "withdrawn",
+            "action": {
+              "type": "staff_action"
+            },
+            "actors": [
+              "official"
+            ],
+            "purpose": "withdraw"
+          },
+          {
+            "key": "withdraw_by_applicant",
+            "label": "Withdraw by the applicant",
+            "from": [
+              "submitted",
+              "under_review",
+              "decided"
+            ],
+            "to": "withdrawn",
+            "action": {
+              "type": "staff_action"
+            },
+            "actors": [
+              "applicant"
+            ],
+            "purpose": "withdraw"
+          }
+        ]
+      },
+      {
+        "key": "xx.enforcement",
+        "version": 1,
+        "label": "Enforcement case",
+        "caseKind": "enforcement_case",
+        "initial": "intake",
+        "states": [
+          {
+            "key": "intake",
+            "label": "Received",
+            "category": "intake"
+          },
+          {
+            "key": "investigating",
+            "label": "Under investigation",
+            "category": "open"
+          },
+          {
+            "key": "violation_found",
+            "label": "Violation found",
+            "category": "open"
+          },
+          {
+            "key": "no_violation",
+            "label": "No violation found",
+            "category": "decided"
+          },
+          {
+            "key": "order_issued",
+            "label": "Order issued",
+            "category": "active"
+          },
+          {
+            "key": "in_court",
+            "label": "In court",
+            "category": "active"
+          },
+          {
+            "key": "resolved",
+            "label": "Resolved",
+            "category": "decided"
+          },
+          {
+            "key": "closed",
+            "label": "Closed",
+            "category": "closed_other",
+            "terminal": true
+          }
+        ],
+        "transitions": [
+          {
+            "key": "investigate",
+            "label": "Start the investigation",
+            "from": "intake",
+            "to": "investigating",
+            "purpose": "investigate",
+            "action": {
+              "type": "staff_action"
+            },
+            "actors": [
+              "official"
+            ]
+          },
+          {
+            "key": "find_violation",
+            "label": "Record a violation",
+            "from": "investigating",
+            "to": "violation_found",
+            "purpose": "find_violation",
+            "action": {
+              "type": "staff_action"
+            },
+            "actors": [
+              "official"
+            ]
+          },
+          {
+            "key": "return_to_investigation",
+            "label": "Return to investigation",
+            "from": "violation_found",
+            "to": "investigating",
+            "purpose": "return_to_investigation",
+            "action": {
+              "type": "staff_action"
+            },
+            "actors": [
+              "official"
+            ]
+          },
+          {
+            "key": "clear",
+            "label": "Find no violation",
+            "from": [
+              "investigating",
+              "violation_found"
+            ],
+            "to": "no_violation",
+            "purpose": "clear",
+            "citation": {
+              "label": "Town rule",
+              "url": null
+            },
+            "action": {
+              "type": "staff_action"
+            },
+            "actors": [
+              "official"
+            ]
+          },
+          {
+            "key": "record_order",
+            "label": "Record the issued order",
+            "from": [
+              "violation_found",
+              "order_issued"
+            ],
+            "to": "order_issued",
+            "purpose": "record_order",
+            "action": {
+              "type": "staff_action"
+            },
+            "actors": [
+              "operation_of_law"
+            ]
+          },
+          {
+            "key": "court_by_order",
+            "label": "Take the order to court",
+            "from": "order_issued",
+            "to": "in_court",
+            "purpose": "court_by_order",
+            "action": {
+              "type": "staff_action"
+            },
+            "actors": [
+              "operation_of_law"
+            ]
+          },
+          {
+            "key": "enter_court",
+            "label": "Refer to court",
+            "from": "violation_found",
+            "to": "in_court",
+            "purpose": "enter_court",
+            "action": {
+              "type": "staff_action"
+            },
+            "actors": [
+              "official"
+            ]
+          },
+          {
+            "key": "resolve",
+            "label": "Resolve",
+            "from": [
+              "violation_found",
+              "order_issued",
+              "in_court"
+            ],
+            "to": "resolved",
+            "purpose": "resolve",
+            "citation": {
+              "label": "Town rule",
+              "url": null
+            },
+            "action": {
+              "type": "staff_action"
+            },
+            "actors": [
+              "official"
+            ]
+          },
+          {
+            "key": "close",
+            "label": "Close",
+            "from": [
+              "no_violation",
+              "resolved"
+            ],
+            "to": "closed",
+            "purpose": "close",
+            "action": {
+              "type": "staff_action"
+            },
+            "actors": [
+              "official"
+            ]
+          },
+          {
+            "key": "close_shell",
+            "label": "Close the complaint shell",
+            "from": "intake",
+            "to": "closed",
+            "purpose": "close_shell",
+            "action": {
+              "type": "staff_action"
+            },
+            "actors": [
+              "official"
+            ]
+          },
+          {
+            "key": "send_notice",
+            "label": "Send a notice of violation",
+            "from": [
+              "violation_found",
+              "order_issued",
+              "in_court",
+              "resolved"
+            ],
+            "purpose": "send_notice",
+            "action": {
+              "type": "letter"
+            },
+            "actors": [
+              "official"
+            ]
+          },
+          {
+            "key": "send_cure_notice",
+            "label": "Send a cure notice",
+            "from": [
+              "violation_found",
+              "order_issued"
+            ],
+            "purpose": "send_cure_notice",
+            "emits": [
+              "cure_notice_sent"
+            ],
+            "action": {
+              "type": "letter"
+            },
+            "actors": [
+              "official"
+            ]
+          },
+          {
+            "key": "file_civil_action",
+            "label": "Record a civil action",
+            "from": [
+              "violation_found",
+              "order_issued",
+              "in_court"
+            ],
+            "purpose": "file_civil_action",
+            "action": {
+              "type": "court_ruling",
+              "outcomes": [
+                "filed"
+              ]
+            },
+            "actors": [
+              "official"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "xx.order",
+        "version": 1,
+        "label": "Order to stop",
+        "caseKind": "enforcement_order",
+        "initial": "ready",
+        "states": [
+          {
+            "key": "ready",
+            "label": "Ready to issue",
+            "category": "intake"
+          },
+          {
+            "key": "issued",
+            "label": "Issued, not yet served",
+            "category": "active"
+          },
+          {
+            "key": "served",
+            "label": "Served",
+            "category": "active"
+          },
+          {
+            "key": "answered",
+            "label": "Answered",
+            "category": "active"
+          },
+          {
+            "key": "filed_with_court",
+            "label": "Filed with the court clerk",
+            "category": "active"
+          },
+          {
+            "key": "motion_filed",
+            "label": "Motion to enforce filed",
+            "category": "active"
+          },
+          {
+            "key": "judgment",
+            "label": "Judgment entered",
+            "category": "decided"
+          },
+          {
+            "key": "annulled",
+            "label": "Annulled",
+            "category": "closed_other",
+            "terminal": true
+          },
+          {
+            "key": "withdrawn",
+            "label": "Withdrawn",
+            "category": "closed_other",
+            "terminal": true
+          },
+          {
+            "key": "complied",
+            "label": "Complied with",
+            "category": "closed_approved",
+            "terminal": true
+          }
+        ],
+        "transitions": [
+          {
+            "key": "issue_order",
+            "label": "Issue the order",
+            "from": "ready",
+            "to": "issued",
+            "purpose": "issue_order",
+            "effects": [
+              {
+                "type": "move_parent",
+                "link": "xx.order_of",
+                "transition": "record_order"
+              }
+            ],
+            "action": {
+              "type": "staff_action"
+            },
+            "actors": [
+              "official"
+            ]
+          },
+          {
+            "key": "discard",
+            "label": "Discard the draft",
+            "from": "ready",
+            "to": "withdrawn",
+            "purpose": "discard",
+            "action": {
+              "type": "staff_action"
+            },
+            "actors": [
+              "official"
+            ]
+          },
+          {
+            "key": "record_service",
+            "label": "Record service",
+            "from": [
+              "issued",
+              "served",
+              "answered",
+              "filed_with_court",
+              "motion_filed",
+              "judgment"
+            ],
+            "purpose": "record_service",
+            "action": {
+              "type": "staff_action"
+            },
+            "actors": [
+              "official"
+            ]
+          },
+          {
+            "key": "serve",
+            "label": "Complete service",
+            "from": "issued",
+            "to": "served",
+            "purpose": "serve",
+            "emits": [
+              "order_served"
+            ],
+            "action": {
+              "type": "staff_action"
+            },
+            "actors": [
+              "official"
+            ]
+          },
+          {
+            "key": "answer",
+            "label": "Record an answer",
+            "from": [
+              "issued",
+              "served",
+              "filed_with_court"
+            ],
+            "to": "answered",
+            "purpose": "answer",
+            "action": {
+              "type": "staff_action"
+            },
+            "actors": [
+              "official"
+            ]
+          },
+          {
+            "key": "court_filing",
+            "label": "Record a court filing",
+            "from": [
+              "issued",
+              "served",
+              "answered",
+              "filed_with_court",
+              "motion_filed",
+              "judgment"
+            ],
+            "to": {
+              "filed_with_clerk": "filed_with_court",
+              "motion_to_enforce": "motion_filed"
+            },
+            "action": {
+              "type": "court_ruling",
+              "outcomes": [
+                "filed_with_clerk",
+                "motion_to_enforce"
+              ]
+            },
+            "actors": [
+              "court"
+            ],
+            "purpose": "court_filing",
+            "effects": [
+              {
+                "type": "move_parent",
+                "link": "xx.order_of",
+                "transition": "court_by_order",
+                "ifAvailable": true
+              }
+            ]
+          },
+          {
+            "key": "enter_judgment",
+            "label": "Record the judgment",
+            "from": [
+              "issued",
+              "served",
+              "answered",
+              "filed_with_court",
+              "motion_filed",
+              "judgment"
+            ],
+            "to": {
+              "affirmed": "judgment",
+              "modified": "judgment",
+              "annulled": "annulled"
+            },
+            "action": {
+              "type": "court_ruling",
+              "outcomes": [
+                "affirmed",
+                "modified",
+                "annulled"
+              ]
+            },
+            "actors": [
+              "court"
+            ],
+            "purpose": "enter_judgment",
+            "outcomeEmits": {
+              "affirmed": [
+                "judgment_entered"
+              ],
+              "modified": [
+                "judgment_entered"
+              ]
+            },
+            "effects": [
+              {
+                "type": "move_parent",
+                "link": "xx.order_of",
+                "transition": "court_by_order",
+                "ifAvailable": true
+              }
+            ],
+            "citation": {
+              "label": "Vellmora Enforcement Act 3",
+              "url": "https://laws.example/vellmora/enforcement-act"
+            }
+          },
+          {
+            "key": "annul",
+            "label": "Annul on appeal",
+            "from": [
+              "issued",
+              "served",
+              "answered",
+              "filed_with_court",
+              "motion_filed",
+              "judgment"
+            ],
+            "to": "annulled",
+            "purpose": "annul",
+            "citation": {
+              "label": "Vellmora Enforcement Act 3",
+              "url": "https://laws.example/vellmora/enforcement-act"
+            },
+            "action": {
+              "type": "staff_action"
+            },
+            "actors": [
+              "operation_of_law"
+            ]
+          },
+          {
+            "key": "annul_terminal",
+            "label": "Annul on appeal after the order ended",
+            "from": [
+              "complied",
+              "withdrawn"
+            ],
+            "to": "annulled",
+            "purpose": "annul",
+            "reopens": true,
+            "citation": {
+              "label": "Vellmora Enforcement Act 3",
+              "url": "https://laws.example/vellmora/enforcement-act"
+            },
+            "action": {
+              "type": "staff_action"
+            },
+            "actors": [
+              "operation_of_law"
+            ]
+          },
+          {
+            "key": "comply",
+            "label": "Complied with",
+            "from": [
+              "issued",
+              "served",
+              "answered",
+              "filed_with_court",
+              "motion_filed",
+              "judgment"
+            ],
+            "to": "complied",
+            "purpose": "comply",
+            "action": {
+              "type": "staff_action"
+            },
+            "actors": [
+              "official"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "xx.order_appeal",
+        "version": 1,
+        "label": "Appeal of an order to stop",
+        "caseKind": "appeal",
+        "initial": "lodged",
+        "states": [
+          {
+            "key": "lodged",
+            "label": "Lodged",
+            "category": "intake"
+          },
+          {
+            "key": "filed",
+            "label": "Filed",
+            "category": "open"
+          },
+          {
+            "key": "upheld",
+            "label": "Upheld",
+            "category": "closed_approved",
+            "terminal": true
+          },
+          {
+            "key": "modified",
+            "label": "Modified",
+            "category": "closed_approved",
+            "terminal": true
+          },
+          {
+            "key": "annulled",
+            "label": "Annulled",
+            "category": "closed_other",
+            "terminal": true
+          },
+          {
+            "key": "withdrawn",
+            "label": "Withdrawn",
+            "category": "closed_other",
+            "terminal": true
+          }
+        ],
+        "transitions": [
+          {
+            "key": "file",
+            "label": "File the appeal",
+            "from": "lodged",
+            "to": "filed",
+            "action": {
+              "type": "staff_action"
+            },
+            "actors": [
+              "official"
+            ]
+          },
+          {
+            "key": "decide",
+            "label": "Decide the appeal",
+            "from": "filed",
+            "to": {
+              "upheld": "upheld",
+              "modified": "modified"
+            },
+            "action": {
+              "type": "staff_action",
+              "outcomes": [
+                "upheld",
+                "modified"
+              ]
+            },
+            "actors": [
+              "official"
+            ],
+            "purpose": "uphold"
+          },
+          {
+            "key": "decide_annulled",
+            "label": "Annul on appeal",
+            "from": "filed",
+            "to": "annulled",
+            "action": {
+              "type": "staff_action",
+              "outcomes": [
+                "annulled"
+              ]
+            },
+            "actors": [
+              "official"
+            ],
+            "purpose": "overturn",
+            "citation": {
+              "label": "Vellmora Enforcement Act 3",
+              "url": "https://laws.example/vellmora/enforcement-act"
+            },
+            "effects": [
+              {
+                "type": "move_parent",
+                "link": "xx.order_appeal_of",
+                "transition": "annul",
+                "ifAvailable": true
+              },
+              {
+                "type": "move_parent",
+                "link": "xx.order_appeal_of",
+                "transition": "annul_terminal",
+                "ifAvailable": true
+              }
+            ]
+          },
+          {
+            "key": "withdraw",
+            "label": "Withdraw",
+            "from": "filed",
+            "to": "withdrawn",
+            "purpose": "withdraw",
+            "action": {
+              "type": "staff_action"
+            },
+            "actors": [
+              "official"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "xx.notice_appeal",
+        "version": 1,
+        "label": "Appeal of a notice of violation",
+        "caseKind": "appeal",
+        "initial": "lodged",
+        "states": [
+          {
+            "key": "lodged",
+            "label": "Lodged",
+            "category": "intake"
+          },
+          {
+            "key": "filed",
+            "label": "Filed",
+            "category": "open"
+          },
+          {
+            "key": "upheld",
+            "label": "Upheld",
+            "category": "closed_approved",
+            "terminal": true
+          },
+          {
+            "key": "modified",
+            "label": "Modified",
+            "category": "closed_approved",
+            "terminal": true
+          },
+          {
+            "key": "annulled",
+            "label": "Annulled",
+            "category": "closed_other",
+            "terminal": true
+          },
+          {
+            "key": "withdrawn",
+            "label": "Withdrawn",
+            "category": "closed_other",
+            "terminal": true
+          }
+        ],
+        "transitions": [
+          {
+            "key": "file",
+            "label": "File the appeal",
+            "from": "lodged",
+            "to": "filed",
+            "action": {
+              "type": "staff_action"
+            },
+            "actors": [
+              "official"
+            ]
+          },
+          {
+            "key": "decide",
+            "label": "Decide the appeal",
+            "from": "filed",
+            "to": {
+              "upheld": "upheld",
+              "modified": "modified"
+            },
+            "action": {
+              "type": "staff_action",
+              "outcomes": [
+                "upheld",
+                "modified"
+              ]
+            },
+            "actors": [
+              "official"
+            ],
+            "purpose": "uphold"
+          },
+          {
+            "key": "decide_annulled",
+            "label": "Annul on appeal",
+            "from": "filed",
+            "to": "annulled",
+            "action": {
+              "type": "staff_action",
+              "outcomes": [
+                "annulled"
+              ]
+            },
+            "actors": [
+              "official"
+            ],
+            "purpose": "overturn",
+            "citation": {
+              "label": "Vellmora Enforcement Act 3",
+              "url": "https://laws.example/vellmora/enforcement-act"
+            }
+          },
+          {
+            "key": "withdraw",
+            "label": "Withdraw",
+            "from": "filed",
+            "to": "withdrawn",
+            "purpose": "withdraw",
+            "action": {
+              "type": "staff_action"
+            },
+            "actors": [
+              "official"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "xx.inspection",
+        "version": 1,
+        "caseKind": "inspection",
+        "initial": "requested",
+        "states": [
+          {
+            "key": "requested",
+            "label": "Requested",
+            "category": "intake"
+          },
+          {
+            "key": "scheduled",
+            "label": "Scheduled",
+            "category": "open"
+          },
+          {
+            "key": "passed",
+            "label": "Passed",
+            "category": "closed_approved",
+            "terminal": true
+          },
+          {
+            "key": "failed",
+            "label": "Failed",
+            "category": "closed_other",
+            "terminal": true
+          },
+          {
+            "key": "cancelled",
+            "label": "Cancelled",
+            "category": "closed_other",
+            "terminal": true
+          }
+        ],
+        "transitions": [
+          {
+            "key": "book",
+            "label": "Schedule the inspection",
+            "from": [
+              "requested",
+              "scheduled"
+            ],
+            "to": "scheduled",
+            "action": {
+              "type": "staff_action"
+            },
+            "actors": [
+              "official"
+            ],
+            "purpose": "book"
+          },
+          {
+            "key": "cancel",
+            "label": "Cancel the inspection",
+            "from": [
+              "requested",
+              "scheduled"
+            ],
+            "to": "cancelled",
+            "action": {
+              "type": "staff_action",
+              "outcomes": [
+                "requester",
+                "staff"
+              ]
+            },
+            "actors": [
+              "official",
+              "applicant"
+            ],
+            "purpose": "cancel"
+          },
+          {
+            "key": "cancel_for_permit",
+            "label": "Cancel with the permit",
+            "from": [
+              "requested",
+              "scheduled"
+            ],
+            "to": "cancelled",
+            "action": {
+              "type": "staff_action",
+              "outcomes": [
+                "permit_suspended",
+                "permit_expired",
+                "permit_closed"
+              ]
+            },
+            "actors": [
+              "operation_of_law"
+            ],
+            "purpose": "cancel_for_permit"
+          },
+          {
+            "key": "record_pass",
+            "label": "Record a pass",
+            "from": "scheduled",
+            "to": "passed",
+            "action": {
+              "type": "inspection_result",
+              "outcomes": [
+                "passed"
+              ]
+            },
+            "actors": [
+              "official"
+            ],
+            "purpose": "record_result",
+            "effects": [
+              {
+                "type": "emit_on_parent",
+                "event": "inspection_recorded"
+              },
+              {
+                "type": "emit_on_parent",
+                "event": "inspection_passed"
+              }
+            ]
+          },
+          {
+            "key": "record_fail",
+            "label": "Record a failure",
+            "from": "scheduled",
+            "to": "failed",
+            "action": {
+              "type": "inspection_result",
+              "outcomes": [
+                "failed"
+              ]
+            },
+            "actors": [
+              "official"
+            ],
+            "purpose": "record_result",
+            "effects": [
+              {
+                "type": "emit_on_parent",
+                "event": "inspection_recorded"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "key": "xx.records_request",
+        "version": 1,
+        "caseKind": "records_request",
+        "label": "Records request",
+        "initial": "open",
+        "clockRules": [
+          "xx.rtk.response",
+          "xx.rtk.stated_time"
+        ],
+        "states": [
+          {
+            "key": "open",
+            "label": "Open",
+            "category": "open"
+          },
+          {
+            "key": "responded",
+            "label": "Responded",
+            "category": "decided"
+          },
+          {
+            "key": "awaiting_decision",
+            "label": "Waiting for the town's estimated date",
+            "category": "open"
+          },
+          {
+            "key": "closed",
+            "label": "Closed",
+            "category": "closed_other",
+            "terminal": true
+          },
+          {
+            "key": "withdrawn",
+            "label": "Withdrawn by the requester",
+            "category": "closed_other",
+            "terminal": true
+          }
+        ],
+        "transitions": [
+          {
+            "key": "respond",
+            "label": "Respond",
+            "from": "open",
+            "to": {
+              "acknowledged": "responded",
+              "made_available": "responded",
+              "website_reference": "responded",
+              "denied": "responded",
+              "time_statement": "awaiting_decision"
+            },
+            "action": {
+              "type": "staff_action",
+              "outcomes": [
+                "acknowledged",
+                "made_available",
+                "website_reference",
+                "denied",
+                "time_statement"
+              ]
+            },
+            "actors": [
+              "official"
+            ],
+            "purpose": "respond",
+            "citation": {
+              "label": "Vellmora Records Act 2",
+              "url": "https://laws.example/vellmora/records-act"
+            }
+          },
+          {
+            "key": "follow_up",
+            "label": "Follow up the acknowledgement",
+            "from": "responded",
+            "to": {
+              "made_available": "responded",
+              "website_reference": "responded",
+              "denied": "responded",
+              "time_statement": "awaiting_decision"
+            },
+            "action": {
+              "type": "staff_action",
+              "outcomes": [
+                "made_available",
+                "website_reference",
+                "denied",
+                "time_statement"
+              ]
+            },
+            "actors": [
+              "official"
+            ],
+            "purpose": "respond",
+            "citation": {
+              "label": "Vellmora Records Act 2",
+              "url": "https://laws.example/vellmora/records-act"
+            }
+          },
+          {
+            "key": "release",
+            "label": "Release records",
+            "from": [
+              "open",
+              "responded",
+              "awaiting_decision"
+            ],
+            "to": "responded",
+            "action": {
+              "type": "staff_action"
+            },
+            "actors": [
+              "official"
+            ],
+            "purpose": "release",
+            "citation": {
+              "label": "Vellmora Records Act 2",
+              "url": "https://laws.example/vellmora/records-act"
+            }
+          },
+          {
+            "key": "deny",
+            "label": "Deny the request",
+            "from": "awaiting_decision",
+            "to": "responded",
+            "action": {
+              "type": "staff_action"
+            },
+            "actors": [
+              "official"
+            ],
+            "purpose": "deny",
+            "citation": {
+              "label": "Vellmora Records Act 2",
+              "url": "https://laws.example/vellmora/records-act"
+            }
+          },
+          {
+            "key": "close",
+            "label": "Close the request",
+            "from": [
+              "open",
+              "responded",
+              "awaiting_decision"
+            ],
+            "to": "closed",
+            "action": {
+              "type": "staff_action"
+            },
+            "actors": [
+              "official"
+            ],
+            "purpose": "close"
+          },
+          {
+            "key": "withdraw",
+            "label": "Record the withdrawal",
+            "from": [
+              "open",
+              "responded",
+              "awaiting_decision"
+            ],
+            "to": "withdrawn",
+            "action": {
+              "type": "staff_action"
+            },
+            "actors": [
+              "official"
+            ],
+            "purpose": "withdraw"
+          }
+        ]
+      }
+    ],
+    "lifecycleRoles": [],
+    "switches": [
+      {
+        "key": "xx.direct_issue",
+        "label": "Issue at the counter",
+        "default": false
+      }
+    ],
+    "holdKinds": [
+      {
+        "key": "xx.permit_suspension",
+        "label": "Suspended",
+        "statusLabel": "Suspended",
+        "onPlace": [
+          {
+            "type": "cancel_open_inspections",
+            "reason": "permit_suspended"
+          }
+        ],
+        "onRelease": [
+          {
+            "type": "restore_review_period"
+          }
+        ]
+      }
+    ],
+    "linkKinds": [
+      {
+        "key": "xx.order_of",
+        "label": "Order of",
+        "shape": "child",
+        "from": "enforcement_order",
+        "to": "enforcement_case"
+      },
+      {
+        "key": "xx.inspection_of",
+        "label": "Inspection of",
+        "shape": "child",
+        "from": "inspection",
+        "to": "application"
+      },
+      {
+        "key": "xx.order_appeal_of",
+        "label": "Appeal of",
+        "shape": "child",
+        "from": "appeal",
+        "to": "enforcement_order",
+        "targetsMove": true,
+        "mayReopen": true
+      },
+      {
+        "key": "xx.notice_appeal_of",
+        "label": "Appeal of",
+        "shape": "child",
+        "from": "appeal",
+        "to": "enforcement_case",
+        "targetsMove": true
+      }
+    ]
+  },
+  "docsSlug": "xx",
+  "starters": [],
+  "inspectionSettingsDefault": {
+    "key": "default",
+    "schedulingDays": [
+      2,
+      4
+    ],
+    "windowStartMinute": 540,
+    "windowEndMinute": 900,
+    "slotMinutes": 30,
+    "minNoticeDays": 2,
+    "horizonDays": 14,
+    "maxPerInspectorPerDay": 4,
+    "phoneRequestHours": {
+      "days": [
+        2,
+        4
+      ],
+      "startMinute": 540,
+      "endMinute": 660
+    },
+    "portalRequestsEnabled": false
+  },
+  "holidays": "xx.holidays",
+  "counting": {
+    "dayCounting": {
+      "citation": "Vellmora Calendar Act 2"
+    },
+    "businessDays": {
+      "citation": "Vellmora Calendar Act 3"
+    },
+    "rollForward": {
+      "scope": "every_after_period",
+      "citation": "Vellmora Calendar Act 7"
+    },
+    "beforeDirection": {
+      "move": "earlier",
+      "citation": "Vellmora Calendar Act 4"
+    },
+    "shortPeriod": {
+      "underDays": 7,
+      "citation": "Vellmora Calendar Act 5"
+    }
+  },
+  "licenseTypes": [],
+  "defaultLicenseTypes": {},
+  "licenseLookup": null,
+  "rtkExemptions": [
+    {
+      "key": "xx.rtk.personal",
+      "paragraph": "1",
+      "label": "Personal records",
+      "citation": {
+        "label": "Vellmora Records Act 5",
+        "url": "https://laws.example/vellmora/records-act"
+      }
+    }
+  ],
+  "appealRoutes": [
+    {
+      "key": "xx.order_appeal",
+      "label": "Vellmora Enforcement Act 3",
+      "from": {
+        "transitions": [
+          "issue_order"
+        ]
+      },
+      "lifecycle": "xx.order_appeal",
+      "linkKind": "xx.order_appeal_of",
+      "openWith": "file",
+      "node": null,
+      "windowRuleKey": null,
+      "citation": {
+        "label": "Vellmora Enforcement Act 3",
+        "url": "https://laws.example/vellmora/enforcement-act"
+      }
+    },
+    {
+      "key": "xx.notice_appeal",
+      "label": "Vellmora Enforcement Act 3",
+      "from": {
+        "transitions": [
+          "send_notice"
+        ]
+      },
+      "lifecycle": "xx.notice_appeal",
+      "linkKind": "xx.notice_appeal_of",
+      "openWith": "file",
+      "node": null,
+      "windowRuleKey": null,
+      "citation": {
+        "label": "Vellmora Enforcement Act 3",
+        "url": "https://laws.example/vellmora/enforcement-act"
+      }
+    }
+  ],
+  "parcelIdFormats": [
+    {
+      "key": "lot8",
+      "label": "Lot number",
+      "kind": "digits",
+      "width": 8,
+      "isDisplay": true,
+      "example": "00000001"
+    }
+  ],
+  "stateCodeSections": [],
+  "ruleTransitions": [],
+  "ruleAreas": [
+    {
+      "title": "All rules",
+      "rules": [
+        "xx.bp.decision@1",
+        "xx.rtk.response@1",
+        "xx.appeal.suspension@1",
+        "xx.rtk.stated_time@1",
+        "xx.zba.hearing@1",
+        "xx.zba.notice_lead@1",
+        "xx.zba.notice.mail@1",
+        "xx.enf.order_zoning@1",
+        "xx.enf.order_building@1",
+        "xx.enf.answer@1",
+        "xx.enf.penalty@1"
+      ]
+    }
+  ],
+  "orderTexts": {
+    "motionNotice": "Vellmora motion notice.",
+    "lienWarning": "Vellmora lien warning.",
+    "ceaseSentence": "Stop now.",
+    "noticeOfViolationIntro": "Vellmora notice of violation.",
+    "noticeOfViolationRequest": "Please call the town."
+  },
+  "labels": {
+    "stateLicenseNumber": "Vellmora license number",
+    "recordsLaw": "Open Records",
+    "recordsRequest": {
+      "singular": "Open Records inquiry",
+      "plural": "Open Records inquiries",
+      "article": "an"
+    },
+    "governingBody": "town council",
+    "rehearing": {
+      "noun": "appeal rehearing",
+      "capitalised": "Appeal rehearing",
+      "article": "an"
+    },
+    "significantDecisionQuestion": null,
+    "significantDecisionHelp": null,
+    "administrativeOfficials": [
+      "permit warden"
+    ],
+    "recordsRequestPrefix": "VR",
+    "timeStatementDateLabel": "Answer expected by",
+    "citations": {
+      "exerciseFloorAuthority": "Vellmora Land Act 12",
+      "abutterListIssued": {
+        "label": "Vellmora Land Act 9",
+        "url": null
+      }
+    },
+    "localOptions": {
+      "title": "Local options",
+      "description": "Choices Vellmora law leaves to the town."
+    }
+  },
+  "recordsRequests": {
+    "acknowledgement": false,
+    "residency": null,
+    "delayInspection": null
+  },
+  "spatial": {
+    "projectedSrid": 3437,
+    "label": "NAD83 / New Hampshire (ftUS)"
+  },
+  "portal": {
+    "commonJobs": [],
+    "officeClassifications": [
+      "xx.building_permit",
+      "xx.trade_permit"
+    ]
+  },
+  "restrictionFee": null
+}
