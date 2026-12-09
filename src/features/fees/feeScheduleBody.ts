@@ -154,7 +154,10 @@ export function feeScheduleBodySchemaFor(pack: () => FeeSchedulePack) {
   })
 }
 
-export function feeScheduleIssues(pack: FeeSchedulePack, body: unknown): z.core.$ZodIssue[] {
+export function feeScheduleIssues(
+  pack: FeeSchedulePack,
+  body: unknown,
+): z.ZodError['issues'][number][] {
   const parsed = feeScheduleBodySchemaFor(() => pack).safeParse(body)
   return parsed.success ? [] : parsed.error.issues
 }

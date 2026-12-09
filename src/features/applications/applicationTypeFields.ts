@@ -79,7 +79,7 @@ export function applicationTypeBodySchemaFor(pack: () => ApplicationTypePack) {
 export function applicationTypeIssues(
   pack: ApplicationTypePack,
   body: unknown,
-): z.core.$ZodIssue[] {
+): z.ZodError['issues'][number][] {
   const parsed = applicationTypeBodySchemaFor(() => pack).safeParse(body)
   return parsed.success ? [] : parsed.error.issues
 }
