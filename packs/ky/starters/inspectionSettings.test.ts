@@ -18,7 +18,7 @@ function sourceFiles(dir: string): string[] {
 
 describe('Kentucky inspection settings', () => {
   it('the pack uses its own default, which passes the schema', () => {
-    expect(KY_PACK.inspectionSettingsDefault).toBe(KY_INSPECTION_SETTINGS_DEFAULT)
+    expect(KY_PACK.inspectionSettingsDefault).toEqual(KY_INSPECTION_SETTINGS_DEFAULT)
     expect(InspectionSettingsBodySchema.safeParse(KY_INSPECTION_SETTINGS_DEFAULT).success).toBe(
       true,
     )

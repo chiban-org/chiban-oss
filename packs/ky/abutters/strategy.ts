@@ -1,4 +1,5 @@
-import { KY_ABUTTER_PARAMS } from '@packs/ky/abutters/params'
+import { KY_SOURCE } from '@packs/ky/source'
+import { AppError, ErrorIds } from '@/constants/errorIds'
 import {
   mergeCandidates,
   selectAdjacency,
@@ -29,4 +30,16 @@ export function createKyStrategy(params: AbutterParams): AbutterStrategy {
   }
 }
 
-registerAbutterStrategy(createKyStrategy(KY_ABUTTER_PARAMS))
+const KY_STRATEGY_KEY = 'ky.abutters.touching.v1'
+
+function kyAbutterParams(key: string): AbutterParams {
+  const params = KY_SOURCE.manifest.abutterParams.find((p) => p.key === key)
+  if (params === undefined) {
+    throw new AppError(ErrorIds.PACK_INVALID, 'The jurisdiction pack failed its schema', {
+      issues: [`manifest.abutterParams: no abutter params ${key}`],
+    })
+  }
+  return params
+}
+
+registerAbutterStrategy(createKyStrategy(kyAbutterParams(KY_STRATEGY_KEY)))

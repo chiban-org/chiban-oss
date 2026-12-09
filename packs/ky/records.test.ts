@@ -73,8 +73,8 @@ describe('Kentucky records requests', () => {
 
   it('asks for no acknowledgement', () => {
     expect(KY_PACK.recordsRequests.acknowledgement).toBe(false)
-    expect(KY_PACK.recordsRequests.residency).toBe(KY_RESIDENCY)
-    expect(KY_PACK.recordsRequests.delayInspection).toBe(KY_DELAY_INSPECTION)
+    expect(KY_PACK.recordsRequests.residency).toEqual(KY_RESIDENCY)
+    expect(KY_PACK.recordsRequests.delayInspection).toEqual(KY_DELAY_INSPECTION)
   })
 
   it('lists one exemption per KRS 61.878(1) paragraph', () => {

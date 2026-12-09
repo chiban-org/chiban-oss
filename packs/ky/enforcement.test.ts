@@ -51,7 +51,7 @@ describe('Kentucky court enforcement', () => {
   })
 
   it('words the orders for the city and its administrative official', () => {
-    expect(KY_PACK.orderTexts).toBe(KY_ORDER_TEXTS)
+    expect(KY_PACK.orderTexts).toEqual(KY_ORDER_TEXTS)
     expect(KY_ORDER_TEXTS).toEqual({
       motionNotice:
         'If the violation is not corrected within the time this notice gives, the city may ask the court to enforce the zoning regulations.',

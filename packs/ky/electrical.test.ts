@@ -75,7 +75,7 @@ describe('Kentucky electrical permits', () => {
     expect(kyDefaultLicenseType('EL')).toBe('Electrical contractor')
     expect(kyDefaultLicenseType('BP')).toBeNull()
     expect(KY_LICENSE_LOOKUP).toBeNull()
-    expect(KY_PACK.licenseTypes).toBe(KY_LICENSE_TYPES)
+    expect(KY_PACK.licenseTypes).toEqual(KY_LICENSE_TYPES)
   })
 
   it.each([
