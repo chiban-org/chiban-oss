@@ -1,5 +1,6 @@
 import { PACK_CODE as NH_CODE } from '@packs/nh/code'
 import { describe, expect, it } from 'vitest'
+import { ErrorIds } from '@/constants/errorIds'
 import { issuesOf, loadStatePack } from './statePackFiles.fixtures'
 
 describe('the state packs as the generator loads them', () => {
@@ -147,4 +148,19 @@ describe('the state packs as the generator loads them', () => {
     expect(issuesOf(await loadStatePack('nh', { 'counting.yaml': () => '' }))).toEqual([
       'packs/nh/counting.yaml:1:1 counting: Invalid input: expected object, received null',
     ]))
+
+  it.each([
+    ['a non-list thresholds', '        thresholds: 5\n'],
+    ['a null extraterritorialVotes', '        extraterritorialVotes: null\n'],
+    ['a null condition in a threshold', '        thresholds:\n          - when: [null]\n'],
+  ])('reports %s as a pack issue', async (_name, line) =>
+    expect(
+      await loadStatePack('nh', {
+        'lifecycles/boards.yaml': (t) =>
+          t.replace(
+            '        outcomes: [accepted]\n        uncounted: true\n',
+            `        outcomes: [accepted]\n        uncounted: true\n${line}`,
+          ),
+      }),
+    ).toMatchObject({ ok: false, error: { id: ErrorIds.PACK_INVALID } }))
 })
