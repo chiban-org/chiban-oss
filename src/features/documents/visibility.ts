@@ -18,6 +18,8 @@ import {
 import { hasFullRecordAccess, isReviewer } from '@/features/access/roles'
 import type { Actor } from '@/features/auth/actor'
 import { disclosedSql } from '@/features/disclosure/disclosedSql'
+import type { CaseKind } from '@/features/lifecycle/caseRef'
+import { loadPack } from '@/features/packs/loadPack'
 import { err, ok, type Result } from '@/types/result'
 
 const NOTHING = sql`false`
@@ -74,11 +76,24 @@ export function documentPrivateAccess(actor: Actor | null): SQL {
   return sql`(${sql.join(clauses, sql` or `)})`
 }
 
+function disclosureGatedKinds(): CaseKind[] {
+  const ruled = (loadPack().disclosure ?? []).map((rule) => rule.caseKind)
+  return [...new Set<CaseKind>(['enforcement_case', ...ruled])]
+}
+
+function disclosedWhereGated(): SQL {
+  const gates = disclosureGatedKinds().map(
+    (kind) =>
+      sql`(${documents.recordKind} <> ${kind} or ${disclosedSql(kind, documents.recordId)})`,
+  )
+  return sql.join(gates, sql` and `)
+}
+
 function publicDocument(): SQL {
   return sql`(${documents.isPublic} and ${documents.recordKind} <> 'rtk_request' and exists (
     select 1 from rendition_approvals ra
     where ra.document_id = ${documents.id} and ra.purpose = 'public' and ra.revoked_at is null)
-    and (${documents.recordKind} <> 'enforcement_case' or ${disclosedSql('enforcement_case', documents.recordId)}))`
+    and ${disclosedWhereGated()})`
 }
 
 export function documentVisibleTo(actor: Actor | null): SQL {

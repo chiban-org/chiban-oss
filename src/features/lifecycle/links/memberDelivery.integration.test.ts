@@ -8,6 +8,7 @@ import {
   XX_SEQRA_PACK,
   XX_SEQRA_REVIEW_HOLD,
 } from '@/test/packs/xx/projectCase'
+import { XX_SEQRA_KEYED_PACK } from '@/test/packs/xx/projectCaseKeyed'
 import { submitPanelForm } from '@/test/panelForm'
 import {
   clocksOf,
@@ -29,18 +30,20 @@ async function seqra() {
   return ref
 }
 
-async function move(transitionKey: string, on: string) {
+async function moveWith(transitionKey: string, on: string, entries: Record<string, string>) {
   expect(
     await submitPanelForm(
       db(),
       fw.world.staff,
       await seqra(),
       transitionKey,
-      { acted_on: on },
+      { acted_on: on, ...entries },
       at(on),
     ),
   ).toMatchObject({ ok: true })
 }
+
+const move = (transitionKey: string, on: string) => moveWith(transitionKey, on, {})
 
 async function heldKinds(applicationId: string) {
   return (await activeHolds(db(), { kind: 'application', id: applicationId })).map(
@@ -82,5 +85,21 @@ describe('a coordinated review that reaches the applications of its project', ()
     ])
     await move('complete_review', '2027-04-01')
     expect([await heldKinds(variance), await heldKinds(plan)]).toEqual([[], []])
+  })
+})
+
+describe('a keyed event a project delivers to its members', () => {
+  underPack(XX_SEQRA_KEYED_PACK)
+
+  it('starts one member clock for each instance key', async () => {
+    const variance = await underReview(fw.world.zbaTypeKey)
+    await move('complete_review', '2027-04-01')
+    await moveWith('note_milestone', '2027-04-02', { milestone: 'A' })
+    await moveWith('note_milestone', '2027-04-03', { milestone: 'B' })
+    const started = await clocksOf(variance, XX_MEMBER_DECISION)
+    expect(started.map((c) => [c.instanceKey, c.startDate]).sort()).toEqual([
+      ['A', '2027-04-02'],
+      ['B', '2027-04-03'],
+    ])
   })
 })

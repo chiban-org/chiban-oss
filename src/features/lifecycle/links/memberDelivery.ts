@@ -2,6 +2,7 @@ import { and, eq, isNotNull } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
 import { caseEvents } from '@/db/schema'
 import type { DecisionFacts } from '@/features/clocks/startFacts'
+import { refreshDisclosure } from '@/features/disclosure/refresh'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
 import { afterCaseEvents } from '@/features/lifecycle/runner/afterEvents'
@@ -95,6 +96,7 @@ async function deliverOne(tx: Tx, d: Delivery, run: Run): Promise<void> {
   const origin = await originOf(tx, d.source)
   if (await holdsEvent(tx, d.member, origin)) return
   const facts = await deliveredFacts(tx, d)
+  const instanceKey = d.source.instanceKey ?? null
   const [made] = await tx
     .insert(caseEvents)
     .values({
@@ -104,7 +106,7 @@ async function deliverOne(tx: Tx, d: Delivery, run: Run): Promise<void> {
       effectiveOn: d.source.effectiveOn,
       source: 'link',
       sourceId: d.source.sourceId,
-      payload: facts,
+      payload: instanceKey === null ? facts : { ...facts, instance_key: instanceKey },
       deliveredFrom: origin,
       recordedAt: run.now,
     })
@@ -123,6 +125,7 @@ async function deliverOne(tx: Tx, d: Delivery, run: Run): Promise<void> {
     effectiveOn: made.effectiveOn as CivilDate,
     source: made.source,
     sourceId: made.sourceId,
+    instanceKey,
   }
   const lifecycle = pinnedLifecycle(loadPack(), row.lifecycleKey, row.lifecycleVersion)
   await runClockStep(
@@ -138,6 +141,7 @@ async function deliverOne(tx: Tx, d: Delivery, run: Run): Promise<void> {
     run.signal,
   )
   await afterCaseEvents(tx, d.member, [event], null, run.signal, run.now)
+  await refreshDisclosure(tx, d.member, run.now, run.signal)
 }
 
 async function deliverToMembers(tx: Tx, deliveries: Delivery[], run: Run): Promise<void> {
