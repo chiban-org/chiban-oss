@@ -6,6 +6,23 @@ export type RtkTimeliness =
   | { kind: 'overdue'; dueOn: CivilDate; daysOverdue: number }
   | { kind: 'responded_on_time'; dueOn: CivilDate; respondedOn: CivilDate }
   | { kind: 'responded_late'; dueOn: CivilDate; respondedOn: CivilDate }
+  | { kind: 'no_fixed_date'; targetDue: CivilDate | null }
+  | { kind: 'responded_undated'; respondedOn: CivilDate }
+
+export const RESPONDED_KINDS: readonly RtkTimeliness['kind'][] = [
+  'responded_on_time',
+  'responded_late',
+  'responded_undated',
+]
+
+export function undatedTimeliness(
+  targetDue: CivilDate | null,
+  respondedOn: CivilDate | null,
+): RtkTimeliness {
+  return respondedOn === null
+    ? { kind: 'no_fixed_date', targetDue }
+    : { kind: 'responded_undated', respondedOn }
+}
 
 export function firstResponseTimeliness(
   dueOn: CivilDate,

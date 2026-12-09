@@ -243,9 +243,9 @@ describe('the Larkhaven stories', () => {
     expect(request?.number.startsWith('ORR-')).toBe(true)
     expect(request?.state).toBe('open')
     const due = (await requestDues(handle.db, request?.id ?? '')).responseDue
-    expect(due.startDate).toBe(request?.receivedOn)
-    expect(daysBetween(request?.receivedOn as CivilDate, due.due)).toBeGreaterThan(0)
-    expect(daysBetween(SEED_TODAY, due.due)).toBeGreaterThanOrEqual(0)
+    expect(due?.startDate).toBe(request?.receivedOn)
+    expect(daysBetween(request?.receivedOn as CivilDate, due?.due as CivilDate)).toBeGreaterThan(0)
+    expect(daysBetween(SEED_TODAY, due?.due as CivilDate)).toBeGreaterThanOrEqual(0)
   })
 
   it('has a tall grass citation with a final order by default and no appeal window', async () => {

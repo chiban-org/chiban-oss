@@ -81,9 +81,9 @@ describe('logging a request', () => {
     expect(r.ok && r.value.number).toBe('RK-2027-0001')
     const [row] = await handle.db.select().from(rtkRequests)
     const { responseDue } = await requestDues(handle.db, row?.id ?? '')
-    expect(responseDue.due).toBe('2027-07-12')
-    expect(responseDue.ruleKey).toBe('nh.rtk.response')
-    expect(responseDue.countingMethod).toContain('5 business days after 2027-07-02')
+    expect(responseDue?.due).toBe('2027-07-12')
+    expect(responseDue?.ruleKey).toBe('nh.rtk.response')
+    expect(responseDue?.countingMethod).toContain('5 business days after 2027-07-02')
     expect(row?.state).toBe('open')
   })
 

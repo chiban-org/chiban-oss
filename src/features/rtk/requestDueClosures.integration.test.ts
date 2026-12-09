@@ -48,7 +48,7 @@ async function dueFor(receivedOn: string): Promise<{ responseDue: string; openDu
     ),
   )
   const dues = await requestDues(handle.db, requestId)
-  return { responseDue: dues.responseDue.due, openDueOn: dues.runningDue ?? '' }
+  return { responseDue: dues.responseDue?.due ?? '', openDueOn: dues.runningDue ?? '' }
 }
 
 describe('records request due dates count with the town calendar', () => {

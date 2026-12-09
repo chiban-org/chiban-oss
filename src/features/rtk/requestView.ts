@@ -16,7 +16,11 @@ import {
   requestWithdrawn,
 } from '@/features/rtk/requestStage'
 import { residencyDenialAllowed } from '@/features/rtk/residency'
-import { firstResponseTimeliness, type RtkTimeliness } from '@/features/rtk/timeliness'
+import {
+  firstResponseTimeliness,
+  type RtkTimeliness,
+  undatedTimeliness,
+} from '@/features/rtk/timeliness'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 
@@ -33,7 +37,7 @@ export interface RtkRequestView {
   stateLabel: string
   stateCategory: StateCategory
   stage: RequestStage
-  responseDue: SubjectDue
+  responseDue: SubjectDue | null
   statedDue: SubjectDue | null
   firstResponseOn: CivilDate | null
   firstResponseKind: string | null
@@ -80,7 +84,10 @@ export async function rtkRequestView(
     .orderBy(asc(rtkWithholdings.createdAt))
   const firstResponseOn = row.firstResponseOn as CivilDate | null
   const dues = await requestDues(db, row.id)
-  const timeliness = firstResponseTimeliness(dues.responseDue.due, firstResponseOn, today)
+  const timeliness =
+    dues.responseDue === null
+      ? undatedTimeliness(dues.responseTargetDue, firstResponseOn)
+      : firstResponseTimeliness(dues.responseDue.due, firstResponseOn, today)
   const current =
     dues.runningDue === null ? null : firstResponseTimeliness(dues.runningDue, null, today)
   const stage = requestStageOf(row, {

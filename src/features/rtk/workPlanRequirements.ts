@@ -1,3 +1,4 @@
+import { dueText } from '@/features/clocks/clockDue'
 import { isRequestOpen } from '@/features/rtk/requestStatus'
 import { formatCivilDate } from '@/lib/formatDate'
 import type {
@@ -26,6 +27,10 @@ export function firstResponseDetail(
       return 'Due today.'
     case 'running':
       return `Due ${formatCivilDate(t.dueOn)}.`
+    case 'responded_undated':
+      return `Sent ${formatCivilDate(t.respondedOn)}.`
+    case 'no_fixed_date':
+      return `${dueText({ currentDue: null, targetDue: t.targetDue }, formatCivilDate)}.`
   }
 }
 

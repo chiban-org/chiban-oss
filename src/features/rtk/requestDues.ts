@@ -10,7 +10,8 @@ import { TIME_STATEMENT_EVENT } from '@/features/rtk/recordsMoveEffects'
 import type { CivilDate } from '@/types/civilDate'
 
 export interface RequestDues {
-  responseDue: SubjectDue
+  responseDue: SubjectDue | null
+  responseTargetDue: CivilDate | null
   statedDue: SubjectDue | null
   runningDue: CivilDate | null
   runningIsStated: boolean
@@ -32,11 +33,15 @@ function byStart(a: ClockRow, b: ClockRow): number {
   return (a.startedByEventSeq ?? 0) - (b.startedByEventSeq ?? 0)
 }
 
+function responseClock(all: readonly ClockRow[]): ClockRow | undefined {
+  const responses = all.filter((c) => c.startEvent !== TIME_STATEMENT_EVENT)
+  return responses.find((c) => c.currentDue !== null) ?? responses[0]
+}
+
 export async function requestDues(db: DbOrTx, requestId: string): Promise<RequestDues> {
-  const dated = (await clocksForCase(db, requestRef(requestId)))
-    .filter((c) => c.currentDue !== null)
-    .sort(byStart)
-  const response = dated.find((c) => c.startEvent !== TIME_STATEMENT_EVENT)
+  const all = [...(await clocksForCase(db, requestRef(requestId)))].sort(byStart)
+  const dated = all.filter((c) => c.currentDue !== null)
+  const response = responseClock(all)
   if (response === undefined) {
     throw new AppError(ErrorIds.RTK_INVARIANT, 'A records request has no response clock', {
       requestId,
@@ -47,7 +52,8 @@ export async function requestDues(db: DbOrTx, requestId: string): Promise<Reques
     .filter((c) => RUNNING.includes(c.status))
     .at(-1)
   return {
-    responseDue: dueOfClock(response),
+    responseDue: response.currentDue === null ? null : dueOfClock(response),
+    responseTargetDue: (response.targetDue as CivilDate | null) ?? null,
     statedDue: stated === null ? null : dueOfClock(stated),
     runningDue: (running?.currentDue as CivilDate | null | undefined) ?? null,
     runningIsStated: running !== undefined && running === stated,
