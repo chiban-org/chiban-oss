@@ -149,9 +149,9 @@ export function renderStarterCatalog(): string {
   const root = `packs/${activePack().manifest.id}`
   const frontMatter = generatedFrontMatter({
     sources: [
-      `${root}/starters/index.ts`,
-      `${root}/classifications.ts`,
-      `${root}/manifest.ts`,
+      `${root}/starters`,
+      `${root}/classifications.yaml`,
+      `${root}/pack.yaml`,
       'src/features/fees/feeRows.ts',
       'src/features/applications/documentItemSchema.ts',
     ],

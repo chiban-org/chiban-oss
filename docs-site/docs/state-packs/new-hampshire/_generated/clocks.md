@@ -2,9 +2,10 @@
 generated: true
 generated_by: "pnpm docs:generate"
 generated_from:
-  - "packs/nh/manifest.ts"
+  - "packs/nh/pack.yaml"
   - "packs/nh/rules"
-  - "packs/nh/counting.ts"
+  - "packs/nh/counting.yaml"
+  - "packs/nh/ruleAreas.yaml"
   - "src/features/clocks/explainClock.ts"
 ---
 

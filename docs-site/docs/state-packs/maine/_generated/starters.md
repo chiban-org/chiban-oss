@@ -2,9 +2,9 @@
 generated: true
 generated_by: "pnpm docs:generate"
 generated_from:
-  - "packs/me/starters/index.ts"
-  - "packs/me/classifications.ts"
-  - "packs/me/manifest.ts"
+  - "packs/me/starters"
+  - "packs/me/classifications.yaml"
+  - "packs/me/pack.yaml"
   - "src/features/fees/feeRows.ts"
   - "src/features/applications/documentItemSchema.ts"
 ---

@@ -245,9 +245,10 @@ function assertGroupsCoverManifest(): void {
 function packSources(): string[] {
   const root = `packs/${activePack().manifest.id}`
   return [
-    `${root}/manifest.ts`,
+    `${root}/pack.yaml`,
     `${root}/rules`,
-    `${root}/counting.ts`,
+    `${root}/counting.yaml`,
+    `${root}/ruleAreas.yaml`,
     'src/features/clocks/explainClock.ts',
   ]
 }
