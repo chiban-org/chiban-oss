@@ -96,6 +96,7 @@ async function deliverOne(tx: Tx, d: Delivery, run: Run): Promise<void> {
   const origin = await originOf(tx, d.source)
   if (await holdsEvent(tx, d.member, origin)) return
   const facts = await deliveredFacts(tx, d)
+  const instanceKey = d.source.instanceKey ?? null
   const [made] = await tx
     .insert(caseEvents)
     .values({
@@ -105,7 +106,7 @@ async function deliverOne(tx: Tx, d: Delivery, run: Run): Promise<void> {
       effectiveOn: d.source.effectiveOn,
       source: 'link',
       sourceId: d.source.sourceId,
-      payload: facts,
+      payload: instanceKey === null ? facts : { ...facts, instance_key: instanceKey },
       deliveredFrom: origin,
       recordedAt: run.now,
     })
@@ -124,6 +125,7 @@ async function deliverOne(tx: Tx, d: Delivery, run: Run): Promise<void> {
     effectiveOn: made.effectiveOn as CivilDate,
     source: made.source,
     sourceId: made.sourceId,
+    instanceKey,
   }
   const lifecycle = pinnedLifecycle(loadPack(), row.lifecycleKey, row.lifecycleVersion)
   await runClockStep(
