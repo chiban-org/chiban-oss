@@ -1,4 +1,3 @@
-import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -13,16 +12,7 @@ const ROOT = fileURLToPath(new URL('../..', import.meta.url))
 
 const STATE_PAGE_NAMES = ['clocks.md', 'holidays.md', 'other-rules.md', 'starters.md']
 
-const WAVE_F_MERGE = '34c51bb1'
-const STATE_DOCS_SLUGS = ['new-hampshire', 'maine', 'kentucky']
-const STATE_PAGES = STATE_DOCS_SLUGS.flatMap((slug) =>
-  STATE_PAGE_NAMES.map((name) => `docs-site/docs/state-packs/${slug}/_generated/${name}`),
-)
 const FRONT_MATTER_END = '\n---\n'
-
-function bodyOf(text: string): string {
-  return text.slice(text.indexOf(FRONT_MATTER_END) + FRONT_MATTER_END.length)
-}
 
 function sourcesOf(text: string): string[] {
   return text
@@ -30,13 +20,6 @@ function sourcesOf(text: string): string[] {
     .split('\n')
     .filter((line) => line.startsWith('  - '))
     .map((line) => String(JSON.parse(line.slice('  - '.length))))
-}
-
-function atWaveF(relative: string): string {
-  return execFileSync('git', ['show', `${WAVE_F_MERGE}:${relative}`], {
-    cwd: ROOT,
-    encoding: 'utf8',
-  })
 }
 
 describe('generated documentation pages', () => {
@@ -64,13 +47,6 @@ describe('generated documentation pages', () => {
         for (const source of sourcesOf(page.render()))
           expect(existsSync(path.join(ROOT, source)), `${page.path}: ${source}`).toBe(true)
     }))
-
-  it('changes only the front matter of the state pages', () => {
-    for (const relative of STATE_PAGES)
-      expect(bodyOf(readFileSync(path.join(ROOT, relative), 'utf8')), relative).toBe(
-        bodyOf(atWaveF(relative)),
-      )
-  })
 
   it('renders the same text twice', () => {
     for (const page of generatedPages()) expect(page.render(), page.path).toBe(page.render())

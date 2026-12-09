@@ -6,8 +6,10 @@ import {
   type Pair,
   Parser,
   parseAllDocuments,
+  type Scalar,
   type YAMLError,
   type YAMLMap,
+  type YAMLWarning,
 } from 'yaml'
 import {
   type NodePositions,
@@ -103,6 +105,27 @@ function mapValue(map: YAMLMap, path: TreePath, walk: Walk): Record<string, unkn
   return out
 }
 
+function numberRefusal(scalar: Scalar, at: number): Refusal | null {
+  const value = scalar.value
+  if (typeof value !== 'number') return null
+  const written = scalar.source ?? String(value)
+  if (!Number.isFinite(value)) {
+    return {
+      offset: at,
+      reason: `${written} cannot be kept in the artifact; write a finite number`,
+    }
+  }
+  return Object.is(value, -0)
+    ? { offset: at, reason: `${written} cannot be kept in the artifact; write 0` }
+    : null
+}
+
+function scalarValue(scalar: Scalar, walk: Walk, fallback: number): unknown {
+  const refusal = numberRefusal(scalar, offsetOf(scalar) ?? fallback)
+  if (refusal !== null) walk.refusals.push(refusal)
+  return scalar.value
+}
+
 function located(node: unknown, path: TreePath, walk: Walk, fallback: number): unknown {
   walk.table.record(path, 'value', walk.position(offsetOf(node) ?? fallback))
   if (isMap(node)) return mapValue(node, path, walk)
@@ -110,11 +133,11 @@ function located(node: unknown, path: TreePath, walk: Walk, fallback: number): u
     const start = offsetOf(node) ?? fallback
     return node.items.map((item, i) => located(item, [...path, i], walk, start))
   }
-  if (isScalar(node)) return node.value
+  if (isScalar(node)) return scalarValue(node, walk, fallback)
   return null
 }
 
-function errorRefusals(errors: readonly YAMLError[]): Refusal[] {
+function errorRefusals(errors: readonly (YAMLError | YAMLWarning)[]): Refusal[] {
   return errors.map((e) => ({ offset: e.pos[0], reason: e.message.split('\n')[0] ?? e.message }))
 }
 
@@ -131,9 +154,10 @@ export function readYamlText(file: string, text: string): ReadYamlResult {
   const walk: Walk = { table: positionTable(), refusals: tokenRefusals(text), position }
   const streamErrors = 'empty' in documents ? documents.errors : []
   walk.refusals.push(...errorRefusals(streamErrors))
-  for (const doc of documents) walk.refusals.push(...errorRefusals(doc.errors))
-  const first = documents[0]
-  const value = first === undefined ? null : located(first.contents, [], walk, 0)
+  for (const doc of documents) {
+    walk.refusals.push(...errorRefusals(doc.errors), ...errorRefusals(doc.warnings))
+  }
+  const value = located(documents[0]?.contents ?? null, [], walk, 0)
   if (walk.refusals.length > 0) {
     const issues = [...walk.refusals]
       .sort((a, b) => a.offset - b.offset)

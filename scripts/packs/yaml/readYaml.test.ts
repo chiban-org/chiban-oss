@@ -90,4 +90,21 @@ describe('readYamlText', () => {
       ok: false,
       issues: [expect.stringMatching(/^f\.yaml:\d+:\d+ YAML: /)],
     }))
+  it('gives an empty file a root position', () => {
+    const result = read('')
+    if (!result.ok) throw new Error('expected ok')
+    expect(result.nodes.value([])).toEqual({ line: 1, col: 1 })
+  })
+  it.each([
+    ['-0', 'f.yaml:1:4 YAML: -0 cannot be kept in the artifact; write 0'],
+    ['.inf', 'f.yaml:1:4 YAML: .inf cannot be kept in the artifact; write a finite number'],
+    ['-.inf', 'f.yaml:1:4 YAML: -.inf cannot be kept in the artifact; write a finite number'],
+    ['.nan', 'f.yaml:1:4 YAML: .nan cannot be kept in the artifact; write a finite number'],
+  ])('refuses the number %s, which JSON cannot hold', (text, issue) =>
+    expect(read(`n: ${text}\n`)).toEqual({ ok: false, issues: [issue] }))
+  it('refuses a YAML version directive other than 1.2', () =>
+    expect(read('%YAML 2.0\n---\na: 1\n')).toEqual({
+      ok: false,
+      issues: ['f.yaml:1:7 YAML: Unsupported YAML version 2.0'],
+    }))
 })

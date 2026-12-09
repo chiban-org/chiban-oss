@@ -139,21 +139,31 @@ export function emittedEvents(_m: PackManifestData): string[] {
   return []
 }
 
-function conditionsOf(when: OnlyWhen | undefined): FactCondition[] {
-  if (when === undefined) return []
-  return (Array.isArray(when) ? when : [when]).flatMap((c) =>
-    c.fact === 'atLeast' ? c.of.flatMap((inner) => conditionsOf(inner)) : [c],
-  )
+function isEntry(value: unknown): value is { when?: unknown } {
+  return typeof value === 'object' && value !== null
+}
+
+function conditionsOf(when: unknown): FactCondition[] {
+  const listed: unknown[] = Array.isArray(when) ? when : [when]
+  return listed.filter(isEntry).flatMap((entry) => {
+    const c = entry as FactCondition
+    if (c.fact !== 'atLeast') return [c]
+    const of: unknown = c.of
+    return Array.isArray(of) ? of.flatMap((inner: unknown) => conditionsOf(inner)) : []
+  })
 }
 
 function voteConditions(action: Action): FactCondition[] {
-  const listed = (key: string) => (action[key] as { when?: OnlyWhen }[] | undefined) ?? []
-  const extraterritorial = action.extraterritorialVotes as { when?: OnlyWhen } | undefined
+  const listed = (key: string) => {
+    const value: unknown = action[key]
+    return Array.isArray(value) ? value.filter(isEntry) : []
+  }
+  const extraterritorial: unknown = action.extraterritorialVotes
   return [
     ...listed('thresholds'),
     ...listed('outcomeRules'),
     ...listed('excludeSeats'),
-    ...(extraterritorial === undefined ? [] : [extraterritorial]),
+    ...(isEntry(extraterritorial) ? [extraterritorial] : []),
   ].flatMap((entry) => conditionsOf(entry.when))
 }
 

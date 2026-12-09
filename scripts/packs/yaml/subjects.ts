@@ -71,12 +71,35 @@ function lifecyclePart(part: 'transitions' | 'states'): Finder {
   }
 }
 
-const firstTransition: Finder = ([key], tree) => {
-  for (const [l, value] of listAt(tree, LIFECYCLES).entries()) {
-    const t = nthIndex(listAt(value, ['transitions']), fieldIs('key', key), 0)
-    if (t !== null) return [...LIFECYCLES, l, 'transitions', t]
+const INDEX = /^\d+$/
+
+const actionParams: Finder = (groups, tree) => {
+  const at = lifecyclePart('transitions')(groups, tree)
+  if (at === null || at.at(-2) !== 'transitions') return at
+  const inAction = (groups[3] ?? '').split('.').map((s) => (INDEX.test(s) ? Number(s) : s))
+  return [...at, 'action', ...inAction]
+}
+
+type TransitionMatch = (transition: unknown, detail: string) => boolean
+
+function transitionWhere(match: TransitionMatch): Finder {
+  return ([key, detail = ''], tree) => {
+    const wanted = (t: unknown) => child(t, 'key') === key && match(t, detail)
+    for (const [l, value] of listAt(tree, LIFECYCLES).entries()) {
+      const t = nthIndex(listAt(value, ['transitions']), wanted, 0)
+      if (t !== null) return [...LIFECYCLES, l, 'transitions', t]
+    }
+    return null
   }
-  return null
+}
+
+const firstTransition = transitionWhere(() => true)
+
+function listEffectNames(field: 'rule' | 'field'): TransitionMatch {
+  return (t, detail) =>
+    listAt(t, ['effects']).some(
+      (e) => child(e, 'type') === 'start_clocks_from_list' && child(e, field) === detail,
+    )
 }
 
 const constraint: Finder = (groups, tree) =>
@@ -123,6 +146,11 @@ const DUPLICATE_LISTS = {
 
 export const SUBJECTS: readonly Subject[] = [
   {
+    pattern:
+      /^lifecycle ([^\s@]+)@(\d+): transition ([^\s:,]+) action \S+ params are invalid at (\S+)$/,
+    find: actionParams,
+  },
+  {
     pattern: /^lifecycle ([^\s@]+)@(\d+): transition ([^\s:,]+)/,
     find: lifecyclePart('transitions'),
   },
@@ -130,6 +158,18 @@ export const SUBJECTS: readonly Subject[] = [
   { pattern: /^lifecycle ([^\s@]+)@(\d+): state ([^\s:,]+)/, find: lifecyclePart('states') },
   { pattern: /^lifecycle ([^\s@]+)@(\d+)(?::| uses clock )/, find: lifecycle },
   { pattern: /^Lifecycle ([^\s@]+)@(\d+)/, find: lifecycle },
+  {
+    pattern: /^transition ([^\s:]+): instanceField (\S+) /,
+    find: transitionWhere((t, detail) => child(t, 'instanceField') === detail),
+  },
+  {
+    pattern: /^transition ([^\s:]+): start_clocks_from_list names clock ([^\s,]+),/,
+    find: transitionWhere(listEffectNames('rule')),
+  },
+  {
+    pattern: /^transition ([^\s:]+): start_clocks_from_list field (\S+) /,
+    find: transitionWhere(listEffectNames('field')),
+  },
   { pattern: /^transition ([^\s:]+):/, find: firstTransition },
   { pattern: /^classification ([^\s:]+)[: ]/, find: item([M, 'classifications']) },
   {

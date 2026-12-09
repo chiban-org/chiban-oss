@@ -1,3 +1,4 @@
+import { ME_ABUTTER_PARAMS_KEY } from '@packs/me/code'
 import { ME_SOURCE } from '@packs/me/source'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Tx } from '@/db/client'
@@ -45,8 +46,6 @@ export function createMeStrategy(params: AbutterParams): AbutterStrategy {
     },
   }
 }
-
-const ME_ABUTTER_PARAMS_KEY = 'me.adjacent_buffer.v1'
 
 function sourceParams(): AbutterParams {
   const params = ME_SOURCE.manifest.abutterParams.find((p) => p.key === ME_ABUTTER_PARAMS_KEY)

@@ -20,13 +20,22 @@ async function yamlFiles(dir: string, under = ''): Promise<string[]> {
   return found
 }
 
+export async function readPackFiles(dir: string): Promise<Map<string, string>> {
+  const names = await yamlFiles(dir)
+  return new Map(
+    await Promise.all(
+      names.map(async (name) => [name, await readFile(path.join(dir, name), 'utf8')] as const),
+    ),
+  )
+}
+
 function isPackCode(value: unknown): value is PackCode {
   return (
     typeof value === 'object' && value !== null && 'holidays' in value && 'remediations' in value
   )
 }
 
-async function packCodeOf(dir: string): Promise<PackCode | null> {
+export async function packCodeOf(dir: string): Promise<PackCode | null> {
   const file = path.join(dir, 'code.ts')
   if (!existsSync(file)) return null
   const loaded = (await import(/* @vite-ignore */ pathToFileURL(file).href)) as {
@@ -43,11 +52,5 @@ export async function loadPackFolder(
   if (code === null) {
     return { ok: false, error: packInvalid([`${label}/code.ts: exports no PACK_CODE`]) }
   }
-  const names = await yamlFiles(dir)
-  const files = new Map(
-    await Promise.all(
-      names.map(async (name) => [name, await readFile(path.join(dir, name), 'utf8')] as const),
-    ),
-  )
-  return loadPackFiles(label, files, code)
+  return loadPackFiles(label, await readPackFiles(dir), code)
 }

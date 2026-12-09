@@ -11,11 +11,14 @@ import {
   type PackSourceInput,
   PackSourceSchema,
 } from '@/features/packs/source/sourceSchema'
+import { starterReferenceIssues } from '@/features/packs/source/starterReferenceIssues'
 import { sourceReferenceIssues, statePackFrom } from '@/features/packs/source/statePackFrom'
 import { assemblePack } from './yaml/assemble'
 import { driftIssues, keyDrift } from './yaml/keyDrift'
+import { paramsDriftIssues } from './yaml/paramsDrift'
 import type { Provenance } from './yaml/provenance'
 import { formatIssues, packInvalid, type SourceIssue } from './yaml/sourceIssues'
+import { matchedIssues } from './yaml/unionIssues'
 
 export type LoadResult =
   | { ok: true; source: PackSourceInput; pack: StatePack }
@@ -23,23 +26,32 @@ export type LoadResult =
 
 type Located = { root: string; provenance: Provenance; tree: unknown }
 
-function zodIssues(prefix: (string | number)[], error: z.ZodError): SourceIssue[] {
-  return error.issues.map((issue) => {
-    const path = issue.path.map((p) => (typeof p === 'symbol' ? String(p) : p))
-    const pathless = path.length === 1 && path[0] === 'manifest' && issue.code === 'custom'
-    return { path: pathless ? [] : [...prefix, ...path], message: issue.message }
-  })
+function zodIssues(prefix: (string | number)[], error: z.ZodError, input: unknown): SourceIssue[] {
+  return error.issues
+    .flatMap((issue) => matchedIssues(issue, input))
+    .map((issue) => {
+      const path = issue.path.map((p) => (typeof p === 'symbol' ? String(p) : p))
+      const pathless = path.length === 1 && path[0] === 'manifest' && issue.code === 'custom'
+      return { path: pathless ? [] : [...prefix, ...path], message: issue.message }
+    })
 }
 
 function sourceIssues(tree: unknown): { parsed: PackSource | null; issues: SourceIssue[] } {
   const parsed = PackSourceSchema.safeParse(tree)
-  if (!parsed.success) return { parsed: null, issues: zodIssues([], parsed.error) }
-  return { parsed: parsed.data, issues: driftIssues(keyDrift(tree, parsed.data)) }
+  if (!parsed.success) return { parsed: null, issues: zodIssues([], parsed.error, tree) }
+  return {
+    parsed: parsed.data,
+    issues: [
+      ...driftIssues(keyDrift(tree, parsed.data)),
+      ...paramsDriftIssues(parsed.data.manifest),
+    ],
+  }
 }
 
 function crossIssues(source: PackSourceInput, parsed: PackSource, code: PackCode): SourceIssue[] {
   return [
     ...sourceReferenceIssues(source, code),
+    ...starterReferenceIssues(source),
     ...packPartIssues(parsed.manifest, {
       appealRoutes: parsed.appealRoutes,
       countingProfiles: parsed.countingProfiles,
@@ -57,8 +69,14 @@ function starterIssues(pack: StatePack, source: PackSourceInput): SourceIssue[] 
       return [
         ...(application.success
           ? []
-          : zodIssues(['starters', i, 'applicationType'], application.error)),
-        ...(fees.success ? [] : zodIssues(['starters', i, 'feeSchedule'], fees.error)),
+          : zodIssues(
+              ['starters', i, 'applicationType'],
+              application.error,
+              starter.applicationType,
+            )),
+        ...(fees.success
+          ? []
+          : zodIssues(['starters', i, 'feeSchedule'], fees.error, starter.feeSchedule)),
       ]
     }),
   )
