@@ -8,6 +8,7 @@ const clock = {
   computedDue: d('2027-02-15'),
   rolledFrom: d('2027-02-14'),
   currentDue: d('2027-03-01'),
+  lengthUnit: 'days' as const,
 }
 
 describe('effective dates of operation-of-law moves', () => {
@@ -24,6 +25,9 @@ describe('effective dates of operation-of-law moves', () => {
     expect(effectiveDateOf('original_due', { ...clock, rolledFrom: null }, null)).toBe(
       '2027-02-15',
     ))
+
+  it('fires an hour clock on the civil date of its due instant', () =>
+    expect(effectiveDateOf('fired_on', { ...clock, lengthUnit: 'hours' }, null)).toBe('2027-03-01'))
 
   it('has no request date to offer without a request', () =>
     expect(effectiveDateOf('request_on', clock, null)).toBeNull())
