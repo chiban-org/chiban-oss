@@ -1,5 +1,8 @@
-import type { StarterBundle } from '@/features/packs/schema'
+import type { RuleTransition } from '@/features/packs/ruleTransitions'
+import type { AppealRoute, StarterBundle, StatePack } from '@/features/packs/schema'
 import { ATTESTATION_TEXT } from '@/features/packs/schema'
+import { XX_RECORDING_EXTENSION } from '@/test/packs/xx/vocabulary/ruleReach'
+import { XX_ROUTE_FIELDS } from '@/test/packs/xx/vocabularyRoutes'
 
 export const XX_YAML_STARTER: StarterBundle = {
   id: 'xx.starter.building',
@@ -72,5 +75,32 @@ export const XX_YAML_STARTER: StarterBundle = {
       kind: 'permit',
       body: 'This building permit is issued under the Vellmora Permit Act.',
     },
+  ],
+}
+
+const DECLARED = new Set(XX_ROUTE_FIELDS.manifest.classifications.map((c) => c.key))
+const DECIDED_ROUTE = 'xx.zba_court_after_rehearing'
+
+function declaredExclusions(route: AppealRoute): AppealRoute {
+  const { excludedClassifications, ...rest } = route
+  const kept = (excludedClassifications ?? []).filter((key) => DECLARED.has(key))
+  return kept.length === 0 ? rest : { ...rest, excludedClassifications: kept }
+}
+
+function withDecisionClass(route: AppealRoute): AppealRoute {
+  if (route.key !== DECIDED_ROUTE || route.when === undefined) return route
+  return { ...route, when: { ...route.when, decisionClass: ['quasi_judicial'] } }
+}
+
+export const xxYamlRemediation: NonNullable<RuleTransition['remediation']> = () => [
+  { kind: 'record_again', description: 'Record the decision again inside the longer window.' },
+]
+
+export const XX_YAML_PACK: StatePack = {
+  ...XX_ROUTE_FIELDS,
+  appealRoutes: XX_ROUTE_FIELDS.appealRoutes.map(declaredExclusions).map(withDecisionClass),
+  starters: [XX_YAML_STARTER],
+  ruleTransitions: [
+    { ...XX_RECORDING_EXTENSION, ruleKey: 'xx.bp.decision', remediation: xxYamlRemediation },
   ],
 }
