@@ -129,4 +129,17 @@ describe('the state packs as the generator loads them', () => {
     ).toEqual([
       'packs/nh/lifecycles/boards.yaml:114:7 transition issue: instanceField missing is not a required field of the move',
     ]))
+
+  it('reports a bad rule scalar at its own line', async () =>
+    expect(
+      issuesOf(
+        await loadStatePack('nh', {
+          'rules/building.yaml': (t) => t.replace('otherwise: 30', 'otherwise: banana'),
+        }),
+      ),
+    ).toEqual([
+      expect.stringMatching(
+        /^packs\/nh\/rules\/building\.yaml:22:\d+ manifest\.rules\.0\.length\.otherwise: /,
+      ),
+    ]))
 })
