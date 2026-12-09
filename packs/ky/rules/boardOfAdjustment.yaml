@@ -1,0 +1,57 @@
+- kind: clock
+  key: ky.boa.appeal_publication_lead
+  version: 1
+  label: Publication of notice of a Board of Adjustment hearing
+  citation:
+    label: KRS 424.130(1)(d)
+    url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=48657
+  clockType: notice_lead
+  whose: board
+  startEvent: acceptance_meeting_set
+  length:
+    unit: days
+    value: 7
+  direction: before
+  consequence:
+    kind: none_stated
+    text: The hearing notice is published once, not less than 7 nor more than 21 days before the hearing (KRS 424.130(1)(d)). A publication later than this date does not meet that window.
+  extension:
+    allowed: false
+    note: KRS 424.130(1)(d) fixes the publication window.
+  waivable: false
+  overridePolicy:
+    policy: fixed
+- kind: notice_requirement
+  key: ky.boa.appeal_publication
+  version: 1
+  label: Newspaper notice of an administrative appeal hearing
+  citation:
+    label: KRS 100.263
+    url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=26752
+  channel: newspaper
+  recipients:
+    public: true
+  leadRuleKey: ky.boa.appeal_publication_lead
+  earliestBefore:
+    unit: days
+    value: 21
+  stage: before_hearing
+  overridePolicy:
+    policy: fixed
+- kind: notice_requirement
+  key: ky.boa.hearing_publication
+  version: 1
+  label: Newspaper notice of a variance or conditional use hearing
+  citation:
+    label: KRS 424.130(1)(d)
+    url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=48657
+  channel: newspaper
+  recipients:
+    public: true
+  leadRuleKey: ky.boa.appeal_publication_lead
+  earliestBefore:
+    unit: days
+    value: 21
+  stage: before_hearing
+  overridePolicy:
+    policy: fixed

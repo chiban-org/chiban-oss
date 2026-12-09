@@ -1,0 +1,109 @@
+- kind: clock
+  version: 1
+  length:
+    unit: days_or_business_days
+    value: 7
+    businessDaysWhen:
+      option: citation_response_business_days
+      is: true
+  waivable: false
+  overridePolicy:
+    policy: fixed
+  key: ky.ceb.response
+  label: Time to pay a citation or ask for a hearing
+  citation:
+    label: KRS 65.8825(6)
+    url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=46455
+  clockType: action_due
+  whose: third_party
+  startEvent: citation_issued
+  satisfiedBy: [citation_responded]
+  direction: after
+  consequence:
+    kind: lifecycle_outcome
+    text: If the person neither pays nor asks in writing for a hearing within seven days, the citation becomes a final order and the right to appeal to District Court is waived.
+  extension:
+    allowed: false
+    note: KRS 65.8825(6) sets seven days.
+- kind: clock
+  version: 1
+  length:
+    unit: days
+    value: 7
+  waivable: false
+  overridePolicy:
+    policy: fixed
+  key: ky.ceb.hearing_notice
+  label: Notice of a code enforcement board hearing
+  citation:
+    label: KRS 65.8828(1)
+    url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=45193
+  clockType: notice_lead
+  whose: board
+  startEvent: citation_hearing_scheduled
+  direction: before
+  consequence:
+    kind: notice_defective
+    text: The board must notify the person of the hearing date, time and place at least seven days before.
+  extension:
+    allowed: false
+    note: KRS 65.8828(1) sets seven days.
+- kind: clock
+  version: 1
+  length:
+    unit: days
+    value: 30
+  waivable: false
+  overridePolicy:
+    policy: fixed
+  key: ky.ceb.appeal
+  label: Appeal of a code enforcement board order to District Court
+  citation:
+    label: KRS 65.8831(1), (3)
+    url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=45194
+  clockType: filing_window
+  whose: third_party
+  startEvent: final_order_entered
+  direction: after
+  consequence:
+    kind: appeal_untimely
+    text: An appeal to District Court must be filed within 30 days of the date the order is issued. Unappealed, the order is final for all purposes.
+  extension:
+    allowed: false
+    note: KRS 65.8831(1) sets thirty days.
+  closureRelief: false
+- kind: citation
+  key: ky.ceb.citation
+  version: 1
+  label: Code enforcement board citation
+  citation:
+    label: KRS 65.8825
+    url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=46455
+  offers:
+    - key: ordinance
+      label: Local ordinances other than zoning
+      provisionKinds: [other_local_ordinance]
+      when:
+        - option: code_enforcement_board
+          is: true
+    - key: zoning
+      label: Zoning ordinance, permit conditions, approved plans and board decisions
+      provisionKinds: [zoning_ordinance, permit_condition, approved_plan, board_decision]
+      when:
+        - option: code_enforcement_board
+          is: true
+        - option: ceb_hears_zoning
+          is: true
+  responseRuleKey: ky.ceb.response
+  hearingNoticeRuleKey: ky.ceb.hearing_notice
+  appealRuleKey: ky.ceb.appeal
+  serviceMethods: [personal, adult_on_premises, first_class_mail, posting]
+  civilOffenseCitation:
+    label: KRS 65.8808(2)
+    url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=51308
+  texts:
+    waiver: If you do not pay the fine or ask in writing for a hearing within the time allowed, you waive the right to a hearing, the finding that the violation was committed becomes final, and you waive the right to appeal the final order to District Court (KRS 65.8825(4)(j)).
+    defaultOrder: Because no payment or written request for a hearing was received in time, or the person did not appear at the hearing, the citation as issued is a final order imposing the fine it states, and the right to appeal to District Court is waived (KRS 65.8825(6), 65.8828(1)).
+    appealRights: You may appeal this order to the District Court of the county within 30 days of the date it was issued by filing a complaint and a copy of this order (KRS 65.8831(1)).
+  overridePolicy:
+    policy: fixed

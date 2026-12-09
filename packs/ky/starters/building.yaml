@@ -1,0 +1,133 @@
+- id: ky.starter.building_commercial
+  version: 1
+  form:
+    key: bp-form
+    label: Building permit application
+    fields:
+      - key: description
+        label: Description of the work
+        type: textarea
+        required: true
+      - key: stories
+        label: Number of stories
+        type: integer
+        required: true
+        validation:
+          min: 1
+      - key: floor_area_sq_ft
+        label: Floor area (sq ft)
+        type: decimal
+        required: true
+        validation:
+          min: 0
+          max: 10000000
+      - key: occupancy_group
+        label: Occupancy group
+        type: select
+        required: true
+        options:
+          - value: A
+            label: Group A, Assembly
+          - value: B
+            label: Group B, Business
+          - value: E
+            label: Group E, Educational
+          - value: F
+            label: Group F, Factory and industrial
+          - value: H
+            label: Group H, High hazard
+          - value: I
+            label: Group I, Institutional
+          - value: M
+            label: Group M, Mercantile
+          - value: R
+            label: Group R, Residential
+          - value: S
+            label: Group S, Storage
+          - value: U
+            label: Group U, Utility and miscellaneous
+      - key: occupant_load
+        label: Occupant load
+        type: integer
+        required: true
+        validation:
+          min: 0
+      - key: church
+        label: Is the building a church?
+        type: select
+        required: true
+        options:
+          - value: yes
+            label: Yes
+          - value: no
+            label: No
+      - key: frozen_food_locker_plant
+        label: Is the building a frozen food locker plant?
+        type: select
+        required: true
+        options:
+          - value: yes
+            label: Yes
+          - value: no
+            label: No
+  feeSchedule:
+    key: bp-fees
+    lines:
+      - code: building
+        label: Building permit fee
+        due: at_approval
+        expr:
+          op: flat
+          cents: 0
+        townSets: true
+  conditionLibrary:
+    key: bp-conditions
+    conditions:
+      - code: ZONING
+        text: Zoning compliance confirmed in writing
+        blocksIssuance: true
+  checklists: []
+  templates: []
+  applicationType:
+    key: BP
+    label: Building permit
+    prefix: BP
+    classification: ky.bp_commercial
+    formKey: bp-form
+    feeScheduleKey: bp-fees
+    conditionLibraryKey: bp-conditions
+    checklistKeys: []
+    templateKeys: []
+    payTiming: at_approval
+    attestationText: I attest that the information in this application is true and complete, and that I am the owner of the property or the owner’s authorized agent.
+    bindings: []
+    workflow:
+      switches:
+        ky.direct_issue: false
+      reviewRequired: false
+      substeps:
+        - state: under_review
+          key: plan_review
+          label: Plan review
+        - state: issued
+          key: inspections
+          label: Inspections
+        - state: issued
+          key: co_pending
+          label: Certificate of occupancy pending
+      closesOn: certificate_of_occupancy
+    documents:
+      - key: workers_comp_affidavit
+        label: Workers' compensation and unemployment insurance affidavit
+        stage: to_file
+        waivable: false
+        help: Required to file the application (KRS 198B.060(10)).
+      - key: construction_drawings
+        label: Construction drawings to scale
+        stage: to_file
+        waivable: false
+        help: Foundation, framing and each floor.
+      - key: site_plan
+        label: Site plan
+        stage: to_file
+        waivable: false

@@ -1,0 +1,83 @@
+- kind: clock
+  version: 1
+  clockType: notice_lead
+  whose: board
+  startEvent: acceptance_meeting_set
+  length:
+    unit: days
+    value: 14
+  direction: before
+  extension:
+    allowed: false
+    note: The statute sets the minimum notice period.
+  waivable: false
+  overridePolicy:
+    policy: fixed
+  key: ky.cu.mail_lead
+  label: Mailed notice of a conditional use permit hearing
+  citation:
+    label: KRS 100.237(6)
+    url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=43780
+  consequence:
+    kind: none_stated
+    text: KRS 100.237(6) requires written notice by first-class mail at least 14 days before the hearing when the land is within or abutting a residential zoning district.
+- kind: notice_requirement
+  version: 1
+  channel: first_class_mail
+  stage: before_hearing
+  overridePolicy:
+    policy: fixed
+  key: ky.cu.notice.mail
+  label: Mailed notice of a conditional use permit hearing
+  citation:
+    label: KRS 100.237(6), (7)
+    url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=43780
+  recipients:
+    roles:
+      - applicant
+      - administrative_official
+      - abutter_owner
+      - condo_association_officer
+      - municipal_reviewing_authority
+  leadRuleKey: ky.cu.mail_lead
+  onlyWhen: ky.residential_district
+  proofMethods: [certificate_of_mailing]
+  proofMethodLabels:
+    certificate_of_mailing: Certificate of mailing signed by the board's secretary or another board officer (KRS 100.237(6))
+- kind: clock
+  version: 1
+  clockType: notice_lead
+  whose: board
+  startEvent: acceptance_meeting_set
+  length:
+    unit: days
+    value: 7
+  direction: before
+  extension:
+    allowed: false
+    note: The statute sets the minimum notice period.
+  waivable: false
+  overridePolicy:
+    policy: fixed
+  key: ky.aa.letter_lead
+  label: Written notice of an administrative appeal hearing
+  citation:
+    label: KRS 100.263
+    url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=26752
+  consequence:
+    kind: none_stated
+    text: KRS 100.263 requires written notice to the appellant and the administrative official at least one week before the hearing.
+- kind: notice_requirement
+  version: 1
+  channel: first_class_mail
+  stage: before_hearing
+  overridePolicy:
+    policy: fixed
+  key: ky.aa.notice.letters
+  label: Written notice of an administrative appeal hearing
+  citation:
+    label: KRS 100.263
+    url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=26752
+  recipients:
+    roles: [applicant, administrative_official]
+  leadRuleKey: ky.aa.letter_lead

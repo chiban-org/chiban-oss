@@ -1,0 +1,108 @@
+- id: ky.starter.boa_admin_appeal
+  version: 1
+  form:
+    key: aa-form
+    label: Administrative appeal application
+    fields:
+      - key: project_description
+        label: Project description
+        type: textarea
+        required: true
+      - key: applicant_name
+        label: Applicant name
+        type: text
+        required: true
+      - key: applicant_mailing_address
+        label: Applicant mailing address
+        type: textarea
+        required: true
+      - key: appellant_interest
+        label: How the decision affects you or your property
+        type: textarea
+        required: true
+      - key: decision_appealed
+        label: Decision appealed
+        type: text
+        required: true
+      - key: notice_received_on
+        label: Date you received notice of the official's action
+        type: date
+        required: true
+        fact: appealedDecisionDate
+      - key: decision_date
+        label: Date of the decision
+        type: date
+        required: true
+      - key: grounds
+        label: Grounds for the appeal
+        type: textarea
+        required: true
+  feeSchedule:
+    key: aa-fees
+    lines:
+      - code: application
+        label: Application fee
+        due: at_intake
+        expr:
+          op: flat
+          cents: 0
+        townSets: true
+  conditionLibrary:
+    key: aa-conditions
+    conditions:
+      - code: CONDITIONS_MET
+        text: Conditions of approval completed
+        blocksIssuance: false
+  checklists: []
+  templates:
+    - key: aa-hearing-notice
+      label: Administrative appeal hearing notice
+      kind: hearing_notice
+      body: |-
+        {{town.name}}
+
+        Notice of {{hearing.kindPhrase}}
+
+        Date of this notice: {{notice.issuedOn}}
+
+        The {{board.name}} will hold a {{hearing.kindPhrase}} on {{meeting.date}} at {{meeting.time}}, {{meeting.location}}, on {{application.typeLabel}} {{application.number}}, an administrative appeal concerning parcel {{parcel.displayId}}, located at {{notice.propertyLocation}}. Appellant {{party.applicant.name}}.
+
+        This notice is published in the newspaper and sent to the appellant and the administrative official (KRS 100.263).
+  applicationType:
+    key: AA
+    label: Administrative appeal
+    prefix: AA
+    classification: ky.boa_admin_appeal
+    formKey: aa-form
+    feeScheduleKey: aa-fees
+    conditionLibraryKey: aa-conditions
+    checklistKeys: []
+    templateKeys: [aa-hearing-notice]
+    payTiming: at_intake
+    attestationText: I attest that the information in this application is true and complete, and that I am the owner of the property or the owner’s authorized agent.
+    bindings:
+      - ky.boa.appeal_publication_lead
+      - ky.appeal.boa_court
+      - ky.aa.letter_lead
+      - ky.aa.decision
+      - ky.appeal.admin_to_boa
+    workflow:
+      substeps:
+        - state: submitted
+          key: filed
+          label: Filed
+        - state: submitted
+          key: hearing_scheduled
+          label: Hearing set
+        - state: under_review
+          key: hearing
+          label: Hearing
+        - state: under_review
+          key: deliberation
+          label: Deliberation
+      closesOn: staff_closes
+    documents:
+      - key: decision_copy
+        label: Copy of the decision appealed
+        stage: to_file
+        waivable: false

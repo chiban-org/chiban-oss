@@ -1,0 +1,72 @@
+- key: ky.building_appeal
+  version: 1
+  label: Building code appeal to the local appeals board
+  caseKind: appeal
+  initial: lodged
+  states:
+    - key: lodged
+      label: Lodged
+      category: intake
+    - key: filed
+      label: Filed
+      category: open
+    - key: upheld
+      label: Upheld
+      category: closed_approved
+      terminal: true
+    - key: revoked
+      label: Revoked
+      category: closed_other
+      terminal: true
+    - key: withdrawn
+      label: Withdrawn
+      category: closed_other
+      terminal: true
+  transitions:
+    - key: file
+      label: File the appeal
+      from: lodged
+      to: filed
+      action:
+        type: staff_action
+      actors: [official]
+    - key: uphold_permit
+      label: Uphold the permit
+      from: filed
+      to: upheld
+      purpose: uphold
+      citation:
+        label: KRS 198B.070(4)
+        url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=46902
+      action:
+        type: staff_action
+      actors: [official]
+    - key: revoke_permit
+      label: Revoke the permit
+      from: filed
+      to: revoked
+      purpose: overturn
+      citation:
+        label: KRS 198B.070(4)
+        url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=46902
+      effects:
+        - type: reverse_parent
+          link: ky.appeal_of
+          transitions: [issue, issue_at_counter]
+          transition: revoke
+          kindInput:
+            closureReason: revoked_on_appeal
+          parentWhen:
+            fact: category
+            in: [active]
+      action:
+        type: staff_action
+      actors: [official]
+    - key: withdraw
+      label: Withdraw
+      from: filed
+      to: withdrawn
+      purpose: withdraw
+      action:
+        type: staff_action
+      actors: [official]

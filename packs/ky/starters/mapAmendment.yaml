@@ -1,0 +1,183 @@
+- id: ky.starter.map_amendment
+  version: 1
+  form:
+    key: ma-form
+    label: Map amendment application
+    fields:
+      - key: project_description
+        label: Project description
+        type: textarea
+        required: true
+      - key: current_zone
+        label: Current zone
+        type: text
+        required: true
+      - key: requested_zone
+        label: Requested zone
+        type: text
+        required: true
+  feeSchedule:
+    key: ma-fees
+    lines:
+      - code: application
+        label: Application fee
+        due: at_intake
+        expr:
+          op: flat
+          cents: 0
+        townSets: true
+      - code: clerk_restriction_filing
+        label: County clerk's filing fee for the land use restriction certificate
+        due: at_intake
+        expr:
+          op: flat
+          cents: 0
+        townSets: true
+      - code: clerk_restriction_completion
+        label: Charge for completing the land use restriction certificate
+        due: at_intake
+        expr:
+          op: flat
+          cents: 0
+        townSets: true
+  conditionLibrary:
+    key: ma-conditions
+    conditions:
+      - code: CONDITIONS_MET
+        text: Conditions of the map amendment met
+        blocksIssuance: false
+  checklists: []
+  templates:
+    - key: ma-sign
+      label: Map amendment sign
+      kind: letter
+      body: |-
+        ZONING CHANGE
+
+        {{application.description}}
+
+        Current zone: {{application.currentZone}}
+
+        Proposed zone: {{application.proposedZone}}
+
+        Property: {{notice.propertyLocation}}
+
+        Applicant {{party.applicant.name}}
+
+        Date: ____
+
+        Time: ____
+
+        Place: ____
+
+        Planning Commission telephone: {{town.phone}}
+
+        For staff: Print with ZONING CHANGE and the proposed change in letters 3 inches high and the date, time and place in letters at least 1 inch high, on durable material (KRS 100.212(1)).
+    - key: ma-hearing-notice
+      label: Map amendment hearing notice
+      kind: hearing_notice
+      body: |-
+        {{town.name}}
+
+        Notice of {{hearing.kindPhrase}}
+
+        Date of this notice: {{notice.issuedOn}}
+
+        The {{board.name}} will hold a {{hearing.kindPhrase}} on {{meeting.date}} at {{meeting.time}}, {{meeting.location}}, on {{application.typeLabel}} {{application.number}}, a proposed change to the zoning map for parcel {{parcel.displayId}}, located at {{notice.propertyLocation}}. Applicant {{party.applicant.name}}.
+
+        Nearest intersecting streets: ____ and ____
+
+        This notice is published in the newspaper and mailed by first-class mail to the owner of every parcel adjoining the property (KRS 100.211(4), 100.212(2)).
+    - key: ma-recommendation
+      label: Map amendment recommendation
+      kind: letter
+      body: |-
+        {{town.name}} Planning Commission
+
+        Recommendation on {{application.typeLabel}} {{application.number}}, {{application.description}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}.
+
+        Recommendation
+
+        ____
+
+        Findings of fact
+
+        ____
+
+        Summary of the evidence and testimony of proponents and opponents (KRS 100.211(2)(f))
+
+        ____
+
+        Finding under KRS 100.213(1)
+
+        [ ] The proposed map amendment is in agreement with the adopted comprehensive plan.
+
+        [ ] The existing zoning classification given to the property is inappropriate and the proposed zoning classification is appropriate.
+
+        [ ] There have been major changes of an economic, physical or social nature within the area involved that were not anticipated in the adopted comprehensive plan and that have substantially altered the basic character of the area.
+
+        Recommended conditions
+
+        ____
+
+        Vote
+
+        In favor: ____   Opposed: ____   Abstaining: ____
+    - key: ma-transmittal
+      label: Map amendment transmittal to the legislative body
+      kind: letter
+      body: |-
+        {{town.name}}
+
+        To the legislative body:
+
+        The Planning Commission transmits {{application.typeLabel}} {{application.number}}, {{application.description}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}, applicant {{party.applicant.name}}. {{transmittal.recommendationLine}}
+
+        {{transmittal.legislativeLine}}
+  applicationType:
+    key: MA
+    label: Map amendment
+    prefix: MA
+    classification: ky.map_amendment
+    formKey: ma-form
+    feeScheduleKey: ma-fees
+    conditionLibraryKey: ma-conditions
+    checklistKeys: []
+    templateKeys: [ma-sign, ma-hearing-notice, ma-recommendation, ma-transmittal]
+    payTiming: at_intake
+    attestationText: I attest that the information in this application is true and complete, and that I am the owner of the property or the owner’s authorized agent.
+    bindings:
+      - ky.ma.commission
+      - ky.ma.tie
+      - ky.ma.legislative
+      - ky.ma.review_window
+      - ky.ma.post_request_deadline
+      - ky.appeal.court
+      - ky.ma.mail_lead
+      - ky.ma.sign_lead
+      - ky.ma.publication_lead
+      - ky.lurc.certificate
+      - ky.lurc.map_update
+    workflow:
+      substeps:
+        - state: commission_review
+          key: hearing
+          label: Hearing
+          onEntry: true
+        - state: tied
+          key: tie
+          label: Tie vote
+          onEntry: true
+        - state: awaiting_legislative_body
+          key: recommended
+          label: Recommended
+          onEntry: true
+        - state: with_legislative_body
+          key: with_legislative_body
+          label: With the legislative body
+          onEntry: true
+        - state: adopted
+          key: adopted
+          label: Adopted
+          onEntry: true
+      closesOn: staff_closes

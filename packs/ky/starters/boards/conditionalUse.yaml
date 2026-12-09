@@ -1,0 +1,145 @@
+- id: ky.starter.boa_conditional_use
+  version: 1
+  form:
+    key: cu-form
+    label: Conditional use permit application
+    fields:
+      - key: project_description
+        label: Project description
+        type: textarea
+        required: true
+      - key: applicant_name
+        label: Applicant name
+        type: text
+        required: true
+      - key: applicant_mailing_address
+        label: Applicant mailing address
+        type: textarea
+        required: true
+      - key: is_owner
+        label: Are you the property owner?
+        type: select
+        required: false
+        options:
+          - value: yes
+            label: Yes
+          - value: no
+            label: No
+      - key: owner_authorization
+        label: The owner has authorized this application
+        type: checkbox
+        required: false
+        showIf:
+          field: is_owner
+          op: not_equals
+          value: yes
+        requireIf:
+          field: is_owner
+          op: not_equals
+          value: yes
+      - key: conditional_use
+        label: Conditional use applied for
+        type: text
+        required: true
+      - key: zoning_section
+        label: Zoning section that lists this conditional use (KRS 100.237(1))
+        type: text
+        required: true
+  feeSchedule:
+    key: cu-fees
+    lines:
+      - code: application
+        label: Application fee
+        due: at_intake
+        expr:
+          op: flat
+          cents: 0
+        townSets: true
+      - code: notice_mail
+        label: Mailed notice to adjoining owners
+        due: at_notice
+        townSets: true
+        expr:
+          op: per_unit
+          source:
+            kind: count_of
+            what: abutters_on_issued_list
+          centsPerUnit: 0
+      - code: clerk_restriction_filing
+        label: County clerk's filing fee for the land use restriction certificate
+        due: at_intake
+        expr:
+          op: flat
+          cents: 0
+        townSets: true
+      - code: clerk_restriction_completion
+        label: Charge for completing the land use restriction certificate
+        due: at_intake
+        expr:
+          op: flat
+          cents: 0
+        townSets: true
+  conditionLibrary:
+    key: cu-conditions
+    conditions:
+      - code: CONDITIONS_MET
+        text: Conditions of approval completed
+        blocksIssuance: false
+  checklists: []
+  templates:
+    - key: cu-permit
+      label: Conditional use permit
+      kind: permit
+      body: "{{town.name}} conditional use permit {{application.number}}. Parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}. Authorized under {{permit.zoningSection}}. Conditions: {{conditions.list}}. Fees: {{fees.totalFormatted}}."
+    - key: cu-hearing-notice
+      label: Conditional use hearing notice
+      kind: hearing_notice
+      body: |-
+        {{town.name}}
+
+        Notice of {{hearing.kindPhrase}}
+
+        Date of this notice: {{notice.issuedOn}}
+
+        The {{board.name}} will hold a {{hearing.kindPhrase}} on {{meeting.date}} at {{meeting.time}}, {{meeting.location}}, on {{application.typeLabel}} {{application.number}}, an application for a conditional use permit for parcel {{parcel.displayId}}, located at {{notice.propertyLocation}}. Applicant {{party.applicant.name}}.
+
+        This notice is published in the newspaper (KRS 424.130(1)(d)). When the land is within or abutting a residential zoning district, it is also mailed by first-class mail to the applicant, the administrative official and the owners of adjoining property (KRS 100.237(6)).
+  applicationType:
+    key: CU
+    label: Conditional use permit
+    prefix: CU
+    classification: ky.boa_conditional_use
+    formKey: cu-form
+    feeScheduleKey: cu-fees
+    conditionLibraryKey: cu-conditions
+    checklistKeys: []
+    templateKeys: [cu-permit, cu-hearing-notice]
+    payTiming: at_intake
+    attestationText: I attest that the information in this application is true and complete, and that I am the owner of the property or the owner’s authorized agent.
+    bindings:
+      - ky.boa.appeal_publication_lead
+      - ky.appeal.boa_court
+      - ky.cu.mail_lead
+      - ky.cup.annual_review
+      - ky.cup.review_hearing_notice
+      - ky.lurc.certificate
+    workflow:
+      substeps:
+        - state: submitted
+          key: filed
+          label: Filed
+        - state: submitted
+          key: hearing_scheduled
+          label: Hearing set
+        - state: under_review
+          key: hearing
+          label: Hearing
+        - state: under_review
+          key: deliberation
+          label: Deliberation
+      closesOn: staff_closes
+    documents:
+      - key: site_plan
+        label: Site plan
+        stage: to_file
+        waivable: false
