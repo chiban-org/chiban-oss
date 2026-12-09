@@ -59,12 +59,28 @@ function fieldSet(route: AppealRoute, field: string): boolean {
 }
 
 const LOADABLE = XX_VOCABULARY_PACKS.filter((pack) => generatorRefusal(pack) === null)
+const REFUSED_PACKS = XX_VOCABULARY_PACKS.filter((pack) => generatorRefusal(pack) !== null)
 
 describe('xx packs through YAML', () => {
   it('skips exactly the xx packs the generator refuses', () =>
     expect(
       XX_VOCABULARY_PACKS.filter((pack) => generatorRefusal(pack) !== null).map(generatorRefusal),
     ).toEqual(REFUSED))
+
+  it.each(
+    REFUSED_PACKS.map((pack, i) => [`${i}:${pack.manifest.id}`, pack] as const),
+  )('the generator refuses xx pack %s with the same message', (_name, pack) => {
+    const code = codeFor(pack)
+    const files = emitPackFiles(sourceOf(pack, code, {}), defaultLayout(pack))
+    expect(loadPackFiles('packs/xx', files, code)).toMatchObject({
+      ok: false,
+      error: {
+        context: {
+          issues: expect.arrayContaining([expect.stringContaining(String(generatorRefusal(pack)))]),
+        },
+      },
+    })
+  })
 
   it.each(
     [...LOADABLE, XX_YAML_PACK].map((pack, i) => [`${i}:${pack.manifest.id}`, pack] as const),

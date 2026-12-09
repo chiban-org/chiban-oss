@@ -217,12 +217,18 @@ describe('the artifact', () => {
 })
 
 describe('pnpm packs:generate', () => {
-  it('writes nothing when a pack fails', async () => {
+  it('writes nothing when a pack fails, even one listed after it', async () => {
     const root = tempPacksRoot({
       good: emitToTemp(XX_PACK),
-      bad: { ...emitToTemp(XX_PACK), 'labels.yaml': LABELS_WITH_BAD_ARTICLE },
+      worse: { ...emitToTemp(XX_PACK), 'labels.yaml': LABELS_WITH_BAD_ARTICLE },
     })
-    expect(await generate(root)).toMatchObject({ exitCode: 1 })
+    expect(await generate(root)).toEqual({
+      exitCode: 1,
+      out: [],
+      err: [
+        'packs/worse/labels.yaml:6:12 labels.recordsRequest.article: Invalid option: expected one of "a"|"an"',
+      ],
+    })
     expect(existsSync(path.join(root, 'packs/good/generated'))).toBe(false)
   })
   it('writes every artifact when every pack loads, and fails one gone stale', async () => {
