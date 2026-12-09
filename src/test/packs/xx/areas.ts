@@ -134,7 +134,7 @@ function classification(
 }
 
 const AREA_KINDS: AreaKind[] = [
-  { key: XX_CITY, label: 'City', caseKinds: ['application'] },
+  { key: XX_CITY, label: 'City', caseKinds: ['application', 'enforcement_case'] },
   {
     key: XX_ETJ,
     label: 'Extraterritorial jurisdiction',

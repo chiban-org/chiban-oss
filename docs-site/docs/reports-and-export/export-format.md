@@ -1566,6 +1566,7 @@ File: `data/enforcement_cases.ndjson`. Ordered by id.
 - `number`: text
 - `parcel_id`: uuid, nullable
 - `location_text`: text
+- `area_key`: text, nullable
 - `state`: text
 - `state_category`: text
 - `lifecycle_key`: text, nullable

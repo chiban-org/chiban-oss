@@ -36,6 +36,7 @@ export const enforcementCases = pgTable(
     number: text('number').notNull().unique(),
     parcelId: uuid('parcel_id').references(() => parcels.id),
     locationText: text('location_text').notNull(),
+    areaKey: text('area_key'),
     ...caseLifecycleColumns(),
     openedOn: date('opened_on', { mode: 'string' }).notNull(),
     closedOn: date('closed_on', { mode: 'string' }),

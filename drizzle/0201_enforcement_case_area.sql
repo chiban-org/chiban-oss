@@ -1,0 +1,1 @@
+ALTER TABLE "enforcement_cases" ADD COLUMN "area_key" text;
