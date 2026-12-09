@@ -4,6 +4,7 @@ import { caseSubjectParties, registeredParties } from '@/db/schema'
 import { toAuditActor } from '@/features/audit/actorRef'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
+import { refreshDisclosure } from '@/features/disclosure/refresh'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { lockCaseRow } from '@/features/lifecycle/store/caseRow'
 import type { SubjectParty } from '@/features/lifecycle/vocabulary/otherCases/partyFact'
@@ -52,6 +53,7 @@ export async function linkSubjectParty(
     },
     signal,
   )
+  await refreshDisclosure(tx, input.case, new Date(), signal)
   return ok(undefined)
 }
 

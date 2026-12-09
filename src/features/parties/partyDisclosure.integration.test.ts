@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Actor } from '@/features/auth/actor'
 import { disclosureOf } from '@/features/disclosure/disclosureOf'
+import { refreshDisclosuresForDay } from '@/features/disclosure/refresh'
 import { getCase } from '@/features/enforcement/access'
 import { moveEnforcementCase } from '@/features/enforcement/cases'
 import { recordComplaint } from '@/features/enforcement/complaints'
@@ -22,32 +23,40 @@ const signal = new AbortController().signal
 const CONTRACTOR = 'xx.licensed_contractor'
 const CONTRACTOR_ROLE = 'xx.responsible_contractor'
 
-const ACTIVE_CONTRACTOR: FactCondition = {
+const LICENSED_CONTRACTOR: FactCondition = {
   fact: 'registeredParty',
   role: CONTRACTOR_ROLE,
   status: ['active'],
+  credentialValid: true,
 }
 
 const PACK: StatePack = {
   ...XX_DISCLOSURE_PACK,
   manifest: {
     ...XX_DISCLOSURE_PACK.manifest,
-    partyKinds: [{ key: CONTRACTOR, label: 'Licensed contractor', citation: XX_RECORDS_ACT_3 }],
+    partyKinds: [
+      {
+        key: CONTRACTOR,
+        label: 'Licensed contractor',
+        credentialLabel: 'Licence number',
+        citation: XX_RECORDS_ACT_3,
+      },
+    ],
     disclosure: [
-      { caseKind: 'enforcement_case', disclosable: ACTIVE_CONTRACTOR, citation: XX_RECORDS_ACT_3 },
+      {
+        caseKind: 'enforcement_case',
+        disclosable: LICENSED_CONTRACTOR,
+        citation: XX_RECORDS_ACT_3,
+      },
     ],
   },
 }
 
 let handle: TestDb
 let officer: Actor
-let ref: CaseRef
 let partyId: string
 
-beforeEach(async () => {
-  handle = await makeTestDb()
-  setActivePackForTest(PACK)
-  officer = (await setupEnforcementWorld(handle.db)).staff
+async function investigatedCase(): Promise<CaseRef> {
   const made = await recordComplaint(
     handle.db,
     officer,
@@ -61,7 +70,7 @@ beforeEach(async () => {
     at('2027-02-01'),
   )
   if (!made.ok) throw new AppError(ErrorIds.DB_INVARIANT, made.error)
-  ref = { kind: 'enforcement_case', id: made.value.caseId }
+  const ref: CaseRef = { kind: 'enforcement_case', id: made.value.caseId }
   const moved = await moveEnforcementCase(
     handle.db,
     officer,
@@ -70,19 +79,17 @@ beforeEach(async () => {
     at('2027-02-01'),
   )
   if (!moved.ok) throw new AppError(ErrorIds.DB_INVARIANT, moved.error)
-  const registered = await handle.db.transaction((tx) =>
-    registerParty(
-      tx,
-      { partyKind: CONTRACTOR, name: 'Ridgeline Decks', registeredOn: '2026-10-01' as CivilDate },
-      officer,
-      signal,
-    ),
-  )
-  if (!registered.ok) throw new AppError(ErrorIds.DB_INVARIANT, registered.error)
-  partyId = registered.value.partyId
-  await handle.db.transaction((tx) =>
+  return ref
+}
+
+const link = (ref: CaseRef) =>
+  handle.db.transaction((tx) =>
     linkSubjectParty(tx, { case: ref, partyId, role: CONTRACTOR_ROLE }, officer, signal),
   )
+
+async function disclosedCase(): Promise<CaseRef> {
+  const ref = await investigatedCase()
+  await link(ref)
   await submitPanelForm(
     handle.db,
     officer,
@@ -91,6 +98,32 @@ beforeEach(async () => {
     { acted_on: '2027-02-02' },
     at('2027-02-02'),
   )
+  return ref
+}
+
+const publicView = (ref: CaseRef) => getCase(handle.db, null, ref.id, signal)
+const HIDDEN = { ok: false, error: 'not_found' }
+
+beforeEach(async () => {
+  handle = await makeTestDb()
+  setActivePackForTest(PACK)
+  officer = (await setupEnforcementWorld(handle.db)).staff
+  const registered = await handle.db.transaction((tx) =>
+    registerParty(
+      tx,
+      {
+        partyKind: CONTRACTOR,
+        name: 'Ridgeline Decks',
+        credential: 'LC-0042',
+        credentialExpiresOn: '2027-03-31' as CivilDate,
+        registeredOn: '2026-10-01' as CivilDate,
+      },
+      officer,
+      signal,
+    ),
+  )
+  if (!registered.ok) throw new AppError(ErrorIds.DB_INVARIANT, registered.error)
+  partyId = registered.value.partyId
 })
 afterEach(async () => {
   setActivePackForTest(null)
@@ -102,19 +135,35 @@ const revoke = () =>
 
 describe('a disclosure rule that reads a registered party', () => {
   it('withdraws the case from the public once the party is revoked', async () => {
+    const ref = await disclosedCase()
     expect((await disclosureOf(handle.db, ref, signal)).disclosable).toBe(true)
-    expect(await getCase(handle.db, null, ref.id, signal)).toMatchObject({ ok: true })
+    expect(await publicView(ref)).toMatchObject({ ok: true })
     expect(await revoke()).toMatchObject({ ok: true })
     expect((await disclosureOf(handle.db, ref, signal)).disclosable).toBe(false)
-    expect(await getCase(handle.db, null, ref.id, signal)).toEqual({
-      ok: false,
-      error: 'not_found',
-    })
+    expect(await publicView(ref)).toEqual(HIDDEN)
   })
 
   it('waits for an office closure edit before it sets a party status', async () => {
+    const ref = await disclosedCase()
     const { waited, free, result } = await closureLockFirst(handle.db, ref, revoke)
     expect({ waited, free }).toEqual({ waited: 'blocked', free: true })
     expect(result).toMatchObject({ ok: true })
+  })
+
+  it('discloses the case once the party is linked, without waiting for a move', async () => {
+    const ref = await investigatedCase()
+    expect(await publicView(ref)).toEqual(HIDDEN)
+    expect(await link(ref)).toMatchObject({ ok: true })
+    expect(await publicView(ref)).toMatchObject({ ok: true })
+  })
+
+  it('withdraws the case in the daily run once the credential has expired', async () => {
+    const ref = await disclosedCase()
+    const day = (on: string) =>
+      handle.db.transaction((tx) => refreshDisclosuresForDay(tx, on as CivilDate, signal))
+    await day('2027-03-31')
+    expect(await publicView(ref)).toMatchObject({ ok: true })
+    await day('2027-04-01')
+    expect(await publicView(ref)).toEqual(HIDDEN)
   })
 })
