@@ -45,11 +45,15 @@ export const NH_LICENSE_TYPES: readonly LicenseTypeGroup[] = [
   },
 ]
 
-const DEFAULT_BY_TYPE: ReadonlyMap<string, string> = new Map([
-  [ELECTRICAL_STARTER.applicationType.key, 'Master electrician'],
-  [PLUMBING_STARTER.applicationType.key, 'Master plumber'],
-  [MECHANICAL_GAS_STARTER.applicationType.key, 'Fuel gas service technician'],
-])
+export const NH_DEFAULT_LICENSE_TYPES: Readonly<Record<string, string>> = {
+  [ELECTRICAL_STARTER.applicationType.key]: 'Master electrician',
+  [PLUMBING_STARTER.applicationType.key]: 'Master plumber',
+  [MECHANICAL_GAS_STARTER.applicationType.key]: 'Fuel gas service technician',
+}
+
+const DEFAULT_BY_TYPE: ReadonlyMap<string, string> = new Map(
+  Object.entries(NH_DEFAULT_LICENSE_TYPES),
+)
 
 export function nhDefaultLicenseType(applicationTypeKey: string): string | null {
   return DEFAULT_BY_TYPE.get(applicationTypeKey) ?? null

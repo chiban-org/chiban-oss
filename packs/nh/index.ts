@@ -1,8 +1,8 @@
 import { NH_APPEAL_ROUTES } from '@packs/nh/appealRoutes'
 import { CLASSIFICATION_KEYS } from '@packs/nh/boardSchema'
 import { NH_STATE_CODE_SECTIONS } from '@packs/nh/buildingCodeSections'
+import { PACK_CODE } from '@packs/nh/code'
 import { NH_COUNTING } from '@packs/nh/counting'
-import { nhLegalHolidays } from '@packs/nh/holidays'
 import { NH_LICENSE_LOOKUP, NH_LICENSE_TYPES, nhDefaultLicenseType } from '@packs/nh/licenseTypes'
 import { NH_PACK_MANIFEST } from '@packs/nh/manifest'
 import { NH_PARCEL_ID_FORMATS } from '@packs/nh/parcelIdFormats'
@@ -48,8 +48,7 @@ export const NH_PACK: StatePack = {
   classificationKeys: CLASSIFICATION_KEYS,
   starters: NH_STARTERS,
   inspectionSettingsDefault: NH_INSPECTION_SETTINGS_DEFAULT,
-  holidays: (year) =>
-    nhLegalHolidays(year).map((holiday) => ({ ...holiday, status: 'closed_by_law' as const })),
+  holidays: PACK_CODE.holidays['nh.legal_holidays'],
   counting: NH_COUNTING,
   licenseTypes: NH_LICENSE_TYPES,
   defaultLicenseType: nhDefaultLicenseType,
