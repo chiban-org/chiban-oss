@@ -18,7 +18,7 @@ const NOTICE = {
   ...ISSUANCE,
   key: 'xx.notice_appeal',
   linkKind: 'xx.notice_appeal_of',
-  from: { transitions: ['issue'] },
+  from: { transitions: ['send_notice'] },
 }
 
 const issuesOf = (route: unknown) => appealRouteIssues([route], XX_APPEAL_MANIFEST)

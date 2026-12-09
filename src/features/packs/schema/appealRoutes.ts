@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { latestLifecycle } from '@/features/lifecycle/choose/lifecycleFor'
 import { DECISION_CLASSES } from '@/features/lifecycle/vocabulary/caseFacts/decisionClasses'
+import { filingActorIssues, linkTargetIssues } from './appealRouteFit'
 import { APPEAL_NODE_KINDS, type AppealNodeKind } from './appeals'
 import { BoardKindSchema } from './boards'
 import { clockRulesOf } from './conditionReferences'
@@ -93,6 +94,7 @@ function lifecycleIssues(r: AppealRouteData, lifecycles: Lifecycles, m: PackMani
     issues.push(`${at} linkKind ${r.linkKind} is not a child link from appeal`)
   }
   issues.push(...receiptIssues(r, appeal))
+  issues.push(...filingActorIssues(r, appeal, m))
   if (link !== undefined && !('overdueClock' in r.from) && link.targetsMove !== true) {
     issues.push(`${at} linkKind ${r.linkKind} targets a move but does not declare targetsMove`)
   }
@@ -110,7 +112,7 @@ function parentIssues(r: AppealRouteData, lifecycles: Lifecycles, m: PackManifes
     r.findingKinds !== undefined && link?.to !== 'enforcement_case'
       ? [`${at} findingKinds needs a link kind to an enforcement case`]
       : []
-  return [...unknown, ...findings]
+  return [...unknown, ...findings, ...linkTargetIssues(r, lifecycles, m)]
 }
 
 function nodeIssues(r: AppealRouteData): string[] {
