@@ -19,18 +19,26 @@ function rulesByRef(source: PackSourceInput): Map<string, PackRule> {
   return new Map(rules.map((rule) => [ruleRef(rule), rule]))
 }
 
+function codeKeyIssue(
+  table: Readonly<Record<string, unknown>>,
+  key: string,
+  missing: string,
+): string | null {
+  if (!Object.hasOwn(table, key)) return `${missing} ${key}`
+  const found: unknown = new Map(Object.entries(table)).get(key)
+  return typeof found === 'function' ? null : `${key} is not a function`
+}
+
 export function sourceReferenceIssues(source: PackSourceInput, code: PackCode): SourceIssue[] {
   const issues: SourceIssue[] = []
-  if (!Object.hasOwn(code.holidays, source.holidays)) {
-    issues.push({ path: ['holidays'], message: `no holidays function ${source.holidays}` })
-  }
+  const holidays = codeKeyIssue(code.holidays, source.holidays, 'no holidays function')
+  if (holidays !== null) issues.push({ path: ['holidays'], message: holidays })
   source.ruleTransitions.forEach((t, i) => {
-    if (t.remediation !== undefined && !Object.hasOwn(code.remediations, t.remediation)) {
-      issues.push({
-        path: ['ruleTransitions', i, 'remediation'],
-        message: `no remediation ${t.remediation}`,
-      })
-    }
+    const issue =
+      t.remediation === undefined
+        ? null
+        : codeKeyIssue(code.remediations, t.remediation, 'no remediation')
+    if (issue !== null) issues.push({ path: ['ruleTransitions', i, 'remediation'], message: issue })
   })
   const abutterParams = new Set((source.manifest as PackManifest).abutterParams.map((p) => p.key))
   for (const key of code.abutterParams ?? []) {

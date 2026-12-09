@@ -1,3 +1,4 @@
+import { PACK_CODE as NH_CODE } from '@packs/nh/code'
 import { describe, expect, it } from 'vitest'
 import { issuesOf, loadStatePack } from './statePackFiles.fixtures'
 
@@ -16,6 +17,67 @@ describe('the state packs as the generator loads them', () => {
     ).toEqual([
       expect.stringMatching(
         /^packs\/nh\/abutters\/params\.yaml:\d+:\d+ manifest\.abutterParams: no abutter params nh\.abutters\.adjacency_projection$/,
+      ),
+    ]))
+
+  it('refuses a classification key the manifest does not declare', async () =>
+    expect(
+      issuesOf(
+        await loadStatePack('nh', {
+          'pack.yaml': (t) =>
+            t.replace('  - nh.local_permit_other\n', '  - nh.local_permit_other\n  - nh.typo\n'),
+          'starters/electrical.yaml': (t) =>
+            t.replace('classification: nh.trade_permit', 'classification: nh.typo'),
+        }),
+      ),
+    ).toEqual([
+      expect.stringMatching(
+        /^packs\/nh\/pack\.yaml:\d+:\d+ classificationKeys\.15: no classification nh\.typo in manifest\.classifications$/,
+      ),
+    ]))
+
+  it('refuses a starter naming a form it does not supply', async () =>
+    expect(
+      issuesOf(
+        await loadStatePack('nh', {
+          'starters/electrical.yaml': (t) =>
+            t.replace('formKey: el-form', 'formKey: misspelled-form'),
+        }),
+      ),
+    ).toEqual([
+      expect.stringMatching(
+        /^packs\/nh\/starters\/electrical\.yaml:\d+:\d+ starters\.1\.applicationType\.formKey: names misspelled-form; the starter supplies el-form$/,
+      ),
+    ]))
+
+  it('refuses a default license for no starter application type', async () =>
+    expect(
+      issuesOf(
+        await loadStatePack('nh', {
+          'starters/electrical.yaml': (t) => t.replace('    key: EL\n', '    key: ELEC\n'),
+        }),
+      ),
+    ).toEqual([
+      expect.stringMatching(
+        /^packs\/nh\/defaultLicenseTypes\.yaml:\d+:\d+ defaultLicenseTypes\.EL: no starter has application type EL$/,
+      ),
+    ]))
+
+  it('refuses a code key that is not a function', async () =>
+    expect(
+      issuesOf(
+        await loadStatePack(
+          'nh',
+          {},
+          {
+            ...NH_CODE,
+            holidays: { 'nh.legal_holidays': 'closed' as unknown as () => [] },
+          },
+        ),
+      ),
+    ).toEqual([
+      expect.stringMatching(
+        /^packs\/nh\/pack\.yaml:\d+:\d+ holidays: nh\.legal_holidays is not a function$/,
       ),
     ]))
 })

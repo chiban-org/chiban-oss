@@ -11,6 +11,7 @@ import {
   type PackSourceInput,
   PackSourceSchema,
 } from '@/features/packs/source/sourceSchema'
+import { starterReferenceIssues } from '@/features/packs/source/starterReferenceIssues'
 import { sourceReferenceIssues, statePackFrom } from '@/features/packs/source/statePackFrom'
 import { assemblePack } from './yaml/assemble'
 import { driftIssues, keyDrift } from './yaml/keyDrift'
@@ -40,6 +41,7 @@ function sourceIssues(tree: unknown): { parsed: PackSource | null; issues: Sourc
 function crossIssues(source: PackSourceInput, parsed: PackSource, code: PackCode): SourceIssue[] {
   return [
     ...sourceReferenceIssues(source, code),
+    ...starterReferenceIssues(source),
     ...packPartIssues(parsed.manifest, {
       appealRoutes: parsed.appealRoutes,
       countingProfiles: parsed.countingProfiles,
