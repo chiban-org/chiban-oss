@@ -7,7 +7,7 @@ sidebar_position: 10
 
 # Writing a state pack
 
-This page is for a developer who wants to change a state pack or write one for another state. `packs/nh`, the New Hampshire pack, is the worked example. `packs/me`, the Maine pack, is a second complete pack and uses most of the features New Hampshire leaves off. `packs/ky`, the Kentucky pack, is the third. It adds a legislative body that takes final action on map amendments, code enforcement board citations, an annual review of conditional use permits and the follow-ups that start on final action. `src/test/packs/xx` is a small pack for the fictional state of Vellmora, which the tests use to reach every mechanism. Most examples on this page come from it.
+This page is for a developer who wants to change a state pack or write one for another state. `packs/nh`, the New Hampshire pack, is the worked example. `packs/me`, the Maine pack, is a second complete pack and uses most of the features New Hampshire leaves off. `packs/ky`, the Kentucky pack, is the third. It adds a legislative body that takes final action on map amendments, code enforcement board citations, an annual review of conditional use permits and the follow-ups that start on final action. `src/test/packs/xx` is a small pack for the fictional state of Vellmora, which the tests use to reach every mechanism. Most examples on this page come from it. Vellmora's pack is written in TypeScript, because the tests build its variants in code. A state pack writes the same keys in YAML.
 
 Staff read the result on the generated pages for each state: [New Hampshire deadlines](./new-hampshire/deadlines.mdx) and [starters](./new-hampshire/starters.mdx), [Maine deadlines](./maine/deadlines.mdx) and [starters](./maine/starters.mdx), [Kentucky deadlines](./kentucky/deadlines.mdx) and [starters](./kentucky/starters.mdx). Whoever installs the server picks the pack as [choosing a state pack](./choosing-a-pack.md) describes.
 
@@ -15,7 +15,7 @@ When a state's law needs a counting rule, a condition, a recipient, a board or a
 
 ## How a pack is chosen
 
-A pack is a TypeScript module that exports one `StatePack` object. The interface lives in the engine, in `src/features/packs/schema/statePack.ts`, and `packs/nh/index.ts` exports New Hampshire's as `NH_PACK`.
+A pack is a folder of YAML files that becomes one `StatePack` object. The interface lives in the engine, in `src/features/packs/schema/statePack.ts`. `pnpm packs:generate` checks the YAML and writes what it read to `generated/source.json` in the pack folder, and `packs/nh/index.ts` builds New Hampshire's pack, `NH_PACK`, from that file and the pack's code in `code.ts`. Nothing reads YAML while Chiban runs: the generated source is compiled into the image with the rest of the code.
 
 `src/features/packs/registry.ts` holds a fixed map from pack id to pack, which today is `{ nh: NH_PACK, me: ME_PACK, ky: KY_PACK }`. `activePack()` reads the `CHIBAN_PACK` setting the first time anything asks for the pack and keeps the answer. The setting is read when the server, the worker or a command-line tool runs, not when the image is built, so the same image can serve another state. A blank or missing setting means `nh`. Pages in the browser never read the setting: the server reads the pack and sends them the wording they show. An id that is not in the map stops the first request that needs the pack with a `PACK_INVALID` error. A pack has to be compiled into the image and listed in the registry map before `CHIBAN_PACK` can name it.
 
@@ -29,50 +29,122 @@ The abutter strategy and resolver are code that runs against the database, so th
 
 | Part | File in `packs/nh` | In the manifest |
 | --- | --- | --- |
-| Manifest | `manifest.ts` | It is the manifest |
-| Rules | `rules/*.ts`, one file per area | Yes, `rules` |
-| Proceeding classifications | `classifications.ts` | Yes, `classifications` |
-| Building code editions | `codeEditions.ts` | Yes, `codeEditions` |
-| Record series | `recordSeries.ts` | Yes, `recordSeries` and `recordSeriesDefaults` |
-| Abutter parameters | `abutters/params.ts` | Yes, `abutterParams` |
-| Roles | `roles.ts` | Yes, `roles` |
-| Local options and town facts | `localOptions.ts` | Yes, `localOptions` |
-| Determinations and agency recipients | `determinations.ts` | Yes, `determinations` and `agencyRecipients` |
-| Board types | `boardSchema.ts` | Yes, `boardTypes` |
-| Counting policy | `counting.ts` | No |
-| Holidays | `holidays.ts` | No |
-| Public records exemptions | `rtkExemptions.ts` | No |
-| Starters | `starters/` | No |
-| Parcel ID formats | `parcelIdFormats.ts` | No |
-| Transitions | `transitions.ts` | No |
-| Order wording | `starters/enforcementTemplates.ts` | No |
-| Rule areas for the docs | `ruleAreas.ts` | No |
+| Pack id and version, docs folder, labels, portal, spatial reference, records requests, license lookup, rule transitions, and the list of the other files | `pack.yaml` | The id and version |
+| Rules | `rules/*.yaml`, one file per area | Yes, `rules` |
+| Lifecycles | `lifecycles/*.yaml` | Yes, `lifecycles` |
+| Proceeding classifications | `classifications.yaml` | Yes, `classifications` |
+| Building code editions | `codeEditions.yaml` | Yes, `codeEditions` |
+| Record series | `recordSeries.yaml` and `recordSeriesDefaults.yaml` | Yes, `recordSeries` and `recordSeriesDefaults` |
+| Abutter parameters | `abutters/params.yaml` | Yes, `abutterParams` |
+| Roles | `roles.yaml` | Yes, `roles` |
+| Local options and town facts | `localOptions.yaml` | Yes, `localOptions` |
+| Determinations and agency recipients | `determinations.yaml` and `agencyRecipients.yaml` | Yes, `determinations` and `agencyRecipients` |
+| Board types | `boardTypes.yaml` | Yes, `boardTypes` |
+| Switches, clock groups and hold kinds | `switches.yaml`, `clockGroups.yaml` and `holdKinds.yaml` | Yes, under the same names |
+| Link kinds | `linkKinds/*.yaml` | Yes, `linkKinds` |
+| Counting policy | `counting.yaml` | No |
+| Holidays | `holidays.ts`, named in `code.ts` | No |
+| Public records exemptions | `rtkExemptions.yaml` | No |
+| Starters | `starters/*.yaml` and `starters/boards/*.yaml` | No |
+| Inspection settings for a new town | `starters/inspectionSettings.yaml` | No |
+| Order wording | `starters/orderTexts.yaml` | No |
+| License types and the default license of each trade permit | `licenseTypes.yaml` and `defaultLicenseTypes.yaml` | No |
+| Appeal routes | `appealRoutes.yaml` | No |
+| Parcel ID formats | `parcelIdFormats.yaml` | No |
+| State building code sections | `stateCodeSections.yaml` | No |
+| Rule areas for the docs | `ruleAreas.yaml` | No |
+| Functions the data names by key | `code.ts` | No |
+| Abutter strategy and resolver | `abutters/*.ts` | No |
 | Suite scenarios | `scenarios/` | No, the shared suite reads them |
-| The pack object | `index.ts` | No, it holds the manifest |
+| The source the generator writes | `generated/source.json` | Holds every part above that is data |
+| The pack object | `index.ts` | No, it builds the pack from the source |
 
-Parts marked No are not checked by the manifest schema. They have their own tests, and all of them except the scenarios reach the engine through the `StatePack` object.
+Maine and Kentucky add `events.yaml` for their pack events, Kentucky adds `lifecycleRoles.yaml` and `restrictionFee.yaml`, and a part that is empty in a pack, such as Maine's state code sections, is written inline in `pack.yaml` as an empty list.
+
+Parts marked No are not checked by the manifest schema. The generator checks them against schemas of their own, `loadPack()` checks most of them again when the pack loads, and all of them except the scenarios reach the engine through the `StatePack` object.
+
+### The files list
+
+`pack.yaml` holds the small parts itself and lists every other file under `files`. Each entry puts a file at a top-level key of the pack, such as `counting`, or at a key of the manifest, such as `manifest.classifications`. A part kept in one file names that file:
+
+```yaml
+files:
+  manifest.classifications: classifications.yaml
+  counting: counting.yaml
+```
+
+A list whose items sit in several files names the files in a list, and the generator joins their items in the order the list gives:
+
+```yaml
+files:
+  manifest.rules:
+    - rules/building.yaml
+    - rules/appeals.yaml
+```
+
+The order is part of the data. Rules, lifecycles and starters keep the order of the list, and keys keep the order they are written in, so moving a file up the list changes the generated source. The generator never looks for files by pattern. Every YAML file in the folder outside `generated/` is listed exactly once, and a file that is not listed is an error. An entry goes no deeper than a manifest key, and a key that comes from a file is not also written in `pack.yaml`.
+
+### What pack YAML may not hold
+
+The generator reads YAML 1.2 with its core schema. `yes`, `no` and a date such as `2027-05-12` stay strings, and `0x1F` and `1e3` read as numbers. A string that YAML would read as a number, a boolean or null is quoted, as Maine's code edition years are (`"2015"`).
+
+A pack file holds one document, with string keys and no anchors, aliases, merge keys, tags or comments. Anchors, aliases and merge keys let one entry borrow from another, and tags make the reader build values the file does not show, so a reviewer would not read what runs. A reason that would go in a comment goes in a `label` or a `citation`, as the rules already do. A part that repeats, such as the same document on several starters, is written out each time.
+
+Keys are checked both ways. A key the contract does not know fails as `unknown key`. The schema on its own would drop it, and a misspelt optional key such as `satisfiedby` would then change a deadline without a word. A key the contract would fill in with a default, such as a classification's `hearing`, is written out, so the generated source and the loaded pack agree on its value.
+
+### Code keys
+
+Two parts of a pack are functions, and the YAML names them by key. `holidays: nh.legal_holidays` in `pack.yaml` names the function under that key in `PACK_CODE.holidays` in `code.ts`, which wraps `nhLegalHolidays` from `holidays.ts`. A rule transition's `remediation` names a function in `PACK_CODE.remediations` the same way. That function lists the tasks to create for each application the transition moves. A key is at least two segments joined by dots, and the first segment starts with a letter. A key that `code.ts` does not have fails with its file and line.
+
+The abutter strategy and resolver are code as well. A classification's abutter specification names them by key, and the strategy reads its numbers from `abutters/params.yaml` by the key of its parameters.
+
+`ruleAreas.yaml` groups the rules for the generated deadline pages. Each area has a `title` and a list of rules written as `<key>@<version>`, such as `nh.bp.decision@1`, and a reference to a rule the manifest does not declare fails.
+
+### Generating the pack
+
+After changing a YAML file or `code.ts`, run these from the repo root, in order:
+
+1. `pnpm packs:generate` checks every pack folder and writes `generated/source.json` in each. When any pack fails, it writes nothing, prints each issue on a line of its own and exits with status 1.
+2. `pnpm docs:generate` brings the generated state pages up to date, as [Steps for a new pack](#steps-for-a-new-pack) describes for a pack other than New Hampshire.
+
+Commit the YAML and the generated source together. `scripts/packs/generatedSources.test.ts` fails with `packs/<id>/generated/source.json is stale; run pnpm packs:generate` when they disagree, as `generatedPages.test.ts` does for the pages.
+
+An issue names the file, the line and column, the path in the pack and the message. A rule that spells `satisfiedBy` as `satisfiedby`, on line 2 of the test pack's rules file, gives:
+
+```
+packs/xx/rules.yaml:2:3 manifest.rules.0.satisfiedby: unknown key
+```
+
+A check across parts that has no path of its own, such as a transition that names a state its lifecycle lacks, is placed at the entry its message names. A pack that fails gives the same `PACK_INVALID` error with the message "The jurisdiction pack failed its schema" that a bad manifest gives when it loads.
 
 ## The manifest and how it loads
 
-```
-export const NH_PACK_MANIFEST: PackManifest = {
-  id: 'nh',
-  version: '0.19.0',
-  rules: [...],
-  classifications: NH_CLASSIFICATIONS,
-  codeEditions: NH_CODE_EDITIONS,
-  recordSeries: NH_RECORD_SERIES,
-  recordSeriesDefaults: RECORD_SERIES_DEFAULTS,
-  abutterParams: [NH_ABUTTER_PARAMS],
-  roles: NH_ROLES,
-  localOptions: NH_LOCAL_OPTIONS,
-  determinations: NH_DETERMINATIONS,
-  agencyRecipients: NH_AGENCY_RECIPIENTS,
-  boardTypes: NH_BOARD_TYPES,
-}
+Part of New Hampshire's `pack.yaml`, with the start of its list of the manifest's files:
+
+```yaml
+manifest:
+  id: nh
+  version: 0.19.0
+docsSlug: new-hampshire
+holidays: nh.legal_holidays
+files:
+  manifest.rules:
+    - rules/building.yaml
+    - rules/appeals.yaml
+    - rules/code.yaml
+  manifest.classifications: classifications.yaml
+  manifest.codeEditions: codeEditions.yaml
+  manifest.recordSeries: recordSeries.yaml
+  manifest.recordSeriesDefaults: recordSeriesDefaults.yaml
+  manifest.abutterParams: abutters/params.yaml
+  manifest.roles: roles.yaml
+  manifest.localOptions: localOptions.yaml
+  manifest.determinations: determinations.yaml
+  manifest.agencyRecipients: agencyRecipients.yaml
+  manifest.boardTypes: boardTypes.yaml
 ```
 
-The `rules` list is the spread of the arrays exported by the files under `rules/`. `loadPack()` parses the active pack's manifest with `PackManifestSchema` the first time anything asks for it, and keeps the result. A failure throws a `PACK_INVALID` error that lists every issue, so a bad pack stops the process instead of producing wrong deadlines.
+The `rules` list is the rules of the files under `manifest.rules`, joined in the order listed; the file names more rule files than this excerpt shows. The generator parses the manifest with `PackManifestSchema` before it writes the source, and `loadPack()` parses the active pack's manifest again the first time anything asks for it, and keeps the result. A failure there throws a `PACK_INVALID` error that lists every issue, so a bad pack stops the process instead of producing wrong deadlines.
 
 Besides the shape of each part, the schema checks that the parts agree with each other. No rule appears twice with the same key and version. Every rule key a classification names exists. Every role names something the pack has. Every local option, determination, agency and board type that a rule, classification or role names is declared, and none is declared twice.
 
@@ -197,7 +269,7 @@ A clock rule may also set `closureRelief: false`. A town's closure then never mo
 }
 ```
 
-`packs/nh/holidays.ts` exports `nhLegalHolidays(year)`, the legal holidays of RSA 288:1, a holiday on a Sunday observed on the Monday after it under RSA 288:2, and biennial election day in even years. An optional map overrides Thanksgiving for a given year. Maine's `meLegalHolidays(year)` lists the holidays of 4 MRSA §1051, with the same Sunday rule, and names Thanksgiving as a Chiban assumption because the statute gives no date for it. Both packs mark every holiday `closed_by_law` in `index.ts`. Kentucky's `kyLegalHolidays(year)` lists the holidays of KRS 2.110, each `legal_holiday`, with no observed-day rule, because the statute has none.
+`packs/nh/holidays.ts` exports `nhLegalHolidays(year)`, the legal holidays of RSA 288:1, a holiday on a Sunday observed on the Monday after it under RSA 288:2, and biennial election day in even years. An optional map overrides Thanksgiving for a given year. Maine's `meLegalHolidays(year)` lists the holidays of 4 MRSA §1051, with the same Sunday rule, and names Thanksgiving as a Chiban assumption because the statute gives no date for it. Both packs mark every holiday `closed_by_law` in `code.ts`. Kentucky's `kyLegalHolidays(year)` lists the holidays of KRS 2.110, each `legal_holiday`, with no observed-day rule, because the statute has none.
 
 A pack that has any `legal_holiday` also gets a section in **Settings**, **Office closures** for legal holidays the town adds, such as a day of thanksgiving a governor proclaims. Each is a date, a reason and whether it closes inspection booking. It counts for deadlines like a holiday from the pack, and it is stored with the other closures, not in the pack.
 
@@ -605,7 +677,7 @@ Every application classification names its lifecycle, either with `lifecycleKey`
 
 `directIssueAllowed: false` keeps a town from issuing an application of the classification at the counter. A town turns counter issue on through the lifecycle's direct issue switch on the application type, and publishing a type that switches it on for a classification that does not allow it is refused.
 
-The abutter specification names a strategy key and a resolver key, the recipient roles every notice goes to, and `conditionalRoles` added only when a determination holds. The strategy and resolver are code in `packs/nh/abutters`, not data. `abutters/params.ts` holds the numbers that code uses, such as the 50-foot capture radius that RSA 672:3 sets. Its `tolerancesLabel` says that the other tolerances are Chiban's engineering choices.
+The abutter specification names a strategy key and a resolver key, the recipient roles every notice goes to, and `conditionalRoles` added only when a determination holds. The strategy and resolver are code in `packs/nh/abutters`, not data. `abutters/params.yaml` holds the numbers that code uses, such as the 50-foot capture radius that RSA 672:3 sets. Its `tolerancesLabel` says that the other tolerances are Chiban's engineering choices.
 
 `AbutterParams.captureRadiusFt` may be `null` for a state whose notice law has no street or stream projection, as Maine's is. Turning projection on is then refused, in the board settings and in the crossing tools, with "This state's notice law has no street or stream projection." A parcel picked up by the town buffer carries the reason `within_buffer`, which reads "Within 150 feet of the property" for a 150-foot buffer, and the map draws the buffer outline whenever the list has a buffer, whether or not projection is on.
 
@@ -893,7 +965,7 @@ A code edition may carry `classifications`, a list of the classification keys it
 
 ### Public records requests
 
-`rtkExemptions.ts` lists the statutory exemptions a custodian may cite when withholding a record: a key such as `nh.rtk.91a5.<paragraph>`, the paragraph, a label and a citation. Maine's list cites each paragraph of 1 MRSA §402(3). A further key, `other_law`, covers an exemption found in another statute. The records screens and the response letter read this list. The deadlines for answering a request are ordinary clock rules in `rules/rightToKnow.ts`.
+`rtkExemptions.yaml` lists the statutory exemptions a custodian may cite when withholding a record: a key such as `nh.rtk.91a5.<paragraph>`, the paragraph, a label and a citation. Maine's list cites each paragraph of 1 MRSA §402(3). A further key, `other_law`, covers an exemption found in another statute. The records screens and the response letter read this list. The deadlines for answering a request are ordinary clock rules in `rules/rightToKnow.yaml`.
 
 `StatePack.recordsRequests.acknowledgement: true` lets staff answer a new request with **Acknowledge receipt of the request**, with an optional question asking the requester to clarify. The acknowledgement meets the `rtkResponse` clock, and the request stays open with the status Responded, so the time estimate and the full response can still be recorded. When the field is `false`, the form does not offer it and the server refuses it.
 
@@ -913,7 +985,7 @@ A code edition may carry `classifications`, a list of the classification keys it
 
 ## Starters
 
-A starter is a complete application type in one object: the application type, its form, fee schedule, condition library, inspection checklists and letter templates. `starters/index.ts` lists them in `NH_STARTERS`, and each has an `id` and an integer `version`. A town adopts a starter from **Settings**, **Starter templates**, which copies each member into the town's own configuration. Nothing is shared afterward, so changing a starter reaches a town only when its administrator accepts the update. `starters/starters.test.ts` checks every starter against the schemas for each of its parts, and against the pack's rules.
+A starter is a complete application type in one object: the application type, its form, fee schedule, condition library, inspection checklists and letter templates. `files.starters` in `pack.yaml` lists the starter files in the order the catalog shows them, and each starter has an `id` and an integer `version`. A town adopts a starter from **Settings**, **Starter templates**, which copies each member into the town's own configuration. Nothing is shared afterward, so changing a starter reaches a town only when its administrator accepts the update. The generator checks every starter against the schemas for each of its parts with the pack it is generating active, so a starter is judged by its own pack's classifications and boards. `starters/starters.test.ts` checks every starter against the pack's rules as well.
 
 ## Spatial reference, docs folder and parcel IDs
 
@@ -921,7 +993,7 @@ A starter is a complete application type in one object: the application type, it
 
 `StatePack.docsSlug` is the folder name the generated state pages are written to. The generator puts them in `docs-site/docs/state-packs/<docsSlug>/_generated`, so a pack with `docsSlug: 'vellmora'` produces its pages next to the New Hampshire ones and does not overwrite them.
 
-New Hampshire's `parcelIdFormats.ts` lists two formats, `cama15`, the 15-digit CAMA number, and `gis12`, the 12-digit map-lot ID that is shown on screen. A format has a key, a label, a kind, a width, whether it is the display one and an example. The kind is `digits`, with a whole-number `width`, or `free_text`, with `width: null`. Maine's one format is `{ key: 'map_lot', label: 'Map and lot', kind: 'free_text', width: null, isDisplay: true, example: 'R04-012' }`. When migrations finish, the migration command installs the active pack's formats if none of them is in the database yet, which is the case on a fresh install or after a switch to another pack. It also removes the two New Hampshire defaults, `cama15` and `gis12`, when the active pack does not list them and nothing uses them. Once any of the pack's formats is in the database, the command adds nothing, so a format a town deleted stays deleted. A town edits its formats under **Settings**, **Parcel ID formats**.
+New Hampshire's `parcelIdFormats.yaml` lists two formats, `cama15`, the 15-digit CAMA number, and `gis12`, the 12-digit map-lot ID that is shown on screen. A format has a key, a label, a kind, a width, whether it is the display one and an example. The kind is `digits`, with a whole-number `width`, or `free_text`, with `width: null`. Maine's one format is `{ key: map_lot, label: Map and lot, kind: free_text, width: null, isDisplay: true, example: R04-012 }`. When migrations finish, the migration command installs the active pack's formats if none of them is in the database yet, which is the case on a fresh install or after a switch to another pack. It also removes the two New Hampshire defaults, `cama15` and `gis12`, when the active pack does not list them and nothing uses them. Once any of the pack's formats is in the database, the command adds nothing, so a format a town deleted stays deleted. A town edits its formats under **Settings**, **Parcel ID formats**.
 
 ## The shared pack suite
 
@@ -1003,28 +1075,28 @@ Without the setting, the same two commands check the pins. A pin changes only in
 
 ## Versioning
 
-Versions exist at four levels. Adding to the manifest or the `StatePack` object, or changing the shape of a part, raises the contract version, which each pack's manifest carries as its `version`. The contract is at 0.19.0. Contract 0.11.0 added the counting policy and holiday status, the `by_operation_of_law` consequence, local options and town facts, determinations, agency recipients, board types, label forms, rule roles named by board function, and the scenario fixture. Contract 0.12.0 added the `legislative` and `enforcement` board functions, `legislativeBoardKind`, `acceptance`, `landUseRestriction` and `resubmissionBar` on a classification, the `recommendation_final` result and the `legislative_review_request` satisfier, the `legal_holiday` status, `recommendEarlier` and `officeClosures` in the counting policy, the `localOption` and `restrictionImposed` facts, `allowedAdjustments`, `waiverConsent`, `satisfiedByRecommendation`, `continuous`, `closureRelief` and `recurrence` on a clock, `appliesWhen`, `earliestBefore`, `proofMethods`, `proofMethodLabels`, `requiresPropertyLocation` and the `before_legislative_hearing` stage on a notice requirement, the `on_property_sign` channel, `help` and `requires` on an option, the `citation` rule kind, `reference` answers on any determination, `classifications` on a code edition, `buildingPermit` as a list, the `restrictionCertificate` and `officialMapUpdate` roles, and `restrictionFee`, `recordsRequests.residency` and `recordsRequests.delayInspection` on the `StatePack`. Contract 0.13.0 added lifecycles, lifecycle roles, pack events and switches on the manifest, `lifecycleKey` on a classification, any event key as a clock's start or cancelling event, `satisfiedBy` on a clock, and the `event`, `clock`, `eventDate`, `switch` and `atLeast` facts. Contract 0.14.0 added `holdKinds` and `linkKinds` on the manifest, `portalLabel` on a lifecycle state, `outcomeLabels`, `letterText`, `publicText` and `lateEntry` on a transition, `text` on an operation-of-law selector, `anchorEvent` and `letterText` on a clock, the `lifecycle_outcome` consequence, the `linked`, `hold`, `clockDeadline` and `clocksOpen` facts, the `record_lapse` step and the venue, body size, basis, extra field and threshold parameters of `body_vote`, and removed the `recommendation_final` result, the `legislative_review_request` satisfier and `satisfiedByRecommendation`, which lifecycles replace. Contract 0.15.0 added move purposes, `lifecycleBy` on a classification, scoped settings, workflow switches and the certified request date. It requires a lifecycle on every application classification and a classification on every application type, and removed `satisfiedByDecision`, `satisfiedByInspection` and `satisfiedByCompletion`, which `satisfiedBy` replaces, the `by_operation_of_law` consequence, which `lifecycle_outcome` replaces, `resubmissionBar` on a classification, which the `resubmission_bar` effect replaces, and `allowsDirectIssue` and the `final_action` closing rule on an application type. Contract 0.16.0 added clock groups, vesting kinds, the setting kinds that never vest, authority slots, ordering slots, area kinds and a default area on the manifest; the clock groups it pauses, effects on placement and release, whether appeals are admitted, a condition to place, release on an event or an elapsed clock, status labels and a citation on a hold kind; a shape, unmet text, delivered events and the reach of holds on a link kind; clock rules on a lifecycle for case kinds other than applications; authority slot keys as transition actors; the `uphold` and `overturn` purposes; hold and link roles; and a key, a label, a starting move or overdue clock, an appeal lifecycle, a link kind, an opening move and an admitted-while-held flag on an appeal route, whose target becomes its `node`. It also added a `condition` on a gate rule; `qualifies` and `shape` on a linked match; the `bound`, `slot`, `parcelArea`, `vesting`, `ordered` and `category` facts; the `cancel_open_inspections`, `bind_slot` and `set_parcel_area` effects; `parentWhen` on the parent effects, `ifActive` on `resume_parent` and `release_hold`, and `kindInput` on `reverse_parent` and `remand_parent`; the appeal node kinds, `parent` and `nodeOutcomes` on `add_decision_node`; and the `elect_version` step. Contract 0.17.0 added a clock length with no due date (`unit: 'none'`), which may name a town setting as its target; the `on_record` trigger on an operation-of-law move, which takes effect on the date staff record it and fires only from a clock with no due date; a counting profile on a clock rule, which names one of the `countingProfiles` the `StatePack` declares; and disclosure rules on the manifest, at most one per case kind, each with a condition that makes a case disclosable and a citation. Contract 0.18.0 added the fit-check vocabulary. On clocks: extension kinds and pools, with a cap that may be a fraction of the length, payload and linked bounds, limitation clocks that bar a later move, a start taken from a date in the payload, a list of milestones or a clock on another case, hours and cutoffs, delivery offsets, restarts, lengths read from the payload and units a local option chooses between days and business days, and derived events built from the earliest or latest of other events. On money: refunds and town payables, fee lines built from other lines, cost shares between payers, escrow accounts, accruing fines that a hold can pause, liens and other recorded instruments. On facts: count, history and sum facts over other cases, a party registry, town facts, decision classes, hearing participation and owner consent. On steps and effects: the `comment_period`, `owner_consent`, `area_election`, `protest_petition`, `offer`, `offer_response`, `referral`, `referral_reply` and `performance_guarantee` steps; the `extend_clock`, `extend_clocks`, `start_clocks_from_list`, `refund_fee`, `town_owes`, `open_escrow`, `close_escrow`, `reduce_fine`, `record_instrument`, `emit_if_covered`, `release_guarantee`, `issue_certificate`, `decide_parent`, `emit_on_children`, `amend_parent_conditions` and `substitute_party` effects (which takes an optional `new_party_address`); and, on a `body_vote`, vote thresholds, seat classes, `excludeSeats`, `extraterritorialVotes`, `noMajority`, `outcomeRules`, `conditionsFrom` and `outcomeFrom`, with `clock_lengths` as something an `elect_version` step can recompute. On the rest of the manifest: an `authorityBy` fact-driven authority on a state, a `decisionClass` and `itemised` on a transition, `decidesParent` on a link kind, `pausesFineAccrual` and `reachesLaterCasesAtParcel` on a hold kind, and certificate kinds, payable kinds, escrow kinds, party kinds and seat classes on the manifest. On appeal routes: a `body` that names the appeal board, `parentLifecycles` and `findingKinds` that choose between routes, a `when.decisionClass`, and a filing window that counts from the date on the move that opens the route. Town authority slots are pinned for every case kind whose lifecycle names one, and a slot can decide on the case panel and the board decision form. Hearings record their participants, parcels can split between areas, and a records requester can be limited. Contract 0.19.0 removed the suspension value from effect rules, which no code read: suspension is a hold kind, and an effect rule with no `effect` is a statute that a classification binds.
+Versions exist at four levels. Adding to the manifest or the `StatePack` object, or changing the shape of a part, raises the contract version, which each pack's manifest carries as its `version`. The contract is at 0.19.0. Contract 0.11.0 added the counting policy and holiday status, the `by_operation_of_law` consequence, local options and town facts, determinations, agency recipients, board types, label forms, rule roles named by board function, and the scenario fixture. Contract 0.12.0 added the `legislative` and `enforcement` board functions, `legislativeBoardKind`, `acceptance`, `landUseRestriction` and `resubmissionBar` on a classification, the `recommendation_final` result and the `legislative_review_request` satisfier, the `legal_holiday` status, `recommendEarlier` and `officeClosures` in the counting policy, the `localOption` and `restrictionImposed` facts, `allowedAdjustments`, `waiverConsent`, `satisfiedByRecommendation`, `continuous`, `closureRelief` and `recurrence` on a clock, `appliesWhen`, `earliestBefore`, `proofMethods`, `proofMethodLabels`, `requiresPropertyLocation` and the `before_legislative_hearing` stage on a notice requirement, the `on_property_sign` channel, `help` and `requires` on an option, the `citation` rule kind, `reference` answers on any determination, `classifications` on a code edition, `buildingPermit` as a list, the `restrictionCertificate` and `officialMapUpdate` roles, and `restrictionFee`, `recordsRequests.residency` and `recordsRequests.delayInspection` on the `StatePack`. Contract 0.13.0 added lifecycles, lifecycle roles, pack events and switches on the manifest, `lifecycleKey` on a classification, any event key as a clock's start or cancelling event, `satisfiedBy` on a clock, and the `event`, `clock`, `eventDate`, `switch` and `atLeast` facts. Contract 0.14.0 added `holdKinds` and `linkKinds` on the manifest, `portalLabel` on a lifecycle state, `outcomeLabels`, `letterText`, `publicText` and `lateEntry` on a transition, `text` on an operation-of-law selector, `anchorEvent` and `letterText` on a clock, the `lifecycle_outcome` consequence, the `linked`, `hold`, `clockDeadline` and `clocksOpen` facts, the `record_lapse` step and the venue, body size, basis, extra field and threshold parameters of `body_vote`, and removed the `recommendation_final` result, the `legislative_review_request` satisfier and `satisfiedByRecommendation`, which lifecycles replace. Contract 0.15.0 added move purposes, `lifecycleBy` on a classification, scoped settings, workflow switches and the certified request date. It requires a lifecycle on every application classification and a classification on every application type, and removed `satisfiedByDecision`, `satisfiedByInspection` and `satisfiedByCompletion`, which `satisfiedBy` replaces, the `by_operation_of_law` consequence, which `lifecycle_outcome` replaces, `resubmissionBar` on a classification, which the `resubmission_bar` effect replaces, and `allowsDirectIssue` and the `final_action` closing rule on an application type. Contract 0.16.0 added clock groups, vesting kinds, the setting kinds that never vest, authority slots, ordering slots, area kinds and a default area on the manifest; the clock groups it pauses, effects on placement and release, whether appeals are admitted, a condition to place, release on an event or an elapsed clock, status labels and a citation on a hold kind; a shape, unmet text, delivered events and the reach of holds on a link kind; clock rules on a lifecycle for case kinds other than applications; authority slot keys as transition actors; the `uphold` and `overturn` purposes; hold and link roles; and a key, a label, a starting move or overdue clock, an appeal lifecycle, a link kind, an opening move and an admitted-while-held flag on an appeal route, whose target becomes its `node`. It also added a `condition` on a gate rule; `qualifies` and `shape` on a linked match; the `bound`, `slot`, `parcelArea`, `vesting`, `ordered` and `category` facts; the `cancel_open_inspections`, `bind_slot` and `set_parcel_area` effects; `parentWhen` on the parent effects, `ifActive` on `resume_parent` and `release_hold`, and `kindInput` on `reverse_parent` and `remand_parent`; the appeal node kinds, `parent` and `nodeOutcomes` on `add_decision_node`; and the `elect_version` step. Contract 0.17.0 added a clock length with no due date (`unit: 'none'`), which may name a town setting as its target; the `on_record` trigger on an operation-of-law move, which takes effect on the date staff record it and fires only from a clock with no due date; a counting profile on a clock rule, which names one of the `countingProfiles` the `StatePack` declares; and disclosure rules on the manifest, at most one per case kind, each with a condition that makes a case disclosable and a citation. Contract 0.18.0 added the fit-check vocabulary. On clocks: extension kinds and pools, with a cap that may be a fraction of the length, payload and linked bounds, limitation clocks that bar a later move, a start taken from a date in the payload, a list of milestones or a clock on another case, hours and cutoffs, delivery offsets, restarts, lengths read from the payload and units a local option chooses between days and business days, and derived events built from the earliest or latest of other events. On money: refunds and town payables, fee lines built from other lines, cost shares between payers, escrow accounts, accruing fines that a hold can pause, liens and other recorded instruments. On facts: count, history and sum facts over other cases, a party registry, town facts, decision classes, hearing participation and owner consent. On steps and effects: the `comment_period`, `owner_consent`, `area_election`, `protest_petition`, `offer`, `offer_response`, `referral`, `referral_reply` and `performance_guarantee` steps; the `extend_clock`, `extend_clocks`, `start_clocks_from_list`, `refund_fee`, `town_owes`, `open_escrow`, `close_escrow`, `reduce_fine`, `record_instrument`, `emit_if_covered`, `release_guarantee`, `issue_certificate`, `decide_parent`, `emit_on_children`, `amend_parent_conditions` and `substitute_party` effects (which takes an optional `new_party_address`); and, on a `body_vote`, vote thresholds, seat classes, `excludeSeats`, `extraterritorialVotes`, `noMajority`, `outcomeRules`, `conditionsFrom` and `outcomeFrom`, with `clock_lengths` as something an `elect_version` step can recompute. On the rest of the manifest: an `authorityBy` fact-driven authority on a state, a `decisionClass` and `itemised` on a transition, `decidesParent` on a link kind, `pausesFineAccrual` and `reachesLaterCasesAtParcel` on a hold kind, and certificate kinds, payable kinds, escrow kinds, party kinds and seat classes on the manifest. On appeal routes: a `body` that names the appeal board, `parentLifecycles` and `findingKinds` that choose between routes, a `when.decisionClass`, and a filing window that counts from the date on the move that opens the route. Town authority slots are pinned for every case kind whose lifecycle names one, and a slot can decide on the case panel and the board decision form. Hearings record their participants, parcels can split between areas, and a records requester can be limited. Contract 0.19.0 moved pack data to YAML and dropped the suspension marker value from effect rules. Suspension is a hold kind, and an effect rule with no `effect` is a statute that a classification binds.
 
 - The pack: the manifest's `version` is a string. Each clock and each enforcement answer records the pack version it was made under. It appears in the archive of a town's export, in `/api/version`, and on the **State law** page as "Jurisdiction pack nh version 0.14.0, fingerprint" followed by the first 12 characters of a SHA-256 hash of the whole manifest.
 - A rule: when a rule's content must change, add a new `version` of the same key and keep the old one. `ruleByKey` returns the highest version unless a caller asks for one. A clock records the rule key and version it started under, and a notice checklist item records the version of its notice requirement, so a checklist prepared under one version keeps that version's lead clock when proofs are recorded and when an office closure moves due dates.
-- A transition: to act on clocks already running, declare a transition in `transitions.ts`, with a rule key, the from and to versions, a policy of `keep_old` or `switch`, and a reason. An operator previews and applies it with the `rules-migrate` command. See [upgrading](../operations/upgrading.md).
+- A transition: to act on clocks already running, declare a transition under `ruleTransitions` in `pack.yaml`, with a rule key, the from and to versions, a policy of `keep_old` or `switch`, a reason and, where staff have follow-up work, a `remediation` code key. An operator previews and applies it with the `rules-migrate` command. See [upgrading](../operations/upgrading.md).
 - Starters, record series and abutter parameters: each carries its own integer `version`.
 
 ## Steps for a new pack
 
-1. Copy the folder of the reference pack closest to the new state, rename its prefixes so the keys carry the new state's prefix, and rename the pack object. New Hampshire is the plainest, Maine adds operation of law, local options and town facts, and Kentucky adds a legislative body, citations, recurring reviews and the final action follow-ups.
-2. Declare the board types in `boardSchema.ts`, each with its function and article, and list the classification keys.
-3. Write the counting policy and the holidays, with the status of each holiday.
-4. Write the rules, one area at a time, with a URL for each citation, and run the pack's tests after each.
+1. Copy the folder of the reference pack closest to the new state, rename its prefixes so the keys carry the new state's prefix, the code keys in `pack.yaml` and `code.ts` included, and rename the pack object in `index.ts` and `source.ts`. New Hampshire is the plainest, Maine adds operation of law, local options and town facts, and Kentucky adds a legislative body, citations, recurring reviews and the final action follow-ups.
+2. Declare the board types in `boardTypes.yaml`, each with its function and article. The pack's classification keys follow the order of `classifications.yaml`. Write `classificationKeys` in `pack.yaml` only when the pack needs another order, as New Hampshire does.
+3. Write the counting policy in `counting.yaml`, and the holidays in `holidays.ts` with the status of each holiday. Name the holidays function in `code.ts` and in `pack.yaml`.
+4. Write the rules, one area at a time, with a URL for each citation. List each file under `manifest.rules` in `pack.yaml`, and run `pnpm packs:generate` and the pack's tests after each.
 5. Declare the determinations and agency recipients the rules and classifications name.
 6. Write the classifications and abutter parameters.
 7. Declare the local options and town facts, with their citations and constraints.
-8. Fill in `roles`. Name a key for each required role, and set an optional role to `null` where the state has no such rule. Fill in the rest of the pack object that `StatePack` in `src/features/packs/schema/statePack.ts` declares: `spatial`, `labels`, `recordsRequests`, `portal`, `docsSlug`, `orderTexts`, `licenseTypes`, `defaultLicenseType`, `licenseLookup`, `stateCodeSections`, `inspectionSettingsDefault`, `appealRoutes`, `parcelIdFormats`, `ruleAreas`, `ruleTransitions` and `restrictionFee`.
+8. Fill in `roles`. Name a key for each required role, and set an optional role to `null` where the state has no such rule. Fill in the rest of the parts that `PackSourceSchema` in `src/features/packs/source/sourceSchema.ts` declares: `spatial`, `labels`, `recordsRequests`, `portal`, `docsSlug`, `orderTexts`, `licenseTypes`, `defaultLicenseTypes`, `licenseLookup`, `stateCodeSections`, `inspectionSettingsDefault`, `appealRoutes`, `parcelIdFormats`, `ruleAreas`, `ruleTransitions` and `restrictionFee`.
 9. Write the record series and their defaults.
 10. Write the exemption list for the state's public records law.
-11. Write the starters and run the starter test.
+11. Write the starters, list them under `files.starters` in `pack.yaml`, and run the starter test.
 12. Put the pack in the shared suite as [Adding a pack to the suite](#adding-a-pack-to-the-suite) lists: write the scenario fixture, add the pack to `SUITE_PACKS` and to the list in `fixtures.test.ts`, give it an entry, or `NOT_APPLICABLE` where allowed, in every map in `PER_PACK_MAPS`, and record its pins.
 13. Add the pack to the map in `src/features/packs/registry.ts`, and its abutter code to `registryAbutters.ts`, then set `CHIBAN_PACK` to its id. The compose file in `deploy` passes `CHIBAN_PACK` through to the containers, so setting it in the environment or the `.env` next to the compose file is enough.
-14. Run `CHIBAN_PACK=<id> pnpm docs:generate` to write the deadlines and starter pages the pack produces, then run `pnpm docs:generate` to bring the pages that do not belong to a state back to the default pack. Add the pack's pages to `docs-site/sidebars.ts`, and its id to the comparison in `scripts/docsSite/generatedPages.test.ts`, which checks the committed pages against the generator.
+14. Run `pnpm packs:generate` and commit the generated source with the YAML. Then run `CHIBAN_PACK=<id> pnpm docs:generate` to write the deadlines and starter pages the pack produces, then run `pnpm docs:generate` to bring the pages that do not belong to a state back to the default pack. Add the pack's pages to `docs-site/sidebars.ts`, and its id to the comparison in `scripts/docsSite/generatedPages.test.ts`, which checks the committed pages against the generator.
 
-The pack contract covers what New Hampshire, Maine and Kentucky need. A state whose law needs a rule kind the schema does not have, a clock that starts on an event the engine does not record, a board function the engine does not have, an operation of law combination the engine refuses, or a feature with no role still needs engine work before its pack can express it. The abutter strategy and resolver are code a pack has to provide.
+The pack contract covers what New Hampshire, Maine and Kentucky need. A state whose law needs a rule kind the schema does not have, a clock that starts on an event the engine does not record, a board function the engine does not have, an operation of law combination the engine refuses, or a feature with no role still needs engine work before its pack can express it. The abutter strategy, the resolver and the holidays function are code a pack has to provide.
