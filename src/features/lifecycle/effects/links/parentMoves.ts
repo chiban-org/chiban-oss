@@ -17,6 +17,7 @@ import { type CivilDate, compareCivil } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 import type { EffectSpec } from '../params'
 import type { EffectContext, EffectError } from '../types'
+import { amendingUser, syncAmendedConditions } from './amendedConditions'
 import { decidesParent } from './decideParent'
 
 function laterOf(a: CivilDate, b: CivilDate | null): CivilDate {
@@ -122,7 +123,15 @@ export async function amendParentConditions(
   if (typeof conditions !== 'string' || conditions.trim() === '') return err('no_conditions')
   const found = await parentLinkThrough(tx, ctx.case, String(params.link))
   if (found === null) return err('no_parent')
+  const changedBy = amendingUser(ctx)
+  if (changedBy === null) return err('no_recorder')
   const reached = await reachedParent(tx, ctx, found, String(params.transition))
   if (!reached.ok) return reached
-  return await moveParent(tx, ctx, reached.value, { decidedBy: null, payload: { conditions } })
+  const moved = await moveParent(tx, ctx, reached.value, {
+    decidedBy: null,
+    payload: { conditions },
+  })
+  if (!moved.ok) return moved
+  await syncAmendedConditions(tx, reached.value.parent, conditions, changedBy)
+  return ok(undefined)
 }
