@@ -1,10 +1,12 @@
-import { NH_CLASSIFICATIONS } from '@packs/nh/classifications'
+import { NH_PACK } from '@packs/nh'
 import { describe, expect, it } from 'vitest'
 import { computeRuleDue, resolveRuleLength } from '@/features/clocks/ruleEngine'
 import { packTownCalendar } from '@/features/packs/holidays'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { checkTownValue } from '@/features/packs/overridePolicy'
 import type { CivilDate } from '@/types/civilDate'
+
+const NH_CLASSIFICATIONS = NH_PACK.manifest.classifications
 
 const d = (s: string) => s as CivilDate
 const adoption = { adoptingAuthority: 'Planning Board', adoptedOn: d('2027-01-12') }

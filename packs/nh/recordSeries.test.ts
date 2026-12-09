@@ -1,8 +1,11 @@
-import { NH_RECORD_SERIES, RECORD_SERIES_DEFAULTS } from '@packs/nh/recordSeries'
+import { NH_PACK } from '@packs/nh'
 import { describe, expect, it } from 'vitest'
 import { RecordSeriesSchema } from '@/features/packs/schema'
 import { computeRetention } from '@/features/records/computeRetention'
 import type { CivilDate } from '@/types/civilDate'
+
+const NH_RECORD_SERIES = NH_PACK.manifest.recordSeries
+const RECORD_SERIES_DEFAULTS = NH_PACK.manifest.recordSeriesDefaults
 
 const d = (s: string) => s as CivilDate
 const seriesOf = (key: string) => {

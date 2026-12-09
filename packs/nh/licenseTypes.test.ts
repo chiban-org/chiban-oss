@@ -1,8 +1,12 @@
-import { NH_LICENSE_TYPES, nhDefaultLicenseType } from '@packs/nh/licenseTypes'
-import { ELECTRICAL_STARTER } from '@packs/nh/starters/electrical'
-import { MECHANICAL_GAS_STARTER } from '@packs/nh/starters/mechanicalGas'
-import { PLUMBING_STARTER } from '@packs/nh/starters/plumbing'
+import { NH_PACK } from '@packs/nh'
 import { describe, expect, it } from 'vitest'
+import { packStarter } from '@/test/packData'
+
+const NH_LICENSE_TYPES = NH_PACK.licenseTypes
+const nhDefaultLicenseType = NH_PACK.defaultLicenseType
+const ELECTRICAL_STARTER = packStarter(NH_PACK, 'EL')
+const PLUMBING_STARTER = packStarter(NH_PACK, 'PL')
+const MECHANICAL_GAS_STARTER = packStarter(NH_PACK, 'MG')
 
 const allNames = NH_LICENSE_TYPES.flatMap((group) => group.licenses)
 const OFFICIAL_RULES_SITE = 'https://gc.nh.gov/'

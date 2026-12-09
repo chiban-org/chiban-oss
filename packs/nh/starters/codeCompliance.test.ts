@@ -1,7 +1,9 @@
-import { NH_STARTERS } from '@packs/nh/starters'
+import { NH_PACK } from '@packs/nh'
 import { describe, expect, it } from 'vitest'
 import { computeFees } from '@/features/fees/computeFees'
 import { loadPack } from '@/features/packs/loadPack'
+
+const NH_STARTERS = NH_PACK.starters
 
 const NEW_PREFIXES = ['DW', 'SG', 'HO', 'AR', 'SA', 'CO', 'SC', 'TS', 'STR', 'EC', 'TUP']
 

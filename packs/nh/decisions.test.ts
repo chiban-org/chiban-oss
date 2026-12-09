@@ -1,4 +1,4 @@
-import { NH_CLASSIFICATIONS } from '@packs/nh/classifications'
+import { NH_PACK } from '@packs/nh'
 import { describe, expect, it } from 'vitest'
 import { START_EVENT_LABELS } from '@/features/clocks/explainClock'
 import { computeRuleDue, resolveRuleLength, rulesForEvent } from '@/features/clocks/ruleEngine'
@@ -12,6 +12,8 @@ import { packTownCalendar } from '@/features/packs/holidays'
 import { loadPack } from '@/features/packs/loadPack'
 import type { ClockRule, DecisionOutcome } from '@/features/packs/schema'
 import type { CivilDate } from '@/types/civilDate'
+
+const NH_CLASSIFICATIONS = NH_PACK.manifest.classifications
 
 const d = (s: string) => s as CivilDate
 const BASE_FACTS: ProjectFacts = { classification: null, dwellingUnits: null, afterTheFact: false }

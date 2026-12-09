@@ -1,8 +1,4 @@
-import { CLASSIFICATION_KEYS } from '@packs/nh/boardSchema'
-import { NH_CLASSIFICATIONS } from '@packs/nh/classifications'
-import { NH_CODE_EDITIONS } from '@packs/nh/codeEditions'
 import { NH_PACK } from '@packs/nh/index'
-import { NH_PACK_MANIFEST } from '@packs/nh/manifest'
 import { describe, expect, it } from 'vitest'
 import { resolveCodeEdition } from '@/features/building/codeEdition'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
@@ -10,6 +6,11 @@ import { PackManifestSchema, PackRuleSchema } from '@/features/packs/schema'
 import { packPartIssues } from '@/features/packs/schema/packPartIssues'
 import type { CivilDate } from '@/types/civilDate'
 import { todayInTimeZone } from '@/types/civilDate'
+
+const NH_PACK_MANIFEST = NH_PACK.manifest
+const NH_CLASSIFICATIONS = NH_PACK_MANIFEST.classifications
+const NH_CODE_EDITIONS = NH_PACK_MANIFEST.codeEditions
+const CLASSIFICATION_KEYS = NH_PACK.classificationKeys
 
 describe('nh pack', () => {
   it('classification keys match the declared key list', () => {

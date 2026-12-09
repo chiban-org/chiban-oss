@@ -1,4 +1,4 @@
-import { NH_CLASSIFICATIONS } from '@packs/nh/classifications'
+import { NH_PACK } from '@packs/nh'
 import { eq, sql } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
@@ -27,6 +27,8 @@ import {
 import { makeTestDb, type TestDb } from '@/test/db'
 import type { CivilDate } from '@/types/civilDate'
 import './resolver'
+
+const NH_CLASSIFICATIONS = NH_PACK.manifest.classifications
 
 const signal = new AbortController().signal
 const NOW = new Date('2027-03-24T16:00:00Z')

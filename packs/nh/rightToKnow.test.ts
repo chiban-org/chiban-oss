@@ -1,4 +1,4 @@
-import { NH_RTK_EXEMPTIONS } from '@packs/nh/rtkExemptions'
+import { NH_PACK } from '@packs/nh'
 import { describe, expect, it } from 'vitest'
 import { START_EVENT_LABELS } from '@/features/clocks/explainClock'
 import { computeSubjectDue } from '@/features/clocks/subjectDue'
@@ -6,6 +6,8 @@ import { packTownCalendar } from '@/features/packs/holidays'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { OTHER_LAW_EXEMPTION_KEY } from '@/features/packs/schema'
 import type { CivilDate } from '@/types/civilDate'
+
+const NH_RTK_EXEMPTIONS = NH_PACK.rtkExemptions
 
 const d = (s: string) => s as CivilDate
 

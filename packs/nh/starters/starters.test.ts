@@ -1,5 +1,4 @@
-import { NH_DIRECT_ISSUE_SWITCH } from '@packs/nh/lifecycles/shared'
-import { NH_STARTERS } from '@packs/nh/starters'
+import { NH_PACK } from '@packs/nh'
 import { describe, expect, it } from 'vitest'
 import { ApplicationTypeBodySchema } from '@/features/applications/applicationTypeSchema'
 import { ConditionLibraryBodySchema } from '@/features/conditions/conditionSchema'
@@ -10,6 +9,9 @@ import { ChecklistBodySchema } from '@/features/inspections/checklistSchema'
 import { loadPack } from '@/features/packs/loadPack'
 import { unknownMergeFields } from '@/features/templates/mergeFields'
 import { TemplateBodySchema } from '@/features/templates/templateSchema'
+
+const NH_STARTERS = NH_PACK.starters
+const NH_DIRECT_ISSUE_SWITCH = 'nh.direct_issue'
 
 const PERMIT_STARTERS = NH_STARTERS.filter((s) =>
   ['final_inspection_passed', 'certificate_of_occupancy'].includes(

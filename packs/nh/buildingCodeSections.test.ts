@@ -1,10 +1,14 @@
-import { NH_STATE_CODE_SECTIONS } from '@packs/nh/buildingCodeSections'
-import { NH_2021_EDITION_KEY, NH_2024_EDITION_KEY, NH_CODE_EDITIONS } from '@packs/nh/codeEditions'
+import { NH_PACK } from '@packs/nh'
 import { describe, expect, it } from 'vitest'
 import {
   stateCodeReference,
   stateCodeSectionsFor,
 } from '@/features/enforcement/sections/stateCodeSections'
+
+const NH_STATE_CODE_SECTIONS = NH_PACK.stateCodeSections
+const NH_CODE_EDITIONS = NH_PACK.manifest.codeEditions
+const NH_2021_EDITION_KEY = 'nh.edition.2024_07_01'
+const NH_2024_EDITION_KEY = 'nh.edition.2026_07_01'
 
 describe('the NH state building code starter list', () => {
   it('keeps at most 15 entries per edition', () => {

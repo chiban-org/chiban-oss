@@ -1,8 +1,4 @@
-import { NH_STARTERS } from '@packs/nh/starters'
-import {
-  MINOR_SUBDIVISION_STARTER,
-  SUBDIVISION_STARTER,
-} from '@packs/nh/starters/boards/planningBoard'
+import { NH_PACK } from '@packs/nh'
 import { describe, expect, it } from 'vitest'
 import { effectiveBindings } from '@/features/config/bindings'
 import { computeFees } from '@/features/fees/computeFees'
@@ -12,6 +8,11 @@ import { loadPack } from '@/features/packs/loadPack'
 import { unknownMergeFields } from '@/features/templates/mergeFields'
 import { caseIssuesDirectly } from '@/features/workflow/directIssue'
 import { validateWorkflow } from '@/features/workflow/validateWorkflow'
+import { packStarter } from '@/test/packData'
+
+const NH_STARTERS = NH_PACK.starters
+const SUBDIVISION_STARTER = packStarter(NH_PACK, 'SUB')
+const MINOR_SUBDIVISION_STARTER = packStarter(NH_PACK, 'MSUB')
 
 const BOARD_CLASSIFICATION = /^nh\.(pb|zba)_/
 const BOARD = NH_STARTERS.filter((s) => BOARD_CLASSIFICATION.test(s.applicationType.classification))

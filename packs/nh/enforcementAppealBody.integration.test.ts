@@ -12,7 +12,8 @@ import { at } from '@/test/enforcementCaseFixtures'
 import { issuedOrder, must, setupEnforcementWorld } from '@/test/enforcementFixtures'
 import { makeTestStore } from '@/test/objectStore'
 import type { CivilDate } from '@/types/civilDate'
-import { NH_BUILDING_ORDER_APPEAL_KEY } from './lifecycles/enforcementAppeals'
+
+const NH_BUILDING_ORDER_APPEAL_KEY = 'nh.building_order_appeal'
 
 const signal = new AbortController().signal
 const ZONING_STAY = { label: 'RSA 676:6', url: 'https://gc.nh.gov/rsa/html/LXIV/676/676-6.htm' }
