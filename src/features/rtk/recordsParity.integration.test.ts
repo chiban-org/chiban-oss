@@ -254,7 +254,7 @@ describe('records requests today, on the NH pack', () => {
       signal,
       at('2026-11-02'),
     )
-    expect((await viewOn(id, '2026-11-02')).responseDue.due).toBe('2026-11-10')
+    expect((await viewOn(id, '2026-11-02')).responseDue?.due).toBe('2026-11-10')
     expect((await listOn('2026-11-02'))[0]?.dueOn).toBe('2026-11-10')
   })
 })

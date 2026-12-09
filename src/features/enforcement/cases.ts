@@ -3,6 +3,7 @@ import { z } from 'zod'
 import type { Db, Tx } from '@/db/client'
 import { complaints, enforcementCases } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
+import { enforcementAreaOf } from '@/features/areas/enforcementArea'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
@@ -36,7 +37,9 @@ export async function openEnforcementCase(
   signal: AbortSignal,
   now: Date = new Date(),
   options: { reuseWithinSeconds?: number } = {},
-): Promise<Result<{ caseId: string; number: string }, 'forbidden' | 'invalid'>> {
+): Promise<
+  Result<{ caseId: string; number: string }, 'forbidden' | 'invalid' | 'not_allowed_in_area'>
+> {
   signal.throwIfAborted()
   const allowed = await requireCapability(db, actor.userId, 'enforcement.manage', signal)
   if (!allowed.ok) return err('forbidden')
@@ -51,12 +54,15 @@ export async function openEnforcementCase(
       if (repeated !== null) return ok(repeated)
     }
     const { number, today } = await nextEnforcementNumber(tx, 'EC', now, signal)
+    const area = await enforcementAreaOf(tx, value.parcelId ?? null, today)
+    if (area.barred) return err('not_allowed_in_area')
     const caseId = await openPinnedCase(
       tx,
       actor,
       {
         number,
         parcelId: value.parcelId ?? null,
+        areaKey: area.areaKey,
         locationText: value.locationText,
         openedOn: today,
         assignedTo: actor.userId,

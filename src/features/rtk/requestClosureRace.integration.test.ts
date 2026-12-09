@@ -52,8 +52,8 @@ describe('a records request logged while a closure is added', () => {
       '2027-07-02' as CivilDate,
       signal,
     )
-    expect(view.ok && view.value.current?.dueOn).toBe('2027-07-12')
-    expect(view.ok && view.value.responseDue.due).toBe('2027-07-12')
+    expect(view.ok && view.value.current).toMatchObject({ dueOn: '2027-07-12' })
+    expect(view.ok && view.value.responseDue?.due).toBe('2027-07-12')
     expect(waited.outcome).toBe('blocked')
   })
 })

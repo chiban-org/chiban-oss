@@ -1,8 +1,9 @@
-import { and, eq, inArray, isNotNull, isNull, lt } from 'drizzle-orm'
+import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm'
 import type { DbOrTx, Tx } from '@/db/client'
 import { applications, clockAdjustments, clocks } from '@/db/schema'
 import type { ClockRow } from '@/features/clocks/adjustClock'
 import { requireDue } from '@/features/clocks/clockDue'
+import { dueHasPassedSql } from '@/features/clocks/pastDue'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
 import { OTHER_CASE_KINDS, pinnedLifecycleOf } from '@/features/lifecycle/store/caseRow'
@@ -27,11 +28,11 @@ export async function firesPinnedLifecycleOutcome(db: DbOrTx, clock: ClockRow): 
 
 type Candidate = { clock: ClockRow; ref: CaseRef }
 
-function pastDue(today: CivilDate) {
-  return and(inArray(clocks.status, ['running', 'overdue']), lt(clocks.currentDue, today))
+function pastDue(today: CivilDate, now?: Date) {
+  return and(inArray(clocks.status, ['running', 'overdue']), dueHasPassedSql(today, now))
 }
 
-async function applicationCandidates(tx: Tx, today: CivilDate, only?: CaseRef) {
+async function applicationCandidates(tx: Tx, today: CivilDate, only?: CaseRef, now?: Date) {
   if (only !== undefined && only.kind !== 'application') return []
   const rows = await tx
     .select({ clock: clocks })
@@ -40,7 +41,7 @@ async function applicationCandidates(tx: Tx, today: CivilDate, only?: CaseRef) {
     .where(
       and(
         eq(clocks.caseKind, 'application'),
-        pastDue(today),
+        pastDue(today, now),
         isNotNull(applications.lifecycleKey),
         ...(only === undefined ? [] : [eq(clocks.caseId, only.id)]),
       ),
@@ -50,7 +51,7 @@ async function applicationCandidates(tx: Tx, today: CivilDate, only?: CaseRef) {
   )
 }
 
-async function otherCandidates(tx: Tx, today: CivilDate, only?: CaseRef) {
+async function otherCandidates(tx: Tx, today: CivilDate, only?: CaseRef, now?: Date) {
   if (only?.kind === 'application') return []
   const rows = await tx
     .select()
@@ -60,7 +61,7 @@ async function otherCandidates(tx: Tx, today: CivilDate, only?: CaseRef) {
         only === undefined
           ? inArray(clocks.caseKind, [...OTHER_CASE_KINDS])
           : and(eq(clocks.caseKind, only.kind), eq(clocks.caseId, only.id)),
-        pastDue(today),
+        pastDue(today, now),
       ),
     )
   const found: Candidate[] = []
@@ -96,12 +97,12 @@ export async function consequenceSwitchedOff(
 
 export async function lifecycleCandidates(
   tx: Tx,
-  today: CivilDate,
+  at: { today: CivilDate; now?: Date },
   only?: CaseRef,
 ): Promise<Candidate[]> {
   return [
-    ...(await applicationCandidates(tx, today, only)),
-    ...(await otherCandidates(tx, today, only)),
+    ...(await applicationCandidates(tx, at.today, only, at.now)),
+    ...(await otherCandidates(tx, at.today, only, at.now)),
   ].sort(byCreation)
 }
 

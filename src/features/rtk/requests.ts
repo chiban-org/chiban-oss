@@ -55,7 +55,7 @@ export async function logRequest(
   now: Date = new Date(),
 ): Promise<
   Result<
-    { requestId: string; number: string; due: CivilDate },
+    { requestId: string; number: string; due: CivilDate | null },
     'forbidden' | 'invalid' | 'future_date' | 'unknown_residency' | 'requester_limit_reached'
   >
 > {
@@ -104,7 +104,7 @@ export async function insertRequest(
   auditActor: AuditActor,
   signal: AbortSignal,
   now: Date = new Date(),
-): Promise<{ requestId: string; number: string; due: CivilDate }> {
+): Promise<{ requestId: string; number: string; due: CivilDate | null }> {
   const lifecycle = recordsLifecycleOf()
   const number = await nextNumber(
     tx,
@@ -148,7 +148,7 @@ export async function insertRequest(
       error: opened.error,
     })
   }
-  const due = (await requestDues(tx, requestId)).responseDue.due
+  const due = (await requestDues(tx, requestId)).responseDue?.due ?? null
   await writeAudit(
     tx,
     {

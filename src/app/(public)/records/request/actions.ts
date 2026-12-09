@@ -52,6 +52,6 @@ export async function submitRecordsRequestAction(formData: FormData): Promise<Ac
   if (!result.ok) return { ok: false, error: REFUSED[result.error] }
   const receipt = result.value
   redirect(
-    `/records/request/received?ref=${encodeURIComponent(receipt.number)}&due=${receipt.due}&emailed=${receipt.emailed ? '1' : '0'}`,
+    `/records/request/received?ref=${encodeURIComponent(receipt.number)}${receipt.due === null ? '' : `&due=${receipt.due}`}&emailed=${receipt.emailed ? '1' : '0'}`,
   )
 }

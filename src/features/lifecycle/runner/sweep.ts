@@ -3,7 +3,8 @@ import { JOB_NAMES } from '@/constants/jobNames'
 import type { Db, Tx } from '@/db/client'
 import { clocks } from '@/db/schema'
 import type { ClockRow } from '@/features/clocks/adjustClock'
-import { isPastDue, requireDue } from '@/features/clocks/clockDue'
+import { requireDue } from '@/features/clocks/clockDue'
+import { dueHasPassed } from '@/features/clocks/pastDue'
 import { type CaseRef, caseLabel } from '@/features/lifecycle/caseRef'
 import { evaluateCondition, loadFactContext } from '@/features/lifecycle/facts/evaluate'
 import { heldCaseRefs, releaseElapsedHoldsOf } from '@/features/lifecycle/holds/holdSweep'
@@ -18,7 +19,7 @@ import { lockVestingPartners } from '@/features/vesting/partnerLocks'
 import { addDays, type CivilDate, compareCivil } from '@/types/civilDate'
 import { err, ok } from '@/types/result'
 import { deferredAuditCount } from './deferredFees'
-import { effectiveDateOf } from './effectiveDate'
+import { effectiveDateOf, firedOnOf } from './effectiveDate'
 import { runMoveWith } from './runMove'
 import {
   certifiedRequest,
@@ -56,10 +57,14 @@ function firstMatching(lifecycle: Lifecycle, clock: ClockRow, state: string) {
   )
 }
 
-async function stillPastDue(tx: Tx, clock: ClockRow, today: CivilDate): Promise<ClockRow | null> {
+async function stillPastDue(
+  tx: Tx,
+  clock: ClockRow,
+  at: { today: CivilDate; now: Date },
+): Promise<ClockRow | null> {
   const [fresh] = await tx.select().from(clocks).where(eq(clocks.id, clock.id)).for('update')
   const open = fresh?.status === 'running' || fresh?.status === 'overdue'
-  return fresh !== undefined && open && isPastDue(fresh.currentDue, today) ? fresh : null
+  return fresh !== undefined && open && dueHasPassed(fresh, at.today, at.now) ? fresh : null
 }
 
 async function fire(
@@ -87,7 +92,7 @@ async function fire(
         clock: scope.clock.ruleKey,
         trigger: scope.transition.operationOfLaw?.trigger,
         due_on: due,
-        fired_on: addDays(due, 1),
+        fired_on: firedOnOf(scope.clock),
       },
       effectiveOn: scope.effectiveOn,
       decidedBy: { kind: 'reserved', actor: 'operation_of_law' },
@@ -124,7 +129,7 @@ async function sweepOne(
   result: SweepResult,
 ): Promise<void> {
   const row = await lockCaseRow(tx, candidate.ref)
-  const clock = await stillPastDue(tx, candidate.clock, run.today)
+  const clock = await stillPastDue(tx, candidate.clock, run)
   if (
     row === null ||
     row.lifecycleKey === null ||
@@ -174,12 +179,16 @@ async function sweepOne(
     result.feesDeferred.push(label)
 }
 
-async function lockParentsOfDueMoves(tx: Tx, ref: CaseRef, today: CivilDate): Promise<void> {
+async function lockParentsOfDueMoves(
+  tx: Tx,
+  ref: CaseRef,
+  at: { today: CivilDate; now: Date },
+): Promise<void> {
   if (!packFiresLifecycleOutcomes(loadPack())) return
   const row = await loadCaseRow(tx, ref)
   if (row === null || row.lifecycleKey === null || row.lifecycleVersion === null) return
   const lifecycle = pinnedLifecycle(loadPack(), row.lifecycleKey, row.lifecycleVersion)
-  for (const candidate of await lifecycleCandidates(tx, today, ref)) {
+  for (const candidate of await lifecycleCandidates(tx, at, ref)) {
     const transition = firstMatching(lifecycle, candidate.clock, row.state)
     if (transition !== undefined) await lockParentFirst(tx, ref, transition)
   }
@@ -201,20 +210,20 @@ interface CasePass {
 
 async function sweepCaseIn(tx: Tx, ref: CaseRef, pass: CasePass): Promise<void> {
   const { today, signal, now, result } = pass
-  await lockParentsOfDueMoves(tx, ref, today)
+  await lockParentsOfDueMoves(tx, ref, pass)
   await lockVestingPartners(tx, ref)
   const failure = await releaseElapsedHoldsOf(tx, ref, today, signal)
   if (failure !== null) result.failures.push(failure)
   if (!packFiresLifecycleOutcomes(loadPack())) return
-  for (const candidate of await lifecycleCandidates(tx, today, ref)) {
+  for (const candidate of await lifecycleCandidates(tx, { today, now }, ref)) {
     signal.throwIfAborted()
     await sweepOne(tx, candidate, { today, signal, now }, result)
   }
 }
 
-async function dueCases(tx: Tx, today: CivilDate): Promise<CaseRef[]> {
+async function dueCases(tx: Tx, today: CivilDate, now: Date): Promise<CaseRef[]> {
   const lifecycle = packFiresLifecycleOutcomes(loadPack())
-    ? await lifecycleCandidates(tx, today)
+    ? await lifecycleCandidates(tx, { today, now })
     : []
   const held = await heldCaseRefs(tx, today)
   return casesInIdOrder([...held, ...lifecycle.map((c) => c.ref)])
@@ -235,7 +244,7 @@ export async function sweepLifecycleOutcomes(
 ): Promise<SweepResult> {
   const pass = { today, signal, now, result: emptyResult() }
   await lockClosuresShared(tx)
-  for (const ref of await dueCases(tx, today)) {
+  for (const ref of await dueCases(tx, today, now)) {
     signal.throwIfAborted()
     await sweepCaseIn(tx, ref, pass)
   }
@@ -249,7 +258,7 @@ export async function sweepEachCaseOnItsOwn(
   now: Date = new Date(),
 ): Promise<SweepResult> {
   const pass = { today, signal, now, result: emptyResult() }
-  const refs = await db.transaction((tx) => dueCases(tx, today))
+  const refs = await db.transaction((tx) => dueCases(tx, today, now))
   for (const ref of refs) {
     signal.throwIfAborted()
     await db.transaction(async (tx) => {
@@ -269,9 +278,9 @@ export async function sweepCase(
 ): Promise<SweepResult> {
   const result: SweepResult = { fired: [], noOutcome: [], feesDeferred: [], failures: [] }
   await lockClosuresShared(tx)
-  await lockParentsOfDueMoves(tx, ref, today)
+  await lockParentsOfDueMoves(tx, ref, { today, now })
   await lockVestingPartners(tx, ref)
-  for (const candidate of await lifecycleCandidates(tx, today, ref)) {
+  for (const candidate of await lifecycleCandidates(tx, { today, now }, ref)) {
     signal.throwIfAborted()
     await sweepOne(tx, candidate, { today, signal, now }, result)
   }

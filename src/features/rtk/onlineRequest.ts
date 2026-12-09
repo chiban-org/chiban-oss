@@ -5,7 +5,7 @@ import type { MailTransport } from '@/features/mail/transport'
 import { publishedWording, townName } from '@/features/notifications/messageSettings'
 import { requestReceiptValues, wordingLink } from '@/features/notifications/wording/externalValues'
 import { renderWording } from '@/features/notifications/wording/renderWording'
-import { wordingFor } from '@/features/notifications/wording/wordingEdits'
+import { requestReceivedWording } from '@/features/notifications/wording/wordingEdits'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { requesterLimitReached } from '@/features/parties/requesterLimits'
 import { insertRequest } from '@/features/rtk/requests'
@@ -48,7 +48,7 @@ export interface OnlineRequestReceipt {
   requestId: string
   number: string
   receivedOn: CivilDate
-  due: CivilDate
+  due: CivilDate | null
   emailed: boolean
 }
 
@@ -70,7 +70,7 @@ async function sendReceipt(
 ): Promise<boolean> {
   const [name, overrides] = await Promise.all([townName(db, signal), publishedWording(db, signal)])
   const rendered = renderWording(
-    wordingFor('rtk_request_received', overrides),
+    requestReceivedWording(overrides, receipt.due !== null),
     { ...requestReceiptValues(receipt), 'town.name': name },
     wordingLink('rtk_request_received', env.BASE_URL),
   )

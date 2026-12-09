@@ -2,6 +2,7 @@ import { z } from 'zod'
 import type { Db, Tx } from '@/db/client'
 import { complaints } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
+import { enforcementAreaOf } from '@/features/areas/enforcementArea'
 import type { SystemActor } from '@/features/audit/actorRef'
 import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
@@ -50,12 +51,14 @@ export async function insertComplaintWithCase(
 ): Promise<{ complaintId: string; number: string; caseId: string; caseNumber: string }> {
   await lockClosuresShared(tx)
   const caseNumbered = await nextEnforcementNumber(tx, 'EC', now, signal)
+  const area = await enforcementAreaOf(tx, input.parcelId ?? null, caseNumbered.today)
   const caseId = await openPinnedCase(
     tx,
     COMPLAINT_OPENER,
     {
       number: caseNumbered.number,
       parcelId: input.parcelId ?? null,
+      areaKey: area.areaKey,
       locationText: input.locationText,
       openedOn: caseNumbered.today,
     },

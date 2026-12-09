@@ -9,6 +9,7 @@ import type {
   NotificationWordingBody,
   WordingOverrides,
 } from '@/features/notifications/wording/wordingSchema'
+import { requestReceivedWithoutDate } from '@/features/notifications/wording/wordingStandard'
 import { acknowledgementEnabled, packVocabulary } from '@/features/packs/vocabulary'
 
 function packWords() {
@@ -23,6 +24,15 @@ export {
 
 export function wordingFor(key: WordingKey, overrides: WordingOverrides | undefined): Wording {
   return wordingForIn(key, overrides, packWords())
+}
+
+export function requestReceivedWording(
+  overrides: WordingOverrides | undefined,
+  dated: boolean,
+): Wording {
+  const wording = wordingFor('rtk_request_received', overrides)
+  const namesDue = `${wording.subject}\n${wording.body}`.includes('{{request.due}}')
+  return dated || !namesDue ? wording : requestReceivedWithoutDate(packWords())
 }
 
 export function currentWording(body: NotificationWordingBody, key: WordingKey): Wording {

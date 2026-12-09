@@ -30,6 +30,8 @@ export function requestDue(request: Request): RequestDue | null {
       return { label, date: current.dueOn, daysLeft: -current.daysOverdue }
     case 'responded_on_time':
     case 'responded_late':
+    case 'responded_undated':
+    case 'no_fixed_date':
       return null
   }
 }

@@ -3,6 +3,7 @@ import { JOB_NAMES } from '@/constants/jobNames'
 import type { DbOrTx, Tx } from '@/db/client'
 import { applications, clocks } from '@/db/schema'
 import { clockApplicationId } from '@/features/clocks/clockOwner'
+import { dueHasPassedSql } from '@/features/clocks/pastDue'
 import { refreshDisclosuresForDay } from '@/features/disclosure/refresh'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { sweepEachCaseOnItsOwn } from '@/features/lifecycle/runner/sweep'
@@ -35,12 +36,6 @@ interface DailyPayload {
   today?: CivilDate
 }
 
-function pastDue(today: CivilDate, now: Date | undefined) {
-  const byDate = lt(clocks.currentDue, today)
-  if (now === undefined) return byDate
-  return or(byDate, and(eq(clocks.currentDue, today), lte(clocks.dueAt, now)))
-}
-
 export async function markOverdue(
   db: DbOrTx,
   today: CivilDate,
@@ -51,7 +46,7 @@ export async function markOverdue(
   const past = await db
     .select()
     .from(clocks)
-    .where(and(eq(clocks.status, 'running'), pastDue(today, now)))
+    .where(and(eq(clocks.status, 'running'), dueHasPassedSql(today, now)))
   const flipped: string[] = []
   const mark = async (sp: Tx, clock: ClockRow) => {
     if (!isActionDue(clock)) return
@@ -60,7 +55,9 @@ export async function markOverdue(
     const marked = await sp
       .update(clocks)
       .set({ status: 'overdue' })
-      .where(and(eq(clocks.id, clock.id), eq(clocks.status, 'running'), pastDue(today, now)))
+      .where(
+        and(eq(clocks.id, clock.id), eq(clocks.status, 'running'), dueHasPassedSql(today, now)),
+      )
       .returning({ id: clocks.id })
     if (marked.length === 0) return
     if (noticeSignal !== undefined) await noticeOverdueClocks(sp, [clock.id], noticeSignal)
@@ -169,7 +166,7 @@ export const clocksDailyJob = defineJob<DailyPayload>({
   handler: async (payload, ctx) => {
     const now = new Date()
     const today = payload.today ?? (await townToday(ctx.db, now, ctx.signal))
-    const lifecycle = await sweepEachCaseOnItsOwn(ctx.root, today, ctx.signal)
+    const lifecycle = await sweepEachCaseOnItsOwn(ctx.root, today, ctx.signal, now)
     const vocabulary = await runVocabularySweeps(ctx.root, today, ctx.signal)
     const clockFailures: string[] = [...vocabulary.failures]
     await markUnrecordedVoid(ctx.root, today, ctx.signal, clockFailures)

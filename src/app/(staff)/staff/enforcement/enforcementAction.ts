@@ -1,3 +1,4 @@
+import { ENFORCEMENT_NOT_ALLOWED_IN_AREA_COPY } from '@/features/areas/areaCopy'
 import { ORDER_CONTENT_LABELS } from '@/features/enforcement/labels'
 import { NO_ORDER_TEXT } from '@/features/enforcement/orderAvailability'
 import { formatCivilDate } from '@/lib/formatDate'
@@ -11,6 +12,7 @@ const COPY: Record<string, string> = {
   not_found: errorCopy('not_found'),
   empty: 'Enter some text.',
   invalid_transition: 'That step is not available from the current status.',
+  not_allowed_in_area: ENFORCEMENT_NOT_ALLOWED_IN_AREA_COPY,
   reason_required: 'Enter the reason the case is being closed.',
   finding_required:
     'Record a violation finding first. Recording it moves the case to Violation found.',

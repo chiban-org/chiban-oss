@@ -40,6 +40,22 @@ function receiptPromiseText(due: string, acknowledgement: boolean): string {
   return `${promise} ${next}`
 }
 
+const RECEIVED_PARAGRAPH = (request: string) =>
+  `The town received your ${request} on {{request.receivedOn}}. Its number is ${REQUEST}.`
+const KEEP_NUMBER = 'Keep the request number if you need to ask about it.'
+
+export function requestReceivedWithoutDate(words: StandardWords): Wording {
+  const request = words.recordsRequest
+  return {
+    subject: `${request} ${REQUEST} received`,
+    body: [
+      RECEIVED_PARAGRAPH(request),
+      receiptNextWithoutDate(words.recordsAcknowledgement),
+      KEEP_NUMBER,
+    ].join('\n\n'),
+  }
+}
+
 function released(request: string): string {
   return `The town released records for your ${request} ${REQUEST} on {{records.releasedOn}}.`
 }
@@ -154,9 +170,9 @@ export function defaultWordingFor(words: StandardWords): Record<WordingKey, Word
     rtk_request_received: {
       subject: `${request} ${REQUEST} received`,
       body: [
-        `The town received your ${request} on {{request.receivedOn}}. Its number is ${REQUEST}.`,
+        RECEIVED_PARAGRAPH(request),
         receiptPromiseText('{{request.due}}', words.recordsAcknowledgement),
-        'Keep the request number if you need to ask about it.',
+        KEEP_NUMBER,
       ].join('\n\n'),
     },
     rtk_letter_sent: {

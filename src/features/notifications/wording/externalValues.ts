@@ -99,12 +99,12 @@ export function claimValues(input: {
 export function requestReceiptValues(receipt: {
   number: string
   receivedOn: string
-  due: string
+  due: string | null
 }): WordingValues {
   return {
     'request.number': receipt.number,
     'request.receivedOn': formatCivilDate(receipt.receivedOn),
-    'request.due': formatCivilDate(receipt.due),
+    ...(receipt.due === null ? {} : { 'request.due': formatCivilDate(receipt.due) }),
   }
 }
 
