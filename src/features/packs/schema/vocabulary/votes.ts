@@ -147,7 +147,10 @@ function conditionsOf(when: OnlyWhen | undefined): FactCondition[] {
 }
 
 function voteConditions(action: Action): FactCondition[] {
-  const listed = (key: string) => (action[key] as { when?: OnlyWhen }[] | undefined) ?? []
+  const listed = (key: string) =>
+    ((action[key] as unknown[] | undefined) ?? []).filter(
+      (entry): entry is { when?: OnlyWhen } => typeof entry === 'object' && entry !== null,
+    )
   const extraterritorial = action.extraterritorialVotes as { when?: OnlyWhen } | undefined
   return [
     ...listed('thresholds'),

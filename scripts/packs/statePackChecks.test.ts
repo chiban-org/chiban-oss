@@ -97,4 +97,21 @@ describe('the state packs as the generator loads them', () => {
         /^packs\/nh\/lifecycles\/permit\.yaml:50:15 manifest\.lifecycles\.\d+\.transitions\.\d+\.action\.extraFields\.0\.validation\.minimum: unknown key$/,
       ),
     ]))
+
+  it('reports a null vote threshold at its line', async () =>
+    expect(
+      issuesOf(
+        await loadStatePack('nh', {
+          'lifecycles/boards.yaml': (t) =>
+            t.replace(
+              '        outcomes: [accepted]\n        uncounted: true\n',
+              '        outcomes: [accepted]\n        uncounted: true\n        thresholds: [null]\n',
+            ),
+        }),
+      ),
+    ).toEqual([
+      expect.stringMatching(
+        /^packs\/nh\/lifecycles\/boards\.yaml:48:\d+ lifecycle nh\.planning_board@1: transition accept action body_vote params are invalid at thresholds\.0$/,
+      ),
+    ]))
 })

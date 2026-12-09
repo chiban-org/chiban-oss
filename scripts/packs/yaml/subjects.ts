@@ -71,6 +71,15 @@ function lifecyclePart(part: 'transitions' | 'states'): Finder {
   }
 }
 
+const INDEX = /^\d+$/
+
+const actionParams: Finder = (groups, tree) => {
+  const at = lifecyclePart('transitions')(groups, tree)
+  if (at === null || at.at(-2) !== 'transitions') return at
+  const inAction = (groups[3] ?? '').split('.').map((s) => (INDEX.test(s) ? Number(s) : s))
+  return [...at, 'action', ...inAction]
+}
+
 const firstTransition: Finder = ([key], tree) => {
   for (const [l, value] of listAt(tree, LIFECYCLES).entries()) {
     const t = nthIndex(listAt(value, ['transitions']), fieldIs('key', key), 0)
@@ -122,6 +131,11 @@ const DUPLICATE_LISTS = {
 }
 
 export const SUBJECTS: readonly Subject[] = [
+  {
+    pattern:
+      /^lifecycle ([^\s@]+)@(\d+): transition ([^\s:,]+) action \S+ params are invalid at (\S+)$/,
+    find: actionParams,
+  },
   {
     pattern: /^lifecycle ([^\s@]+)@(\d+): transition ([^\s:,]+)/,
     find: lifecyclePart('transitions'),
