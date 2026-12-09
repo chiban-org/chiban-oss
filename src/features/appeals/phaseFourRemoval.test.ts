@@ -24,11 +24,8 @@ describe('the phase 4 removal', () => {
       ),
     ).toEqual([]))
 
-  it('keeps the suspension rule value only in the rule schema and the NH rule', async () =>
-    expect(await matching(['src', 'packs'], /suspend_on_appeal_of_issuance/)).toEqual([
-      'packs/nh/rules/appeals.ts',
-      'src/features/packs/schema/rules.ts',
-    ]))
+  it('has no suspension rule value left', async () =>
+    expect(await matching(['src', 'packs'], /suspend_on_appeal_of_issuance/)).toEqual([]))
 
   it('requires a lifecycle on every route', () =>
     expect(

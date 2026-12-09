@@ -43,7 +43,6 @@ export const APPEAL_RULES: PackRule[] = [
       label: 'RSA 676:6',
       url: 'https://gc.nh.gov/rsa/html/LXIV/676/676-6.htm',
     },
-    effect: 'suspend_on_appeal_of_issuance',
     overridePolicy: { policy: 'fixed' },
   },
   appealWindow({

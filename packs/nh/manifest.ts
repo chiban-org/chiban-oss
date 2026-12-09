@@ -36,7 +36,7 @@ import type { PackManifest } from '@/features/packs/schema'
 
 export const NH_PACK_MANIFEST: PackManifest = {
   id: 'nh',
-  version: '0.18.0',
+  version: '0.19.0',
   rules: [
     ...BUILDING_RULES,
     ...APPEAL_RULES,

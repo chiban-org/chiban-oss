@@ -186,9 +186,9 @@ describe('phase 5 contract additions', () => {
       'disclosure: enforcement_case has two rules',
     ))
 
-  it('moves every pack to 0.18.0', () => {
-    for (const id of ['nh', 'me', 'ky']) expect(packById(id).manifest.version).toBe('0.18.0')
-    expect(XX_PACK.manifest.version).toBe('0.18.0')
+  it('moves every pack to 0.19.0', () => {
+    for (const id of ['nh', 'me', 'ky']) expect(packById(id).manifest.version).toBe('0.19.0')
+    expect(XX_PACK.manifest.version).toBe('0.19.0')
   })
 
   it('keeps every real pack valid', () => {
