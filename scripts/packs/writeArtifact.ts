@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { PackManifestSchema } from '@/features/packs/schema/manifest'
 import { type PackSourceInput, PackSourceSchema } from '@/features/packs/source/sourceSchema'
@@ -25,8 +25,49 @@ export function artifactText(source: PackSourceInput): string {
   return `${JSON.stringify({ ...ordered, manifest }, null, 2)}\n`
 }
 
-export function writeArtifact(dir: string, source: PackSourceInput): void {
-  mkdirSync(path.join(dir, 'generated'), { recursive: true })
-  writeFileSync(path.join(dir, ARTIFACT), artifactText(source))
-  writeFileSync(path.join(dir, DECLARATION), DECLARATION_TEXT)
+type Planned = { label: string; target: string; text: string; previous: string | null }
+
+function planned(root: string, id: string, source: PackSourceInput): Planned[] {
+  const file = (name: string, text: string): Planned => {
+    const target = path.join(root, 'packs', id, name)
+    return { label: `packs/${id}/${name}`, target, text, previous: null }
+  }
+  return [file(ARTIFACT, artifactText(source)), file(DECLARATION, DECLARATION_TEXT)]
+}
+
+function failure(file: Planned, error: unknown): string {
+  return `${file.label}: ${error instanceof Error ? error.message : String(error)}`
+}
+
+function restore(written: readonly Planned[]): void {
+  for (const file of written) {
+    if (file.previous === null) unlinkSync(file.target)
+    else writeFileSync(file.target, file.previous)
+  }
+}
+
+export function writeArtifacts(
+  root: string,
+  sources: readonly (readonly [string, PackSourceInput])[],
+): string[] {
+  const files = sources.flatMap(([id, source]) => planned(root, id, source))
+  for (const file of files) {
+    try {
+      file.previous = existsSync(file.target) ? readFileSync(file.target, 'utf8') : null
+    } catch (error) {
+      return [failure(file, error)]
+    }
+  }
+  const written: Planned[] = []
+  for (const file of files) {
+    try {
+      mkdirSync(path.dirname(file.target), { recursive: true })
+      writeFileSync(file.target, file.text)
+      written.push(file)
+    } catch (error) {
+      restore(written)
+      return [failure(file, error)]
+    }
+  }
+  return []
 }
