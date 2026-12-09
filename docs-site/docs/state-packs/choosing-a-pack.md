@@ -7,7 +7,7 @@ sidebar_position: 1
 
 # Choosing a state pack
 
-This page is for whoever installs and runs the server. A state pack holds one state's law as Chiban uses it: the deadlines and how days are counted, the legal holidays, the board names, the permit types a town can adopt, the records retention schedule, the public records rules and the statutes each of them cites. An installation runs one pack, and the town on it works under that state's rules.
+This page is for whoever installs and runs the server. A state pack holds one state's law as Chiban uses it: the stages and steps each kind of case goes through, the deadlines and how days are counted, the legal holidays, the board names, the permit types a town can adopt, the records retention schedule, the public records rules and the statutes each of them cites. An installation runs one pack, and the town on it works under that state's rules.
 
 ## The packs Chiban ships
 
@@ -63,7 +63,7 @@ The Kentucky pack serves one city or one county. The staff pages cover its deadl
 
 ## Check which pack is running
 
-`/api/version` answers with `pack`, the pack's id, version and hash, as described in [upgrading](../operations/upgrading.md). In the application, **Settings**, **State law** shows a line such as "Jurisdiction pack me version 0.14.0, fingerprint" followed by the first 12 characters of the hash.
+`/api/version` answers with `pack`, the pack's id, version and hash, as described in [upgrading](../operations/upgrading.md). In the application, **Settings**, **State law** shows a line such as "Jurisdiction pack me version 0.19.0, fingerprint" followed by the first 12 characters of the hash.
 
 ## The demo
 
