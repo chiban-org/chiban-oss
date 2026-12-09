@@ -164,3 +164,20 @@ describe('appeal rights on the notice of a classed board decision', () => {
     )
   })
 })
+
+describe('a decide move with a decision node effect, recorded through the board form', () => {
+  it('writes one node, carrying both the move and the decision', async () => {
+    const { target } = await decidedReview()
+    const nodes = await handle.db
+      .select()
+      .from(appealNodes)
+      .where(eq(appealNodes.applicationId, target.id))
+    const [decision] = await handle.db
+      .select({ id: boardDecisions.id })
+      .from(boardDecisions)
+      .where(eq(boardDecisions.applicationId, target.id))
+    expect(nodes.map((n) => [n.kind, n.decisionId, n.caseTransitionId !== null])).toEqual([
+      ['appeals_decision', decision?.id, true],
+    ])
+  })
+})

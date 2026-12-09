@@ -1,3 +1,4 @@
+import { and, eq, isNull } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
 import { appealNodes } from '@/db/schema'
 import { boardBehaviour, functionOfBoard } from '@/features/boards/boardFunctions'
@@ -24,6 +25,20 @@ export async function recordDecisionNode(
     caseTransitionId: string | null
   },
 ): Promise<void> {
+  if (input.caseTransitionId !== null) {
+    const attached = await tx
+      .update(appealNodes)
+      .set({ decisionId: input.decisionId })
+      .where(
+        and(
+          eq(appealNodes.applicationId, input.applicationId),
+          eq(appealNodes.caseTransitionId, input.caseTransitionId),
+          isNull(appealNodes.decisionId),
+        ),
+      )
+      .returning({ id: appealNodes.id })
+    if (attached.length > 0) return
+  }
   await tx.insert(appealNodes).values({
     kind: decisionNodeKind(input.boardKind),
     applicationId: input.applicationId,
