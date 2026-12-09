@@ -1,4 +1,5 @@
-import { NH_ABUTTER_PARAMS } from '@packs/nh/abutters/params'
+import { NH_SOURCE } from '@packs/nh/source'
+import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Tx } from '@/db/client'
 import { mergeCandidates, selectAdjacency } from '@/features/abutters/baseSelection'
 import { loadCrossingInputs } from '@/features/abutters/crossingInputs'
@@ -123,4 +124,16 @@ export function createNhStrategy(params: AbutterParams): AbutterStrategy {
   }
 }
 
-registerAbutterStrategy(createNhStrategy(NH_ABUTTER_PARAMS))
+const NH_ABUTTER_PARAMS_KEY = 'nh.abutters.adjacency_projection'
+
+function sourceParams(): AbutterParams {
+  const params = NH_SOURCE.manifest.abutterParams.find((p) => p.key === NH_ABUTTER_PARAMS_KEY)
+  if (params === undefined) {
+    throw new AppError(ErrorIds.PACK_INVALID, 'The jurisdiction pack failed its schema', {
+      issues: [`manifest.abutterParams: no abutter params ${NH_ABUTTER_PARAMS_KEY}`],
+    })
+  }
+  return params
+}
+
+registerAbutterStrategy(createNhStrategy(sourceParams()))
