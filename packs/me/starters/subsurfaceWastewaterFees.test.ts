@@ -1,9 +1,11 @@
 import { ME_PACK } from '@packs/me'
-import { SUBSURFACE_WASTEWATER_STARTER } from '@packs/me/starters/subsurfaceWastewater'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { computeFees } from '@/features/fees/computeFees'
 import type { FieldValue } from '@/features/forms/validateSubmission'
 import { setActivePackForTest } from '@/features/packs/registry'
+import { packStarter } from '@/test/packData'
+
+const SUBSURFACE_WASTEWATER_STARTER = packStarter(ME_PACK, 'SSW')
 
 function fees(values: Record<string, FieldValue>, afterTheFact = false) {
   return computeFees(SUBSURFACE_WASTEWATER_STARTER.feeSchedule, {

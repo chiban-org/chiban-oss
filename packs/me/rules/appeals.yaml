@@ -1,0 +1,250 @@
+- kind: town_setting
+  key: town.appeal.admin_to_boa_days
+  version: 1
+  label: Days to appeal an administrative decision to the Board of Appeals (Chiban starting value)
+  citation:
+    label: Town rule
+    url: null
+  unit: days
+  overridePolicy:
+    policy: delegated_choice
+    default: 30
+- kind: clock
+  key: me.appeal.admin_to_boa
+  version: 1
+  label: Appeal of an administrative decision to the Board of Appeals
+  citation:
+    label: 30-A MRSA §4353(1)
+    url: https://legislature.maine.gov/statutes/30-A/title30-Asec4353.html
+  clockType: filing_window
+  whose: third_party
+  startEvent: administrative_decision
+  length:
+    unit: days
+    fromSetting: town.appeal.admin_to_boa_days
+  direction: after
+  consequence:
+    kind: appeal_untimely
+    text: 30-A MRSA §4353 and §2691 set no period for an appeal to the board. The town ordinance sets it, and an appeal filed after this date is untimely under the town rule.
+  extension:
+    allowed: false
+    note: The town rule sets the appeal period.
+  waivable: false
+  overridePolicy:
+    policy: fixed
+- kind: clock
+  key: me.appeal.boa_reconsideration
+  version: 1
+  label: Request to the Board of Appeals to reconsider its decision
+  citation:
+    label: 30-A MRSA §2691(3)(F)
+    url: https://legislature.maine.gov/statutes/30-A/title30-Asec2691.html
+  clockType: filing_window
+  whose: third_party
+  startEvent: board_vote
+  length:
+    unit: days
+    value: 10
+  direction: after
+  consequence:
+    kind: appeal_untimely
+    text: A reconsideration request filed after this date is untimely (30-A MRSA §2691(3)(F)).
+  extension:
+    allowed: false
+    note: 30-A MRSA §2691(3)(F) provides no extension.
+  waivable: false
+  overridePolicy:
+    policy: fixed
+- kind: clock
+  key: me.appeal.boa_court
+  version: 1
+  label: Court appeal of a Board of Appeals decision
+  citation:
+    label: 30-A MRSA §2691(3)(G), (H)
+    url: https://legislature.maine.gov/statutes/30-A/title30-Asec2691.html
+  clockType: filing_window
+  whose: third_party
+  startEvent: board_vote
+  length:
+    unit: days
+    value: 45
+  direction: after
+  cancelledBy:
+    event: rehearing_vote
+    onlyWhen:
+      fact: outcome
+      in: [rehearing_granted]
+  consequence:
+    kind: appeal_untimely
+    text: An appeal filed after this date is untimely (30-A MRSA §2691(3)(G), (H)).
+  extension:
+    allowed: false
+    note: Only the Superior Court may extend this period, on motion for good cause shown (30-A MRSA §2691(3)(G)).
+  waivable: false
+  overridePolicy:
+    policy: fixed
+- kind: clock
+  key: me.appeal.boa_court_after_reconsideration
+  version: 1
+  label: Court appeal of a reconsidered Board of Appeals decision
+  citation:
+    label: 30-A MRSA §2691(3)(F), (H)
+    url: https://legislature.maine.gov/statutes/30-A/title30-Asec2691.html
+  clockType: filing_window
+  whose: third_party
+  startEvent: rehearing_vote
+  length:
+    unit: days
+    value: 15
+  direction: after
+  onlyWhen:
+    fact: outcome
+    in: [rehearing_granted]
+  consequence:
+    kind: appeal_untimely
+    text: An appeal filed after this date is untimely (30-A MRSA §2691(3)(F), (H)).
+  extension:
+    allowed: false
+    note: 30-A MRSA §2691(3)(F) and (H) provide no extension.
+  waivable: false
+  overridePolicy:
+    policy: fixed
+- kind: clock
+  key: me.appeal.boa_court_after_planning_board
+  version: 1
+  label: Court appeal of a Board of Appeals approval after the planning board approves last
+  citation:
+    label: 30-A MRSA §2691(3); §4482-A(1)
+    url: https://legislature.maine.gov/statutes/30-A/title30-Asec4482-A.html
+  clockType: filing_window
+  whose: third_party
+  startEvent: project_final_approval
+  length:
+    unit: days
+    value: 30
+  direction: after
+  onlyWhen:
+    fact: finalReviewBoard
+    in: [planning_board]
+  cancelledBy:
+    event: rehearing_vote
+    onlyWhen:
+      fact: outcome
+      in: [rehearing_granted]
+  consequence:
+    kind: appeal_untimely
+    text: An appeal filed after this date is untimely (30-A MRSA §2691(3); §4482-A(1)).
+  extension:
+    allowed: false
+    note: Only the Superior Court may extend this period, on motion for good cause shown (30-A MRSA §4482-A(1)).
+  waivable: false
+  overridePolicy:
+    policy: fixed
+- kind: clock
+  key: me.appeal.board_court_final
+  version: 1
+  label: Court appeal of an approval
+  citation:
+    label: 30-A MRSA §4482-A, §4482-B
+    url: https://legislature.maine.gov/statutes/30-A/title30-Asec4482-A.html
+  clockType: filing_window
+  whose: third_party
+  startEvent: project_final_approval
+  length:
+    unit: days
+    value: 30
+  direction: after
+  onlyWhen:
+    fact: significantDecision
+    is: false
+  consequence:
+    kind: appeal_untimely
+    text: An appeal filed after this date is untimely (30-A MRSA §4482-A, §4482-B).
+  extension:
+    allowed: false
+    note: Only the Superior Court may extend this period, on motion for good cause shown (30-A MRSA §4482-A(1)).
+  waivable: false
+  overridePolicy:
+    policy: fixed
+- kind: clock
+  key: me.appeal.board_court_denial
+  version: 1
+  label: Court appeal of a denial
+  citation:
+    label: 30-A MRSA §4482-A, §4482-B
+    url: https://legislature.maine.gov/statutes/30-A/title30-Asec4482-A.html
+  clockType: filing_window
+  whose: third_party
+  startEvent: board_vote
+  length:
+    unit: days
+    value: 30
+  direction: after
+  onlyWhen:
+    - fact: outcome
+      in: [denied]
+    - fact: significantDecision
+      is: false
+  consequence:
+    kind: appeal_untimely
+    text: An appeal filed after this date is untimely (30-A MRSA §4482-A, §4482-B).
+  extension:
+    allowed: false
+    note: Only the Superior Court may extend this period, on motion for good cause shown (30-A MRSA §4482-A(1)).
+  waivable: false
+  overridePolicy:
+    policy: fixed
+- kind: clock
+  key: me.appeal.significant_final
+  version: 1
+  label: Court appeal of a significant approval
+  citation:
+    label: 30-A MRSA §4482(3); M.R. Civ. P. 80B(b)
+    url: https://www.courts.maine.gov/rules/text/mr_civ_p_only_2026-06-01.pdf
+  clockType: filing_window
+  whose: third_party
+  startEvent: project_final_approval
+  length:
+    unit: days
+    value: 30
+  direction: after
+  onlyWhen:
+    fact: significantDecision
+    is: true
+  consequence:
+    kind: appeal_untimely
+    text: An appeal filed after this date is untimely (30-A MRSA §4482(3); M.R. Civ. P. 80B(b)).
+  extension:
+    allowed: false
+    note: Only the court may enlarge this period, under M.R. Civ. P. 6(b) as Rule 80B(b) allows.
+  waivable: false
+  overridePolicy:
+    policy: fixed
+- kind: clock
+  key: me.appeal.significant_denial
+  version: 1
+  label: Court appeal of a significant denial
+  citation:
+    label: M.R. Civ. P. 80B(b)
+    url: https://www.courts.maine.gov/rules/text/mr_civ_p_only_2026-06-01.pdf
+  clockType: filing_window
+  whose: third_party
+  startEvent: decision_filed
+  length:
+    unit: days
+    value: 30
+  direction: after
+  onlyWhen:
+    - fact: outcome
+      in: [denied]
+    - fact: significantDecision
+      is: true
+  consequence:
+    kind: appeal_untimely
+    text: An appeal filed after this date is untimely (M.R. Civ. P. 80B(b)).
+  extension:
+    allowed: false
+    note: Only the court may enlarge this period, under M.R. Civ. P. 6(b) as Rule 80B(b) allows.
+  waivable: false
+  overridePolicy:
+    policy: fixed

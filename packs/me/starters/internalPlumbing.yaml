@@ -1,0 +1,192 @@
+- id: me.starter.internal_plumbing
+  version: 2
+  form:
+    key: ip-form
+    label: Internal plumbing permit application
+    fields:
+      - key: description
+        label: Description of the work
+        type: textarea
+        required: true
+      - key: contractor_license_number
+        label: Maine plumbing license number, when a licensed plumber does the work
+        type: text
+        required: false
+      - key: fixture_count
+        label: Number of fixtures
+        type: integer
+        required: false
+        validation:
+          min: 0
+      - key: public_sewer_hookups
+        label: Hook-ups to a public sewer
+        type: integer
+        required: false
+        validation:
+          min: 0
+      - key: subsurface_hookups
+        label: Hook-ups to an existing subsurface system
+        type: integer
+        required: false
+        validation:
+          min: 0
+      - key: piping_relocations
+        label: Piping relocations with no new fixtures
+        type: integer
+        required: false
+        validation:
+          min: 0
+      - key: permit_transfers
+        label: Permit transfers
+        type: integer
+        required: false
+        validation:
+          min: 0
+      - key: after_the_fact
+        label: Work started before permit
+        type: checkbox
+        required: false
+        fact: afterTheFact
+        staffOnly: true
+  feeSchedule:
+    key: ip-fees
+    lines:
+      - code: fixtures
+        label: Fixtures, minimum fee includes up to four (10-144 CMR ch 240 Table A)
+        due: at_intake
+        expr:
+          op: conditional_multiplier
+          when:
+            field: after_the_fact
+            op: is_true
+          factor: 2
+          of:
+            op: minimum
+            cents: 4000
+            of:
+              op: per_unit
+              source:
+                kind: field
+                field: fixture_count
+              centsPerUnit: 1000
+      - code: public_sewer_hookup
+        label: Hook up to public sewer (10-144 CMR ch 240 Table A)
+        due: at_intake
+        expr:
+          op: conditional_multiplier
+          when:
+            field: after_the_fact
+            op: is_true
+          factor: 2
+          of:
+            op: per_unit
+            source:
+              kind: field
+              field: public_sewer_hookups
+            centsPerUnit: 1000
+      - code: subsurface_hookup
+        label: Hook up to existing subsurface system (10-144 CMR ch 240 Table A)
+        due: at_intake
+        expr:
+          op: conditional_multiplier
+          when:
+            field: after_the_fact
+            op: is_true
+          factor: 2
+          of:
+            op: per_unit
+            source:
+              kind: field
+              field: subsurface_hookups
+            centsPerUnit: 1000
+      - code: piping_relocation
+        label: Piping relocation with no new fixtures (10-144 CMR ch 240 Table A)
+        due: at_intake
+        expr:
+          op: conditional_multiplier
+          when:
+            field: after_the_fact
+            op: is_true
+          factor: 2
+          of:
+            op: per_unit
+            source:
+              kind: field
+              field: piping_relocations
+            centsPerUnit: 1000
+      - code: permit_transfer
+        label: Permit transfer (10-144 CMR ch 240 Table A)
+        due: at_intake
+        expr:
+          op: conditional_multiplier
+          when:
+            field: after_the_fact
+            op: is_true
+          factor: 2
+          of:
+            op: per_unit
+            source:
+              kind: field
+              field: permit_transfers
+            centsPerUnit: 1000
+  conditionLibrary:
+    key: ip-conditions
+    conditions:
+      - code: PLUMBER
+        text: Plumber of record confirmed by the local plumbing inspector
+        blocksIssuance: true
+  checklists:
+    - key: ip-rough
+      inspectionType: rough
+      label: Rough plumbing inspection
+      final: false
+      items:
+        - key: rough-1
+          label: Rough-in installed and accessible
+          required: true
+    - key: ip-final
+      inspectionType: final
+      label: Final plumbing inspection
+      final: true
+      items:
+        - key: final-1
+          label: Installation complete and operable
+          required: true
+  templates:
+    - key: ip-permit
+      label: Internal plumbing permit
+      kind: permit
+      body: "{{town.name}} Internal plumbing permit {{application.number}}. Parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Owner {{parcel.ownerName}}. Issued {{application.issuedOn}}, work to begin by {{application.expiresOn}}. Fees: {{fees.totalFormatted}}."
+    - key: ip-denial
+      label: Internal plumbing permit denial letter
+      kind: letter
+      body: |-
+        {{town.name}}
+
+        Dear {{party.applicant.name}}:
+
+        Your application {{application.number}}, internal plumbing permit, for parcel {{parcel.displayId}}, {{parcel.siteAddress}}, is denied.
+
+        The reasons for the denial are: ____
+
+        Please ask the town office how this decision may be appealed and the time allowed to appeal.
+  applicationType:
+    key: IP
+    label: Internal plumbing permit
+    prefix: IP
+    classification: me.internal_plumbing
+    formKey: ip-form
+    feeScheduleKey: ip-fees
+    conditionLibraryKey: ip-conditions
+    checklistKeys: [ip-rough, ip-final]
+    templateKeys: [ip-permit, ip-denial]
+    payTiming: at_intake
+    attestationText: I attest that the information in this application is true and complete, and that I am the owner of the property or the owner’s authorized agent.
+    bindings: [me.plumbing.validity, me.boa.variance_recorded]
+    workflow:
+      switches:
+        me.direct_issue: true
+      reviewRequired: false
+      substeps: []
+      closesOn: final_inspection_passed
+    documents: []

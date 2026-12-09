@@ -1,0 +1,71 @@
+- kind: civil_penalty
+  key: me.enf.penalty
+  version: 1
+  label: Civil penalty for a land use violation
+  citation:
+    label: 30-A MRSA §4452(3)
+    url: https://legislature.maine.gov/statutes/30-A/title30-Asec4452.html
+  model: range_daily
+  categories:
+    - key: no_permit
+      label: Work or land use without a required permit
+      minCentsPerDay: 10000
+      maxCentsPerDay: 250000
+    - key: specific_violation
+      label: Specific violation
+      minCentsPerDay: 10000
+      maxCentsPerDay: 500000
+    - key: resource_protection
+      label: Shoreland violation in a resource protection zone
+      minCentsPerDay: 10000
+      maxCentsPerDay: 1000000
+  aggravations:
+    - key: prior_conviction
+      label: Previous conviction of the same party within the past 2 years for a violation of the same law or ordinance (raises the maximum for a specific violation and for a shoreland violation in a resource protection zone, not for work or land use without a required permit)
+      maxCentsPerDay: 2500000
+    - key: economic_benefit
+      label: Economic benefit
+      maxMultipleOfBenefit: 2
+  accrual: null
+  imposedBy: court
+  overridePolicy:
+    policy: fixed
+- kind: clock
+  key: me.enf.cure_period
+  version: 1
+  label: Time to cure a shoreland violation
+  citation:
+    label: 30-A MRSA §4452(1-A)
+    url: https://legislature.maine.gov/statutes/30-A/title30-Asec4452.html
+  clockType: action_due
+  whose: third_party
+  startEvent: cure_notice_sent
+  length:
+    unit: days
+    value: 10
+  direction: after
+  consequence:
+    kind: enforcement_step_opens
+    text: If the violation is not corrected within 10 days, the municipality may deny, suspend or revoke permits for further development of the land until the violation is corrected and the penalties and costs are paid, and may file a civil action.
+  extension:
+    allowed: false
+    note: 30-A MRSA §4452(1-A) provides no extension.
+  waivable: false
+  overridePolicy:
+    policy: fixed
+- kind: cure_notice
+  key: me.enf.cure
+  version: 1
+  label: Shoreland cure notice
+  citation:
+    label: 30-A MRSA §4452(1-A)
+    url: https://legislature.maine.gov/statutes/30-A/title30-Asec4452.html
+  occupant: if_applicable
+  method: certified_mail_return_receipt
+  cureRuleKey: me.enf.cure_period
+  penaltyRuleKey: me.enf.penalty
+  remedies:
+    developmentHold: true
+    civilAction: true
+  overridePolicy:
+    policy: fixed

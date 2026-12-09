@@ -1,0 +1,104 @@
+- id: me.starter.seasonal_conversion
+  version: 2
+  form:
+    key: sc-form
+    label: Seasonal dwelling conversion permit application
+    fields:
+      - key: description
+        label: Description of the work
+        type: textarea
+        required: true
+      - key: bedrooms
+        label: Number of bedrooms
+        type: integer
+        required: false
+      - key: public_sewer
+        label: Is the lot served by a public sewer?
+        type: select
+        required: false
+        options:
+          - value: yes
+            label: Yes
+          - value: no
+            label: No
+  feeSchedule:
+    key: sc-fees
+    lines:
+      - code: seasonal_conversion
+        label: Seasonal conversion permit (10-144 CMR ch 241 Table 4A minimum)
+        due: at_approval
+        expr:
+          op: flat
+          cents: 5000
+  conditionLibrary:
+    key: sc-conditions
+    conditions:
+      - code: APPROVED
+        text: Conversion approved by the local plumbing inspector
+        blocksIssuance: true
+  checklists:
+    - key: sc-start-of-work
+      inspectionType: start_of_work
+      label: Start of work
+      final: false
+      provenance: Chiban starting checklist. The town can edit it.
+      items:
+        - key: start_of_work-1
+          label: Work authorized by the permit has begun on site
+          required: true
+    - key: sc-final
+      inspectionType: final
+      label: Final inspection
+      final: true
+      provenance: Chiban starting checklist. The town can edit it.
+      items:
+        - key: final-1
+          label: Work authorized by the permit is complete
+          required: true
+  templates:
+    - key: sc-permit
+      label: Seasonal dwelling conversion permit
+      kind: permit
+      body: "{{town.name}} Seasonal dwelling conversion permit {{application.number}}. Parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Owner {{parcel.ownerName}}. Issued {{application.issuedOn}}, work to begin by {{application.expiresOn}}. Fees: {{fees.totalFormatted}}."
+    - key: sc-denial
+      label: Seasonal dwelling conversion permit denial letter
+      kind: letter
+      body: |-
+        {{town.name}}
+
+        Dear {{party.applicant.name}}:
+
+        Your application {{application.number}}, seasonal dwelling conversion permit, for parcel {{parcel.displayId}}, {{parcel.siteAddress}}, is denied.
+
+        The reasons for the denial are: ____
+
+        Please ask the town office how this decision may be appealed and the time allowed to appeal.
+  applicationType:
+    key: SC
+    label: Seasonal dwelling conversion permit
+    prefix: SC
+    classification: me.seasonal_conversion
+    formKey: sc-form
+    feeScheduleKey: sc-fees
+    conditionLibraryKey: sc-conditions
+    checklistKeys: [sc-start-of-work, sc-final]
+    templateKeys: [sc-permit, sc-denial]
+    payTiming: at_approval
+    attestationText: I attest that the information in this application is true and complete, and that I am the owner of the property or the owner’s authorized agent.
+    bindings: [me.plumbing.validity, me.boa.variance_recorded]
+    workflow:
+      switches:
+        me.direct_issue: false
+      reviewRequired: false
+      substeps: []
+      closesOn: final_inspection_passed
+    documents:
+      - key: wastewater_system_information
+        label: Information on the existing wastewater disposal system
+        stage: to_file
+        waivable: false
+        help: The local plumbing inspector will say what is needed for this lot.
+        requiredIf:
+          field: public_sewer
+          op: equals
+          value: no

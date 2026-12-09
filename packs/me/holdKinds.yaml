@@ -1,0 +1,11 @@
+- key: me.development_hold
+  label: Suspended
+  statusLabel: Suspended
+  portalStatusLabel: Suspended
+  pausesClockGroups: [me.exercise]
+  onPlace:
+    - type: cancel_open_inspections
+      reason: permit_suspended
+  onRelease:
+    - type: restore_review_period
+  admitsAppeals: true

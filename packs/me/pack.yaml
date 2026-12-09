@@ -1,0 +1,128 @@
+manifest:
+  id: me
+  version: 0.19.0
+docsSlug: maine
+licenseLookup:
+  label: Maine licensee search
+  url: https://www.maine.gov/pfr/consumer/licensee-search
+stateCodeSections: []
+spatial:
+  projectedSrid: 26847
+  label: NAD83 / Maine East (ftUS)
+recordsRequests:
+  acknowledgement: true
+  residency: null
+  delayInspection: null
+restrictionFee: null
+portal:
+  commonJobs:
+    - key: BP
+      title: Build or add on
+      description: A new building, an addition, a deck, a garage or a shed.
+    - key: DEM
+      title: Tear down a building
+      description: Demolishing a building or part of one.
+    - key: IP
+      title: Plumbing inside a building
+      description: New or moved fixtures, a water heater, or water and drain piping.
+    - key: SSW
+      title: Septic system
+      description: A new or replacement septic system.
+    - key: SLZ
+      title: Work near a lake, river or wetland
+      description: Building, clearing or filling close to the water.
+    - key: SG
+      title: Sign
+      description: A new sign, or a change to an existing one.
+  officeClassifications:
+    - me.building_permit
+    - me.demolition_permit
+    - me.internal_plumbing
+    - me.subsurface_wastewater
+    - me.seasonal_conversion
+    - me.shoreland_permit
+    - me.land_use_permit
+    - me.sign_permit
+labels:
+  stateLicenseNumber: Maine license number
+  recordsLaw: FOAA
+  recordsRequest:
+    singular: FOAA request
+    plural: FOAA requests
+    article: a
+  governingBody: municipal officers
+  rehearing:
+    noun: reconsideration
+    capitalised: Reconsideration
+    article: a
+  significantDecisionQuestion: Is this a significant land use decision (large buildings, more than 3 acres, or 10 or more lots)?
+  significantDecisionHelp: Under 30-A MRSA §4481(1), a significant land use decision is final action on a project reviewed under a site plan or other chapter 187, subchapter 3 ordinance, or under Title 38, section 488, subsection 19 or section 489-A, whose buildings occupy more than 10,000 square feet of ground area or contain more than 40,000 square feet of floor area, or that occupies more than 3 acres with buildings, parking lots, roads, paved areas, wharves and other areas stripped or graded and not revegetated. It is also final action on a project of 10 or more lots under a chapter 187, subchapter 4 (subdivision) ordinance or that Title 38 authority.
+  administrativeOfficials: [code enforcement officer]
+  recordsRequestPrefix: FOAA
+  timeStatementDateLabel: Estimated response date (a good faith, nonbinding estimate)
+  citations:
+    exerciseFloorAuthority: town ordinance
+    abutterListIssued:
+      label: 30-A MRSA §4403(3)(A)
+      url: https://legislature.maine.gov/statutes/30-A/title30-Asec4403.html
+  localOptions:
+    title: Building permits and code
+    description: Whether the town issues building permits and which building code it enforces.
+holidays: me.legal_holidays
+ruleTransitions: []
+files:
+  manifest.rules:
+    - rules/building.yaml
+    - rules/localPermits.yaml
+    - rules/plumbing.yaml
+    - rules/planningBoard.yaml
+    - rules/boardOfAppeals.yaml
+    - rules/appeals.yaml
+    - rules/enforcement.yaml
+    - rules/rightToKnow.yaml
+  manifest.classifications: classifications.yaml
+  manifest.codeEditions: codeEditions.yaml
+  manifest.recordSeries: recordSeries.yaml
+  manifest.recordSeriesDefaults: recordSeriesDefaults.yaml
+  manifest.abutterParams: abutters/params.yaml
+  manifest.roles: roles.yaml
+  manifest.localOptions: localOptions.yaml
+  manifest.determinations: determinations.yaml
+  manifest.agencyRecipients: agencyRecipients.yaml
+  manifest.boardTypes: boardTypes.yaml
+  manifest.lifecycles:
+    - lifecycles/permit.yaml
+    - lifecycles/buildingPermit.yaml
+    - lifecycles/boards.yaml
+    - lifecycles/project.yaml
+    - lifecycles/appeals.yaml
+    - lifecycles/enforcement.yaml
+    - lifecycles/inspections.yaml
+    - lifecycles/records.yaml
+  manifest.switches: switches.yaml
+  manifest.clockGroups: clockGroups.yaml
+  manifest.holdKinds: holdKinds.yaml
+  manifest.linkKinds: [linkKinds/linkKinds.yaml, linkKinds/caseLinkKinds.yaml]
+  manifest.events: events.yaml
+  starters:
+    - starters/building.yaml
+    - starters/shoreland.yaml
+    - starters/landUse.yaml
+    - starters/internalPlumbing.yaml
+    - starters/subsurfaceWastewater.yaml
+    - starters/seasonalConversion.yaml
+    - starters/demolition.yaml
+    - starters/sign.yaml
+    - starters/boards/variance.yaml
+    - starters/boards/adminAppeal.yaml
+    - starters/boards/subdivision.yaml
+    - starters/boards/sitePlan.yaml
+  inspectionSettingsDefault: starters/inspectionSettings.yaml
+  counting: counting.yaml
+  licenseTypes: licenseTypes.yaml
+  defaultLicenseTypes: defaultLicenseTypes.yaml
+  rtkExemptions: rtkExemptions.yaml
+  appealRoutes: appealRoutes.yaml
+  parcelIdFormats: parcelIdFormats.yaml
+  ruleAreas: ruleAreas.yaml
+  orderTexts: starters/orderTexts.yaml

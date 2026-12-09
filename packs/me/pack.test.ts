@@ -4,11 +4,13 @@ import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { activePack, packById, withPackForTest } from '@/features/packs/registry'
 import { PackManifestSchema } from '@/features/packs/schema'
 import { packPartIssues } from '@/features/packs/schema/packPartIssues'
+import { packAbutterParams } from '@/test/packData'
 import type { CivilDate } from '@/types/civilDate'
-import { ME_ABUTTER_PARAMS } from './abutters/params'
-import { ME_CODE_EDITIONS } from './codeEditions'
 import { ME_PACK } from './index'
-import { ME_PACK_MANIFEST } from './manifest'
+
+const ME_PACK_MANIFEST = ME_PACK.manifest
+const ME_CODE_EDITIONS = ME_PACK.manifest.codeEditions
+const ME_ABUTTER_PARAMS = packAbutterParams(ME_PACK, 'me.adjacent_buffer.v1')
 
 const MAINE_HOSTS = new Set(['legislature.maine.gov', 'www.maine.gov', 'www.courts.maine.gov'])
 

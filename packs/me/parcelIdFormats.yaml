@@ -1,0 +1,6 @@
+- key: map_lot
+  label: Map and lot
+  kind: free_text
+  width: null
+  isDisplay: true
+  example: R04-012

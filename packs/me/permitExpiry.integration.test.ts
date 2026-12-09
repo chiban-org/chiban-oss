@@ -1,4 +1,3 @@
-import { ME_DIRECT_ISSUE_SWITCH } from '@packs/me/lifecycles/shared'
 import { and, eq, isNull } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { clocks, codeEditionRecords, inspections } from '@/db/schema'
@@ -27,9 +26,10 @@ import {
 import { pdfWording } from '@/test/pdfWording'
 import { staffWith } from '@/test/staffUsers'
 import type { CivilDate } from '@/types/civilDate'
-import { ME_CLASSIFICATIONS } from './classifications'
-import { ME_2021_EDITION_KEY, ME_CODE_EDITIONS } from './codeEditions'
 import { ME_PACK } from './index'
+
+const ME_CLASSIFICATIONS = ME_PACK.manifest.classifications
+const ME_CODE_EDITIONS = ME_PACK.manifest.codeEditions
 
 const signal = new AbortController().signal
 const ISSUED = '2027-06-20' as CivilDate
@@ -58,7 +58,7 @@ async function publishType(typeKey: string, prefix: string, classification: stri
     bindings: bindingsOf(classification),
     workflow: {
       ...body.workflow,
-      switches: { [ME_DIRECT_ISSUE_SWITCH]: true },
+      switches: { 'me.direct_issue': true },
     },
   })
 }
@@ -199,7 +199,7 @@ describe('the rows and signer on a Maine permit', () => {
 
   it('a building permit prints the code edition date in words', async () => {
     const applicationId = await issued(BUILDING_TYPE)
-    const edition = ME_CODE_EDITIONS.find((e) => e.key === ME_2021_EDITION_KEY)
+    const edition = ME_CODE_EDITIONS.find((e) => e.key === 'me.edition.2025_04_07')
     if (edition === undefined) throw new Error('missing edition')
     await handle.db.insert(codeEditionRecords).values({
       applicationId,

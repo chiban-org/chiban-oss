@@ -1,4 +1,3 @@
-import { ME_STARTERS } from '@packs/me/starters'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { loadRecordsData } from '@/app/(staff)/staff/applications/[applicationId]/recordsData'
 import type { Actor } from '@/features/auth/actor'
@@ -9,6 +8,8 @@ import { makeTestDb, type TestDb } from '@/test/db'
 import { staffWith } from '@/test/staffUsers'
 import type { CivilDate } from '@/types/civilDate'
 import { ME_PACK } from './index'
+
+const ME_STARTERS = ME_PACK.starters
 
 const signal = new AbortController().signal
 const NOW = new Date('2027-03-02T17:00:00Z')

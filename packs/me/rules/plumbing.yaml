@@ -1,0 +1,48 @@
+- kind: clock
+  key: me.plumbing.validity
+  version: 1
+  label: Work must begin within 24 months
+  citation:
+    label: 30-A MRSA §4215(1) and 10-144 CMR ch 241 §4.B.6
+    url: https://legislature.maine.gov/statutes/30-A/title30-Asec4215.html
+  clockType: exercise_by
+  whose: applicant
+  startEvent: permit_issued
+  length:
+    unit: months
+    value: 24
+  direction: after
+  consequence:
+    kind: lapse
+    text: The permit lapses unless work has commenced.
+  extension:
+    allowed: false
+    note: The statute provides no extension.
+  waivable: false
+  satisfiedBy: [inspection_recorded]
+  overridePolicy:
+    policy: fixed
+- kind: clock
+  key: me.ssw.completeness
+  version: 1
+  label: Subsurface wastewater application completeness notice
+  citation:
+    label: 10-144 CMR ch 241 §4.B.1
+    url: https://www.maine.gov/dhhs/sites/maine.gov.dhhs/files/rule-2023-10/10-144%20CMR%20Ch%20241%20Subsurface%20Wastewater%20Disposal%20Rule.pdf
+  clockType: action_due
+  whose: official
+  startEvent: application_received
+  length:
+    unit: days
+    value: 14
+  direction: after
+  consequence:
+    kind: none_stated
+    text: The rule requires the inspector to reject an incomplete application in writing within 14 days of receipt and states no consequence for missing that date.
+  extension:
+    allowed: false
+    note: The rule provides no extension.
+  waivable: false
+  satisfiedBy: [application_completed, incomplete_notice_sent]
+  overridePolicy:
+    policy: fixed

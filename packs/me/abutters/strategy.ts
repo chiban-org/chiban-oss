@@ -1,4 +1,5 @@
-import { ME_ABUTTER_PARAMS } from '@packs/me/abutters/params'
+import { ME_SOURCE } from '@packs/me/source'
+import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Tx } from '@/db/client'
 import { bufferedParcels } from '@/features/abutters/adjacency'
 import {
@@ -45,4 +46,16 @@ export function createMeStrategy(params: AbutterParams): AbutterStrategy {
   }
 }
 
-registerAbutterStrategy(createMeStrategy(ME_ABUTTER_PARAMS))
+const ME_ABUTTER_PARAMS_KEY = 'me.adjacent_buffer.v1'
+
+function sourceParams(): AbutterParams {
+  const params = ME_SOURCE.manifest.abutterParams.find((p) => p.key === ME_ABUTTER_PARAMS_KEY)
+  if (params === undefined) {
+    throw new AppError(ErrorIds.PACK_INVALID, 'The jurisdiction pack failed its schema', {
+      issues: [`manifest.abutterParams: no abutter params ${ME_ABUTTER_PARAMS_KEY}`],
+    })
+  }
+  return params
+}
+
+registerAbutterStrategy(createMeStrategy(sourceParams()))

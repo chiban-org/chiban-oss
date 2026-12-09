@@ -1,0 +1,195 @@
+- key: me.rs.building_permits
+  version: 1
+  label: Building permit and file information
+  citation:
+    label: Local Government Record Retention Schedules (2024), LG6.24a
+    url: https://www1.maine.gov/sos/sites/maine.gov.sos/files/content/assets/LGSectionA.may2024v1.pdf
+  retention:
+    kind: event
+    events: [building_removed]
+    plusYears: 1
+  preservation: pdfa
+  outcomes:
+    withdrawn: me.rs.building_never_built
+    denied: me.rs.building_never_built
+- key: me.rs.building_plans
+  version: 1
+  label: Building plans and specifications
+  citation:
+    label: Local Government Record Retention Schedules (2024), LG6.24b
+    url: https://www1.maine.gov/sos/sites/maine.gov.sos/files/content/assets/LGSectionA.may2024v1.pdf
+  retention:
+    kind: event
+    events: [occupancy_certificate_issued]
+    plusYears: 6
+  preservation: pdfa
+- key: me.rs.building_never_built
+  version: 1
+  label: Building applications never built
+  citation:
+    label: Local Government Record Retention Schedules (2024), LG6.23
+    url: https://www1.maine.gov/sos/sites/maine.gov.sos/files/content/assets/LGSectionA.may2024v1.pdf
+  retention:
+    kind: event
+    events: [application_withdrawn, application_denied, permit_expired]
+    plusYears: 6
+  preservation: original
+- key: me.rs.seasonal_conversion
+  version: 1
+  label: Conversion of seasonal dwelling
+  citation:
+    label: Local Government Record Retention Schedules (2024), LG6.25
+    url: https://www1.maine.gov/sos/sites/maine.gov.sos/files/content/assets/LGSectionA.may2024v1.pdf
+  retention:
+    kind: event
+    events: [building_removed]
+    plusYears: 0
+  preservation: pdfa
+- key: me.rs.plumbing_external
+  version: 1
+  label: Plumbing permits for work outside the building
+  citation:
+    label: Local Government Record Retention Schedules (2024), LG6.32a
+    url: https://www1.maine.gov/sos/sites/maine.gov.sos/files/content/assets/LGSectionA.may2024v1.pdf
+  retention:
+    kind: permanent
+  preservation: pdfa
+- key: me.rs.plumbing_internal
+  version: 1
+  label: Plumbing permits for work inside the building
+  citation:
+    label: Local Government Record Retention Schedules (2024), LG6.32b
+    url: https://www1.maine.gov/sos/sites/maine.gov.sos/files/content/assets/LGSectionA.may2024v1.pdf
+  retention:
+    kind: event
+    events: [final_inspection_passed]
+    plusYears: 4
+  preservation: original
+- key: me.rs.subdivision_permits
+  version: 1
+  label: Subdivision permits
+  citation:
+    label: Local Government Record Retention Schedules (2024), LG6.36a
+    url: https://www1.maine.gov/sos/sites/maine.gov.sos/files/content/assets/LGSectionA.may2024v1.pdf
+  retention:
+    kind: event
+    events: [permit_expired]
+    plusYears: 3
+  preservation: original
+- key: me.rs.subdivision_plans
+  version: 1
+  label: Subdivision plans
+  citation:
+    label: Local Government Record Retention Schedules (2024), LG6.36b
+    url: https://www1.maine.gov/sos/sites/maine.gov.sos/files/content/assets/LGSectionA.may2024v1.pdf
+  retention:
+    kind: permanent
+  preservation: pdfa
+- key: me.rs.site_plans_approved
+  version: 1
+  label: Site plans, approved
+  citation:
+    label: Local Government Record Retention Schedules (2024), LG12.10a
+    url: https://www1.maine.gov/sos/sites/maine.gov.sos/files/content/assets/LGSectionB.may2024v1.pdf
+  retention:
+    kind: permanent
+  preservation: pdfa
+- key: me.rs.board_of_appeals_files
+  version: 1
+  label: Board of appeals files
+  citation:
+    label: Local Government Record Retention Schedules (2024), LG10.2
+    url: https://www1.maine.gov/sos/sites/maine.gov.sos/files/content/assets/LGSectionA.may2024v1.pdf
+  retention:
+    kind: permanent
+  preservation: pdfa
+- key: me.rs.board_minutes
+  version: 1
+  label: Minutes of meetings of boards and commissions
+  citation:
+    label: Local Government Record Retention Schedules (2024), LG10.6
+    url: https://www1.maine.gov/sos/sites/maine.gov.sos/files/content/assets/LGSectionA.may2024v1.pdf
+  retention:
+    kind: permanent
+  preservation: pdfa
+- key: me.rs.zoning_permits
+  version: 1
+  label: Zoning permits, including shoreland zoning
+  citation:
+    label: Local Government Record Retention Schedules (2024), LG6.40
+    url: https://www1.maine.gov/sos/sites/maine.gov.sos/files/content/assets/LGSectionA.may2024v1.pdf
+  retention:
+    kind: event
+    events: [permit_expired]
+    plusYears: 3
+  preservation: original
+- key: me.rs.inspections_order
+  version: 1
+  label: Municipal inspection files, order resulting
+  citation:
+    label: Local Government Record Retention Schedules (2024), LG12.8b
+    url: https://www1.maine.gov/sos/sites/maine.gov.sos/files/content/assets/LGSectionB.may2024v1.pdf
+  retention:
+    kind: event
+    events: [case_closed]
+    plusYears: 3
+  preservation: original
+- key: me.rs.inspections_no_order
+  version: 1
+  label: Municipal inspection files, no order resulting
+  citation:
+    label: Local Government Record Retention Schedules (2024), LG12.8a
+    url: https://www1.maine.gov/sos/sites/maine.gov.sos/files/content/assets/LGSectionB.may2024v1.pdf
+  retention:
+    kind: duration
+    years: 3
+  preservation: original
+- key: me.rs.citizen_complaints
+  version: 1
+  label: Citizen complaints
+  citation:
+    label: Local Government Record Retention Schedules (2024), LG1.6
+    url: https://www1.maine.gov/sos/sites/maine.gov.sos/files/content/assets/LGSectionA.may2024v1.pdf
+  retention:
+    kind: event
+    events: [case_closed]
+    plusYears: 3
+  preservation: original
+- key: me.rs.foaa_requests
+  version: 1
+  label: Freedom of Access Act requests
+  citation:
+    label: Local Government Record Retention Schedules (2024), LG1.12
+    url: https://www1.maine.gov/sos/sites/maine.gov.sos/files/content/assets/LGSectionA.may2024v1.pdf
+  retention:
+    kind: event
+    events: [request_completed]
+    plusYears: 1
+  preservation: original
+- key: me.rs.driveway_permits
+  version: 1
+  label: Driveway permits
+  citation:
+    label: Local Government Record Retention Schedules (2024), LG6.27
+    url: https://www1.maine.gov/sos/sites/maine.gov.sos/files/content/assets/LGSectionA.may2024v1.pdf
+  retention:
+    kind: permanent
+  preservation: pdfa
+- key: me.rs.enforcement_files
+  version: 1
+  label: "Enforcement files: court filings, proofs of service and orders"
+  citation:
+    label: Local Government Record Retention Schedules (2024), Introduction p.5
+    url: https://www1.maine.gov/sos/sites/maine.gov.sos/files/content/assets/LGintroduction.may2024v1.pdf
+  retention:
+    kind: permanent
+  preservation: pdfa
+- key: me.rs.unscheduled_permanent
+  version: 1
+  label: "No schedule entry: kept permanently"
+  citation:
+    label: Local Government Record Retention Schedules (2024), Introduction p.5
+    url: https://www1.maine.gov/sos/sites/maine.gov.sos/files/content/assets/LGintroduction.may2024v1.pdf
+  retention:
+    kind: permanent
+  preservation: pdfa

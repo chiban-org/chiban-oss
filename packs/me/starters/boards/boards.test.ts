@@ -1,5 +1,4 @@
 import { ME_PACK } from '@packs/me'
-import { ME_STARTERS } from '@packs/me/starters'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { effectiveBindings } from '@/features/config/bindings'
 import { computeFees } from '@/features/fees/computeFees'
@@ -11,6 +10,8 @@ import { checkTemplate } from '@/features/templates/templateChecks'
 import { isDocTemplate } from '@/features/templates/templateSchema'
 import { caseIssuesDirectly } from '@/features/workflow/directIssue'
 import { validateWorkflow } from '@/features/workflow/validateWorkflow'
+
+const ME_STARTERS = ME_PACK.starters
 
 const BOARD_PREFIXES = ['VAR', 'AA', 'SUB', 'SPR']
 const BOARD = ME_STARTERS.filter((s) => BOARD_PREFIXES.includes(s.applicationType.prefix))

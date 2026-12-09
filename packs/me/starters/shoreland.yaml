@@ -1,0 +1,163 @@
+- id: me.starter.shoreland
+  version: 2
+  form:
+    key: slz-form
+    label: Shoreland permit application
+    fields:
+      - key: description
+        label: Description of the work
+        type: textarea
+        required: true
+      - key: shoreland_district
+        label: Shoreland zoning district
+        type: select
+        required: true
+        options:
+          - value: resource_protection
+            label: Resource Protection
+          - value: stream_protection
+            label: Stream Protection
+          - value: limited_residential
+            label: Limited Residential
+          - value: limited_commercial
+            label: Limited Commercial
+          - value: general_development_1
+            label: General Development I
+          - value: general_development_2
+            label: General Development II
+          - value: commercial_fisheries
+            label: Commercial Fisheries/Maritime Activities
+      - key: activity
+        label: Activity
+        type: select
+        required: true
+        options:
+          - value: new_structure
+            label: New structure
+          - value: expansion
+            label: Expansion of an existing structure
+          - value: clearing
+            label: Clearing or removal of vegetation
+          - value: filling_grading
+            label: Filling, grading or other earth moving
+          - value: pier_dock
+            label: Pier, dock or wharf
+          - value: other
+            label: Other
+      - key: distance_to_high_water_ft
+        label: Distance from the normal high-water line (feet)
+        type: decimal
+        required: false
+        validation:
+          min: 0
+          max: 10000
+      - key: is_owner
+        label: Are you the property owner?
+        type: select
+        required: false
+        options:
+          - value: yes
+            label: Yes
+          - value: no
+            label: No
+      - key: after_the_fact
+        label: Work started before permit
+        type: checkbox
+        required: false
+        fact: afterTheFact
+        staffOnly: true
+  feeSchedule:
+    key: slz-fees
+    lines:
+      - code: shoreland
+        label: Shoreland permit fee
+        due: at_approval
+        expr:
+          op: flat
+          cents: 0
+        townSets: true
+  conditionLibrary:
+    key: slz-conditions
+    conditions:
+      - code: DISTRICT
+        text: Activity confirmed as allowed in this district by the shoreland zoning ordinance
+        blocksIssuance: true
+      - code: EROSION
+        text: Erosion and sedimentation controls in place before soil is disturbed
+        blocksIssuance: false
+  checklists:
+    - key: slz-start-of-work
+      inspectionType: start_of_work
+      label: Start of work
+      final: false
+      provenance: Chiban starting checklist. The town can edit it.
+      items:
+        - key: start_of_work-1
+          label: Work authorized by the permit has begun on site
+          required: true
+    - key: slz-final
+      inspectionType: final
+      label: Final inspection
+      final: true
+      provenance: Chiban starting checklist. The town can edit it.
+      items:
+        - key: final-1
+          label: Work authorized by the permit is complete
+          required: true
+  templates:
+    - key: slz-permit
+      label: Shoreland permit
+      kind: permit
+      body: "{{town.name}} Shoreland permit {{application.number}}. Parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Owner {{parcel.ownerName}}. Issued {{application.issuedOn}}, expires {{application.expiresOn}}. Fees: {{fees.totalFormatted}}."
+    - key: slz-denial
+      label: Shoreland permit denial letter
+      kind: letter
+      body: |-
+        {{town.name}}
+
+        Dear {{party.applicant.name}}:
+
+        Your application {{application.number}}, shoreland permit, for parcel {{parcel.displayId}}, {{parcel.siteAddress}}, is denied.
+
+        The reasons for the denial are: ____
+
+        Please ask the town office how this decision may be appealed and the time allowed to appeal.
+  applicationType:
+    key: SLZ
+    label: Shoreland permit
+    prefix: SLZ
+    classification: me.shoreland_permit
+    formKey: slz-form
+    feeScheduleKey: slz-fees
+    conditionLibraryKey: slz-conditions
+    checklistKeys: [slz-start-of-work, slz-final]
+    templateKeys: [slz-permit, slz-denial]
+    payTiming: at_approval
+    attestationText: I attest that the information in this application is true and complete, and that I am the owner of the property or the owner’s authorized agent.
+    bindings:
+      - town.slz.decision_days
+      - town.slz.decision
+      - town.slz.validity_months
+      - town.slz.expiration
+      - me.boa.variance_recorded
+    workflow:
+      switches:
+        me.direct_issue: false
+      reviewRequired: false
+      substeps: []
+      closesOn: final_inspection_passed
+    documents:
+      - key: shoreland_site_plan
+        label: Site plan
+        stage: to_file
+        waivable: false
+        help: Show the normal high-water line, setbacks, existing and proposed structures, and any clearing.
+      - key: owner_authorization_letter
+        label: Owner authorization
+        stage: to_file
+        waivable: false
+        help: A signed letter from the owner allowing you to apply.
+        requiredIf:
+          field: is_owner
+          op: equals
+          value: no

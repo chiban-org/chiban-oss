@@ -1,0 +1,170 @@
+- key: me.admin_to_boa
+  label: 30-A MRSA §4353(1)
+  from:
+    node: administrative_decision
+  node: board_appeal
+  windowRuleKey: me.appeal.admin_to_boa
+  citation:
+    label: 30-A MRSA §4353(1)
+    url: https://legislature.maine.gov/statutes/30-A/title30-Asec4353.html
+  lifecycle: me.board_appeal
+  linkKind: me.appeal_of
+  openWith: file
+- key: me.issuance_appeal
+  label: 30-A MRSA §4353(1)
+  from:
+    transitions: [issue, issue_at_counter]
+  node: null
+  windowRuleKey: null
+  citation:
+    label: 30-A MRSA §4353(1)
+    url: https://legislature.maine.gov/statutes/30-A/title30-Asec4353.html
+  lifecycle: me.board_appeal
+  linkKind: me.appeal_of
+  openWith: file
+- key: me.boa_court
+  label: 30-A MRSA §2691(3)(G), (H)
+  from:
+    node: appeals_decision
+  node: court_petition
+  windowRuleKey: me.appeal.boa_court
+  citation:
+    label: 30-A MRSA §2691(3)(G), (H)
+    url: https://legislature.maine.gov/statutes/30-A/title30-Asec2691.html
+  lifecycle: me.court_petition
+  linkKind: me.appeal_of
+  openWith: file
+- key: me.boa_court_after_planning_board
+  label: 30-A MRSA §2691(3); §4482-A(1)
+  from:
+    node: appeals_decision
+  when:
+    outcome: granted
+    finalReviewBoard: planning_board
+    label: the planning board gave the last municipal approval
+  node: court_petition
+  windowRuleKey: me.appeal.boa_court_after_planning_board
+  citation:
+    label: 30-A MRSA §2691(3); §4482-A(1)
+    url: https://legislature.maine.gov/statutes/30-A/title30-Asec4482-A.html
+  lifecycle: me.court_petition
+  linkKind: me.appeal_of
+  openWith: file
+- key: me.boa_reconsideration
+  label: 30-A MRSA §2691(3)(F)
+  from:
+    node: appeals_decision
+  node: rehearing_motion
+  windowRuleKey: me.appeal.boa_reconsideration
+  citation:
+    label: 30-A MRSA §2691(3)(F)
+    url: https://legislature.maine.gov/statutes/30-A/title30-Asec2691.html
+  lifecycle: me.reconsideration
+  linkKind: me.appeal_of
+  openWith: file
+- key: me.boa_court_after_reconsideration
+  label: 30-A MRSA §2691(3)(F), (H)
+  from:
+    node: rehearing_outcome
+  node: court_petition
+  windowRuleKey: me.appeal.boa_court_after_reconsideration
+  citation:
+    label: 30-A MRSA §2691(3)(F), (H)
+    url: https://legislature.maine.gov/statutes/30-A/title30-Asec2691.html
+  lifecycle: me.court_petition
+  linkKind: me.appeal_of
+  openWith: file
+- key: me.boa_court_after_refusal
+  label: 30-A MRSA §2691(3)(G), (H)
+  from:
+    node: rehearing_outcome
+  when:
+    outcome: denied
+    label: reconsideration refused
+  node: court_petition
+  windowRuleKey: me.appeal.boa_court
+  citation:
+    label: 30-A MRSA §2691(3)(G), (H)
+    url: https://legislature.maine.gov/statutes/30-A/title30-Asec2691.html
+  lifecycle: me.court_petition
+  linkKind: me.appeal_of
+  openWith: file
+- key: me.boa_court_after_refusal_planning_board
+  label: 30-A MRSA §2691(3); §4482-A(1)
+  from:
+    node: rehearing_outcome
+  when:
+    outcome: denied
+    originalOutcome: granted
+    finalReviewBoard: planning_board
+    label: reconsideration of an approval refused, the planning board gave the last municipal approval
+  node: court_petition
+  windowRuleKey: me.appeal.boa_court_after_planning_board
+  citation:
+    label: 30-A MRSA §2691(3); §4482-A(1)
+    url: https://legislature.maine.gov/statutes/30-A/title30-Asec4482-A.html
+  lifecycle: me.court_petition
+  linkKind: me.appeal_of
+  openWith: file
+- key: me.board_court_denial
+  label: 30-A MRSA §4482-A, §4482-B
+  from:
+    node: planning_decision
+  when:
+    outcome: denied
+    label: denied
+  node: court_petition
+  windowRuleKey: me.appeal.board_court_denial
+  citation:
+    label: 30-A MRSA §4482-A, §4482-B
+    url: https://legislature.maine.gov/statutes/30-A/title30-Asec4482-A.html
+  lifecycle: me.court_petition
+  linkKind: me.appeal_of
+  openWith: file
+- key: me.board_court_final
+  label: 30-A MRSA §4482-A, §4482-B
+  from:
+    node: planning_decision
+  when:
+    outcome: granted
+    label: approved
+  node: court_petition
+  windowRuleKey: me.appeal.board_court_final
+  citation:
+    label: 30-A MRSA §4482-A, §4482-B
+    url: https://legislature.maine.gov/statutes/30-A/title30-Asec4482-A.html
+  lifecycle: me.court_petition
+  linkKind: me.appeal_of
+  openWith: file
+- key: me.significant_denial
+  label: 30-A MRSA §4482(3)
+  from:
+    node: planning_decision
+  when:
+    outcome: denied
+    significant: true
+    label: a significant decision, denied
+  node: court_petition
+  windowRuleKey: me.appeal.significant_denial
+  citation:
+    label: 30-A MRSA §4482(3)
+    url: https://legislature.maine.gov/statutes/30-A/title30-Asec4482.html
+  lifecycle: me.court_petition
+  linkKind: me.appeal_of
+  openWith: file
+- key: me.significant_final
+  label: 30-A MRSA §4482(3)
+  from:
+    node: planning_decision
+  when:
+    outcome: granted
+    significant: true
+    label: a significant decision, approved
+  node: court_petition
+  windowRuleKey: me.appeal.significant_final
+  citation:
+    label: 30-A MRSA §4482(3)
+    url: https://legislature.maine.gov/statutes/30-A/title30-Asec4482.html
+  lifecycle: me.court_petition
+  linkKind: me.appeal_of
+  openWith: file

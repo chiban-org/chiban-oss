@@ -1,0 +1,20 @@
+- key: me.source_water
+  label: Source water protection area
+  recordPrompt: null
+  recordedMessage: Source water protection area determination recorded. Draw and issue a new list.
+  missingText: The source water protection area determination has not been recorded.
+  activityPhrase: Recorded the source water protection area determination
+  citation:
+    label: 30-A MRSA §4403(3)(A)
+    url: https://legislature.maine.gov/statutes/30-A/title30-Asec4403.html
+  answers:
+    - key: within
+      label: Within a source water protection area
+      recordedText: The project is within a source water protection area.
+      satisfies: true
+      requires: supplier
+    - key: not_within
+      label: Not within a source water protection area
+      recordedText: The project is not within a source water protection area.
+      satisfies: false
+      requires: null

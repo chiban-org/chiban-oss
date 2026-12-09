@@ -1,4 +1,3 @@
-import { ME_STARTERS } from '@packs/me/starters'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { loadRecordsData } from '@/app/(staff)/staff/applications/[applicationId]/recordsData'
@@ -19,6 +18,8 @@ import { staffMayRecord } from '@/test/purposeAccess'
 import { staffWith } from '@/test/staffUsers'
 import type { CivilDate } from '@/types/civilDate'
 import { ME_PACK } from './index'
+
+const ME_STARTERS = ME_PACK.starters
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),

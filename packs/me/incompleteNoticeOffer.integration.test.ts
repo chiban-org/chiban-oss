@@ -1,4 +1,3 @@
-import { ME_STARTERS } from '@packs/me/starters'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppError, ErrorIds } from '@/constants/errorIds'
@@ -13,6 +12,8 @@ import { makeTestStore } from '@/test/objectStore'
 import { postAction } from '@/test/panelForm'
 import type { CivilDate } from '@/types/civilDate'
 import { ME_PACK } from './index'
+
+const ME_STARTERS = ME_PACK.starters
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),

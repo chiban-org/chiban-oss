@@ -1,0 +1,259 @@
+- key: me.building_permit
+  label: Building permit
+  mandatoryRuleKeys:
+    - me.bp.decision
+    - me.bp.code_edition
+    - me.bp.code_edition_recorded
+    - town.bp.validity
+    - town.bp.expiration
+    - me.boa.variance_recorded
+  boardKind: null
+  abutters: null
+  noticeRequirementKeys: []
+  requiredSubsteps: []
+  directIssueAllowed: true
+  hearing: required
+  recordingRequired: false
+  appealRights: ""
+  lifecycleKey: me.building_permit
+- key: me.shoreland_permit
+  label: Shoreland permit
+  mandatoryRuleKeys:
+    - town.slz.decision_days
+    - town.slz.decision
+    - town.slz.validity_months
+    - town.slz.expiration
+    - me.boa.variance_recorded
+  boardKind: null
+  abutters: null
+  noticeRequirementKeys: []
+  requiredSubsteps: []
+  directIssueAllowed: true
+  hearing: required
+  recordingRequired: false
+  appealRights: ""
+  lifecycleKey: me.permit
+- key: me.land_use_permit
+  label: Land use permit
+  mandatoryRuleKeys: [town.permit.validity, town.permit.expiration, me.boa.variance_recorded]
+  boardKind: null
+  abutters: null
+  noticeRequirementKeys: []
+  requiredSubsteps: []
+  directIssueAllowed: true
+  hearing: required
+  recordingRequired: false
+  appealRights: ""
+  lifecycleKey: me.permit
+- key: me.demolition_permit
+  label: Demolition permit
+  mandatoryRuleKeys: [town.permit.validity, town.permit.expiration, me.boa.variance_recorded]
+  boardKind: null
+  abutters: null
+  noticeRequirementKeys: []
+  requiredSubsteps: []
+  directIssueAllowed: true
+  hearing: required
+  recordingRequired: false
+  appealRights: ""
+  lifecycleKey: me.permit
+- key: me.sign_permit
+  label: Sign permit
+  mandatoryRuleKeys: [town.permit.validity, town.permit.expiration, me.boa.variance_recorded]
+  boardKind: null
+  abutters: null
+  noticeRequirementKeys: []
+  requiredSubsteps: []
+  directIssueAllowed: true
+  hearing: required
+  recordingRequired: false
+  appealRights: ""
+  lifecycleKey: me.permit
+- key: me.internal_plumbing
+  label: Internal plumbing permit
+  mandatoryRuleKeys: [me.plumbing.validity, me.boa.variance_recorded]
+  boardKind: null
+  abutters: null
+  noticeRequirementKeys: []
+  requiredSubsteps: []
+  directIssueAllowed: true
+  hearing: required
+  recordingRequired: false
+  appealRights: ""
+  lifecycleKey: me.plumbing_permit
+- key: me.subsurface_wastewater
+  label: Subsurface wastewater permit
+  mandatoryRuleKeys: [me.plumbing.validity, me.ssw.completeness, me.boa.variance_recorded]
+  boardKind: null
+  abutters: null
+  noticeRequirementKeys: []
+  requiredSubsteps: []
+  directIssueAllowed: true
+  hearing: required
+  recordingRequired: false
+  appealRights: ""
+  lifecycleKey: me.plumbing_permit
+- key: me.seasonal_conversion
+  label: Seasonal dwelling conversion permit
+  mandatoryRuleKeys: [me.plumbing.validity, me.boa.variance_recorded]
+  boardKind: null
+  abutters: null
+  noticeRequirementKeys: []
+  requiredSubsteps: []
+  directIssueAllowed: true
+  hearing: required
+  recordingRequired: false
+  appealRights: ""
+  lifecycleKey: me.plumbing_permit
+- key: me.pb_subdivision
+  label: Subdivision
+  mandatoryRuleKeys:
+    - me.pb.completeness
+    - me.pb.hearing_window
+    - me.pb.decision_no_hearing
+    - me.pb.decision_after_hearing
+    - town.pb.receipt_notice_days
+    - me.pb.receipt_notice
+    - me.pb.hearing_notice_first
+    - town.pb.second_publication_days
+    - me.pb.hearing_notice_second
+    - town.pb.applicant_notice_days
+    - me.pb.applicant_notice_lead
+    - me.appeal.board_court_final
+    - me.appeal.board_court_denial
+    - me.appeal.significant_final
+    - me.appeal.significant_denial
+    - me.boa.variance_recorded
+  boardKind: planning_board
+  abutters:
+    strategyKey: me.adjacent_buffer.v1
+    resolverKey: me.recipients.v1
+    roles: [applicant, abutter_owner, municipal_clerk, municipal_reviewing_authority]
+    conditionalRoles:
+      - role: water_supplier
+        when: me.source_water
+  noticeRequirementKeys:
+    - me.pb.notice.receipt_mail
+    - me.pb.notice.receipt_water
+    - me.pb.notice.hearing_first
+    - me.pb.notice.hearing_second
+    - me.pb.notice.applicant
+  requiredSubsteps: []
+  directIssueAllowed: false
+  hearing: optional
+  recordingRequired: false
+  significanceApplies: true
+  appealRights: ""
+  lifecycleKey: me.subdivision
+- key: me.pb_site_plan
+  label: Site plan review
+  mandatoryRuleKeys:
+    - town.sp.decision_days
+    - town.sp.decision
+    - town.sp.hearing_notice_days
+    - town.sp.hearing_notice
+    - me.appeal.board_court_final
+    - me.appeal.board_court_denial
+    - me.appeal.significant_final
+    - me.appeal.significant_denial
+    - me.boa.variance_recorded
+  boardKind: planning_board
+  abutters:
+    strategyKey: me.adjacent_buffer.v1
+    resolverKey: me.recipients.v1
+    roles: [applicant, abutter_owner]
+    conditionalRoles: []
+  noticeRequirementKeys: [town.sp.notice.hearing, town.sp.notice.abutters]
+  requiredSubsteps: []
+  directIssueAllowed: false
+  hearing: optional
+  recordingRequired: false
+  significanceApplies: true
+  appealRights: ""
+  lifecycleKey: me.planning_board
+- key: me.boa_variance
+  label: Variance
+  mandatoryRuleKeys:
+    - town.boa.notice_days
+    - me.boa.hearing_notice
+    - me.boa.delivery_due
+    - me.boa.final_written_approval
+    - me.appeal.boa_reconsideration
+    - me.appeal.boa_court
+    - me.appeal.boa_court_after_reconsideration
+    - me.appeal.boa_court_after_planning_board
+    - me.boa.variance_recorded
+  boardKind: zba
+  abutters:
+    strategyKey: me.adjacent_buffer.v1
+    resolverKey: me.recipients.v1
+    roles: [applicant, abutter_owner, planning_body, governing_body]
+    conditionalRoles: []
+  noticeRequirementKeys: [me.boa.notice.parties, town.boa.notice.abutters]
+  requiredSubsteps:
+    - state: under_review
+      key: hearing
+  directIssueAllowed: false
+  hearing: required
+  recordingRequired: true
+  appealRights: ""
+  lifecycleKey: me.board_of_appeals
+- key: me.boa_admin_appeal
+  label: Administrative appeal
+  mandatoryRuleKeys:
+    - town.boa.notice_days
+    - me.boa.hearing_notice
+    - me.boa.delivery_due
+    - me.appeal.boa_reconsideration
+    - me.appeal.boa_court
+    - me.appeal.boa_court_after_reconsideration
+    - me.appeal.boa_court_after_planning_board
+    - me.boa.variance_recorded
+  boardKind: zba
+  abutters:
+    strategyKey: me.adjacent_buffer.v1
+    resolverKey: me.recipients.v1
+    roles: [applicant, abutter_owner, planning_body, governing_body]
+    conditionalRoles: []
+  noticeRequirementKeys: [me.boa.notice.parties, town.boa.notice.abutters]
+  requiredSubsteps:
+    - state: under_review
+      key: hearing
+  directIssueAllowed: false
+  hearing: required
+  recordingRequired: false
+  appealRights: ""
+  lifecycleKey: me.board_of_appeals
+- key: me.enforcement_land_use
+  label: Land use enforcement
+  mandatoryRuleKeys: [me.enf.penalty, me.boa.variance_recorded]
+  boardKind: null
+  abutters: null
+  noticeRequirementKeys: []
+  requiredSubsteps: []
+  directIssueAllowed: false
+  hearing: required
+  recordingRequired: false
+  appealRights: ""
+- key: me.enforcement_shoreland
+  label: Shoreland enforcement
+  mandatoryRuleKeys: [me.enf.cure, me.enf.cure_period, me.enf.penalty, me.boa.variance_recorded]
+  boardKind: null
+  abutters: null
+  noticeRequirementKeys: []
+  requiredSubsteps: []
+  directIssueAllowed: false
+  hearing: required
+  recordingRequired: false
+  appealRights: ""
+- key: me.enforcement_plumbing
+  label: Plumbing enforcement
+  mandatoryRuleKeys: [me.enf.penalty, me.boa.variance_recorded]
+  boardKind: null
+  abutters: null
+  noticeRequirementKeys: []
+  requiredSubsteps: []
+  directIssueAllowed: false
+  hearing: required
+  recordingRequired: false
+  appealRights: ""

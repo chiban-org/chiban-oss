@@ -1,0 +1,99 @@
+- id: me.starter.demolition
+  version: 2
+  form:
+    key: dem-form
+    label: Demolition permit application
+    fields:
+      - key: description
+        label: Description of the work
+        type: textarea
+        required: true
+      - key: structure
+        label: Structure to be removed
+        type: text
+        required: true
+      - key: is_owner
+        label: Are you the property owner?
+        type: select
+        required: false
+        options:
+          - value: yes
+            label: Yes
+          - value: no
+            label: No
+  feeSchedule:
+    key: dem-fees
+    lines:
+      - code: demolition
+        label: Demolition permit fee
+        due: at_approval
+        expr:
+          op: flat
+          cents: 0
+        townSets: true
+  conditionLibrary:
+    key: dem-conditions
+    conditions:
+      - code: UTILITIES
+        text: Utility disconnections confirmed before demolition
+        blocksIssuance: true
+  checklists: []
+  templates:
+    - key: dem-permit
+      label: Demolition permit
+      kind: permit
+      body: "{{town.name}} Demolition permit {{application.number}}. Parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Owner {{parcel.ownerName}}. Issued {{application.issuedOn}}, expires {{application.expiresOn}}. Fees: {{fees.totalFormatted}}."
+    - key: dem-denial
+      label: Demolition permit denial letter
+      kind: letter
+      body: |-
+        {{town.name}}
+
+        Dear {{party.applicant.name}}:
+
+        Your application {{application.number}}, demolition permit, for parcel {{parcel.displayId}}, {{parcel.siteAddress}}, is denied.
+
+        The reasons for the denial are: ____
+
+        Please ask the town office how this decision may be appealed and the time allowed to appeal.
+  applicationType:
+    key: DEM
+    label: Demolition permit
+    prefix: DEM
+    classification: me.demolition_permit
+    formKey: dem-form
+    feeScheduleKey: dem-fees
+    conditionLibraryKey: dem-conditions
+    checklistKeys: []
+    templateKeys: [dem-permit, dem-denial]
+    payTiming: at_approval
+    attestationText: I attest that the information in this application is true and complete, and that I am the owner of the property or the owner’s authorized agent.
+    bindings: [town.permit.validity, town.permit.expiration, me.boa.variance_recorded]
+    workflow:
+      switches:
+        me.direct_issue: false
+      reviewRequired: false
+      substeps: []
+      closesOn: expiration
+    documents:
+      - key: demolition_site_sketch
+        label: Site sketch showing the structure to be removed
+        stage: to_file
+        waivable: false
+      - key: owner_authorization_letter
+        label: Owner authorization
+        stage: to_file
+        waivable: false
+        help: A signed letter from the owner allowing you to apply.
+        requiredIf:
+          field: is_owner
+          op: equals
+          value: no
+      - key: utility_disconnects
+        label: Utility disconnect confirmations
+        stage: before_issue
+        waivable: false
+      - key: disposal_destination
+        label: Where the demolition debris will go
+        stage: before_issue
+        waivable: false

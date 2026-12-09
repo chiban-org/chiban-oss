@@ -1,0 +1,13 @@
+dayCounting:
+  citation: M.R. Civ. P. 6(a); 1 MRSA §71(12)
+businessDays:
+  citation: M.R. Civ. P. 6(a); 1 MRSA §71(12)
+rollForward:
+  scope: after_filing_windows
+  citation: M.R. Civ. P. 6(a); 1 MRSA §71(12)
+beforeDirection:
+  move: stay
+  citation: M.R. Civ. P. 6(a); 1 MRSA §71(12)
+shortPeriod:
+  underDays: null
+  citation: M.R. Civ. P. 6(a); 1 MRSA §71(12)

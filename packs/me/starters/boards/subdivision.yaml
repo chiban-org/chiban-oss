@@ -1,0 +1,245 @@
+- id: me.starter.pb_subdivision
+  version: 2
+  form:
+    key: sub-form
+    label: Subdivision application
+    fields:
+      - key: project_description
+        label: Project description
+        type: textarea
+        required: true
+      - key: applicant_name
+        label: Applicant name
+        type: text
+        required: true
+      - key: applicant_mailing_address
+        label: Applicant mailing address
+        type: textarea
+        required: true
+      - key: is_owner
+        label: Are you the property owner?
+        type: select
+        required: false
+        options:
+          - value: yes
+            label: Yes
+          - value: no
+            label: No
+      - key: owner_authorization
+        label: The owner has authorized this application
+        type: checkbox
+        required: false
+        showIf:
+          field: is_owner
+          op: not_equals
+          value: yes
+        requireIf:
+          field: is_owner
+          op: not_equals
+          value: yes
+      - key: lot_count
+        label: Number of lots
+        type: integer
+        required: true
+        significanceFact: true
+        validation:
+          min: 1
+      - key: dwelling_unit_count
+        label: Number of dwelling units
+        type: integer
+        required: false
+        validation:
+          min: 0
+      - key: total_acreage
+        label: Total acreage
+        type: decimal
+        required: true
+  feeSchedule:
+    key: sub-fees
+    lines:
+      - code: application
+        label: Application fee
+        due: at_intake
+        expr:
+          op: flat
+          cents: 0
+        townSets: true
+      - code: receipt_notice
+        label: Receipt notice mailed to abutters
+        due: at_notice
+        townSets: true
+        expr:
+          op: per_unit
+          source:
+            kind: count_of
+            what: abutters_on_issued_list
+          centsPerUnit: 0
+  conditionLibrary:
+    key: sub-conditions
+    conditions:
+      - code: CONDITIONS_MET
+        text: Conditions of approval completed
+        blocksIssuance: false
+  checklists: []
+  templates:
+    - key: sub-hearing-notice
+      label: Subdivision hearing notice
+      kind: hearing_notice
+      body: |-
+        {{town.name}}
+
+        {{notice.recipientName}}
+
+        {{notice.recipientAddress}}
+
+        Notice of {{hearing.kindPhrase}}
+
+        Date of this notice: {{notice.issuedOn}}
+
+        The {{board.name}} will hold a {{hearing.kindPhrase}} on {{meeting.date}} at {{meeting.time}}, {{meeting.location}}, on {{application.typeLabel}} {{application.number}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}.
+
+        This notice is mailed to the applicant and published in the newspaper, and is posted at the town office and on the town website. Anyone interested may speak at the hearing. The application may be reviewed at the town office.
+    - key: sub-notice-of-decision
+      label: Subdivision notice of decision
+      kind: notice_of_decision
+      body: |-
+        {{town.name}}
+
+        Notice of decision of the {{board.name}} on {{application.typeLabel}} {{application.number}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}.
+
+        Decision: {{decision.outcome}}, voted {{decision.votedOn}}.
+
+        Findings of fact: {{decision.findings}}
+
+        {{decision.conditionsSection}}
+
+        {{decision.reasonsSection}}
+
+        {{decision.appealRights}}
+
+        {{signer.planning_board_chair.name}}, {{signer.planning_board_chair.title}}
+    - key: sub-decision-letter
+      label: Subdivision decision letter
+      kind: decision_letter
+      body: |-
+        {{town.name}}
+
+        Dear {{party.applicant.name}}:
+
+        On {{decision.votedOn}} the {{board.name}} voted on {{application.typeLabel}} {{application.number}} for {{parcel.siteAddress}}. The decision is: {{decision.outcome}}.
+
+        Findings of fact: {{decision.findings}}
+
+        {{decision.conditionsSection}}
+
+        {{decision.reasonsSection}}
+
+        {{decision.appealRights}}
+
+        {{signer.planning_board_chair.name}}, {{signer.planning_board_chair.title}}
+    - key: sub-decision
+      label: Subdivision decision notice letter
+      kind: letter
+      body: "{{town.name}} notice of decision on {{application.typeLabel}} {{application.number}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}. Conditions: {{conditions.list}}."
+    - key: sub-receipt
+      label: Subdivision dated receipt
+      kind: letter
+      body: |-
+        {{town.name}}
+
+        Dated receipt for a subdivision application
+
+        To {{party.applicant.name}}:
+
+        The {{town.name}} Planning Board has received subdivision application {{application.number}}, {{project.title}}, for parcel {{parcel.displayId}}, {{parcel.siteAddress}}.
+
+        Date received: ____
+
+        This dated receipt is given under 30-A MRSA §4403(3)(A). Under 30-A MRSA §4403(3)(B), the board will notify you in writing within 30 days of receiving the application whether it is complete or what additional material is needed.
+    - key: sub-receipt-notice
+      label: Subdivision receipt notice
+      kind: letter
+      body: |-
+        {{town.name}}
+
+        Notice of a subdivision application
+
+        The {{town.name}} Planning Board has received an application for subdivision approval. This notice is mailed under 30-A MRSA §4403(3)(A) to the owners of abutting property and to the clerk and the reviewing authority of each municipality that abuts or includes any portion of the subdivision.
+
+        Application: {{application.number}}, {{project.title}}
+
+        Applicant: {{party.applicant.name}}
+
+        Location of the proposed subdivision: parcel {{parcel.displayId}}, {{parcel.siteAddress}}
+
+        General description of the project: ____
+
+        The application may be reviewed at the town office.
+  applicationType:
+    key: SUB
+    label: Subdivision
+    prefix: SUB
+    classification: me.pb_subdivision
+    formKey: sub-form
+    feeScheduleKey: sub-fees
+    conditionLibraryKey: sub-conditions
+    checklistKeys: []
+    templateKeys:
+      - sub-hearing-notice
+      - sub-notice-of-decision
+      - sub-decision-letter
+      - sub-decision
+      - sub-receipt
+      - sub-receipt-notice
+    payTiming: at_intake
+    attestationText: I attest that the information in this application is true and complete, and that I am the owner of the property or the owner’s authorized agent.
+    bindings:
+      - me.pb.completeness
+      - me.pb.hearing_window
+      - me.pb.decision_no_hearing
+      - me.pb.decision_after_hearing
+      - town.pb.receipt_notice_days
+      - me.pb.receipt_notice
+      - me.pb.hearing_notice_first
+      - town.pb.second_publication_days
+      - me.pb.hearing_notice_second
+      - town.pb.applicant_notice_days
+      - me.pb.applicant_notice_lead
+      - me.appeal.board_court_final
+      - me.appeal.board_court_denial
+      - me.appeal.significant_final
+      - me.appeal.significant_denial
+      - me.boa.variance_recorded
+    workflow:
+      substeps:
+        - state: submitted
+          key: filed
+          label: Filed
+        - state: submitted
+          key: acceptance_scheduled
+          label: Completeness review set
+        - state: under_review
+          key: hearing
+          label: Hearing
+        - state: under_review
+          key: deliberation
+          label: Deliberation
+        - state: decided
+          key: conditions_precedent
+          label: Conditions precedent
+      closesOn: staff_closes
+    documents:
+      - key: subdivision_plan
+        label: Subdivision plan
+        stage: to_file
+        waivable: false
+      - key: deed
+        label: Copy of the deed
+        stage: to_file
+        waivable: false
+      - key: state_permits
+        label: State or federal permits the project needs
+        stage: before_decision
+        waivable: false
+        stateOrFederalPermit: true
+        optional: true

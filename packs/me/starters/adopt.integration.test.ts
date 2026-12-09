@@ -1,11 +1,12 @@
 import { ME_PACK } from '@packs/me'
-import { ME_STARTERS } from '@packs/me/starters'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { adoptStarter } from '@/features/config/adoptStarter'
 import { pinCurrent } from '@/features/config/bindings'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { seedParcelWorld, staffActor } from '@/test/parcels'
+
+const ME_STARTERS = ME_PACK.starters
 
 const signal = new AbortController().signal
 let handle: TestDb
