@@ -68,7 +68,7 @@ async function enforcementCase(on: string): Promise<CaseRef> {
   return { kind: 'enforcement_case', id: opened.value.caseId }
 }
 
-async function declaredCurative(on: string): Promise<void> {
+async function declaredCurative(on: string): Promise<CaseRef> {
   const opened = await postAction(
     handle.db,
     world.admin,
@@ -98,6 +98,7 @@ async function declaredCurative(on: string): Promise<void> {
       at(on),
     ),
   ).toMatchObject({ ok: true })
+  return town
 }
 
 async function holdKinds(ref: CaseRef): Promise<string[]> {
@@ -109,6 +110,23 @@ describe('a town case hold that reaches enforcement cases', () => {
     const existing = await enforcementCase('2027-03-02')
     await declaredCurative('2027-04-01')
     expect(await holdKinds(existing)).toEqual([XX_CURATIVE_MORATORIUM])
+  })
+
+  it('releases the enforcement cases it held when the amendment is adopted', async () => {
+    const existing = await enforcementCase('2027-03-02')
+    const town = await declaredCurative('2027-04-01')
+    const later = await enforcementCase('2027-04-20')
+    expect(
+      await submitPanelForm(
+        handle.db,
+        world.staff,
+        town,
+        'adopt_amendment',
+        { acted_on: '2027-06-01' },
+        at('2027-06-01'),
+      ),
+    ).toMatchObject({ ok: true })
+    expect([await holdKinds(existing), await holdKinds(later)]).toEqual([[], []])
   })
 
   it('holds an enforcement case opened after the town case moved', async () => {

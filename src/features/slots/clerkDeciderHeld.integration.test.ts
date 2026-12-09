@@ -27,7 +27,7 @@ vi.mock('@/features/storage/objectStore', async (importOriginal) => ({
 
 const signal = new AbortController().signal
 
-const CLERK_THEN_PROVIDER: StatePack = {
+const TOWN_THEN_PROVIDER: StatePack = {
   ...XX_PARTY_SLOTS,
   manifest: {
     ...XX_PARTY_SLOTS.manifest,
@@ -37,7 +37,9 @@ const CLERK_THEN_PROVIDER: StatePack = {
         : {
             ...l,
             transitions: l.transitions.map((t) =>
-              t.key === 'plan_review' ? { ...t, actors: ['town_clerk', XX_PRIVATE_REVIEW] } : t,
+              t.key === 'plan_review'
+                ? { ...t, actors: ['town_clerk', 'official', XX_PRIVATE_REVIEW] }
+                : t,
             ),
           },
     ),
@@ -72,7 +74,7 @@ async function underReview(): Promise<CaseRef> {
   return { kind: 'application', id: made.applicationId }
 }
 
-async function clerkReview(on: string) {
+async function reservedReview(on: string, actor: 'town_clerk' | 'official') {
   const row = await loadCaseRow(handle.db, permit)
   return await handle.db.transaction((tx) =>
     runMove(
@@ -83,7 +85,7 @@ async function clerkReview(on: string) {
         expectedRowVersion: row?.rowVersion ?? 0,
         payload: { acted_on: on },
         effectiveOn: on as CivilDate,
-        decidedBy: { kind: 'reserved', actor: 'town_clerk' },
+        decidedBy: { kind: 'reserved', actor },
         recordedBy: world.staff,
       },
       signal,
@@ -94,7 +96,7 @@ async function clerkReview(on: string) {
 
 beforeEach(async () => {
   handle = await makeTestDb()
-  world = await setupAppLifecycleWorld(handle.db, CLERK_THEN_PROVIDER)
+  world = await setupAppLifecycleWorld(handle.db, TOWN_THEN_PROVIDER)
   permit = await underReview()
 })
 
@@ -103,12 +105,9 @@ afterEach(async () => {
   await handle.drop()
 })
 
-describe('a clerk move whose slot an elected private provider holds', () => {
-  it('admits the clerk while no party holds the slot', async () =>
-    expect(await clerkReview('2027-03-04')).toMatchObject({ ok: true }))
-
-  it('refuses the clerk once the owner elects a private provider', async () => {
-    const elected = await submitPanelForm(
+async function elected(): Promise<void> {
+  expect(
+    await submitPanelForm(
       handle.db,
       world.staff,
       permit,
@@ -121,8 +120,27 @@ describe('a clerk move whose slot an elected private provider holds', () => {
         party_email: 'provider@reviewers.example',
       },
       at('2027-03-05'),
-    )
-    expect(elected).toMatchObject({ ok: true })
-    expect(await clerkReview('2027-03-10')).toEqual({ ok: false, error: 'forbidden' })
+    ),
+  ).toMatchObject({ ok: true })
+}
+
+describe('a clerk move whose slot an elected private provider holds', () => {
+  it('admits the clerk while no party holds the slot', async () =>
+    expect(await reservedReview('2027-03-04', 'town_clerk')).toMatchObject({ ok: true }))
+
+  it('refuses the clerk once the owner elects a private provider', async () => {
+    await elected()
+    expect(await reservedReview('2027-03-10', 'town_clerk')).toEqual({
+      ok: false,
+      error: 'forbidden',
+    })
+  })
+
+  it('refuses a reserved official once the owner elects a private provider', async () => {
+    await elected()
+    expect(await reservedReview('2027-03-10', 'official')).toEqual({
+      ok: false,
+      error: 'forbidden',
+    })
   })
 })
