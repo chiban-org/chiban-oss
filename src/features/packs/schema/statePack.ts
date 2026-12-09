@@ -153,11 +153,11 @@ export interface StatePack {
   classificationKeys: readonly string[]
   starters: readonly StarterBundle[]
   inspectionSettingsDefault: InspectionSettingsBody
-  holidays(year: number): PackHoliday[]
+  holidays: (year: number) => PackHoliday[]
   counting: CountingPolicy
   countingProfiles?: Readonly<Record<string, CountingPolicy>>
   licenseTypes: readonly LicenseTypeGroup[]
-  defaultLicenseType(applicationTypeKey: string): string | null
+  defaultLicenseType: (applicationTypeKey: string) => string | null
   licenseLookup: LicenseLookup | null
   rtkExemptions: readonly RtkExemption[]
   appealRoutes: readonly AppealRoute[]

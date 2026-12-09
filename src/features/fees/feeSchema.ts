@@ -99,56 +99,56 @@ export type FeeShare = z.infer<typeof FeeShareSchema>
 export const FEE_STAGES = ['at_intake', 'at_approval', 'at_renewal', 'at_notice'] as const
 export type FeeStage = (typeof FEE_STAGES)[number]
 
-export const FeeScheduleBodySchema = z
-  .object({
-    key: z.string().min(1),
-    label: z.string().optional(),
-    lines: z
-      .array(
-        z.object({
-          code: z.string().trim().min(1),
-          label: z.string().trim().min(1),
-          expr: FeeExprSchema,
-          due: z.enum(FEE_STAGES),
-          townSets: z.literal(true).optional(),
-          shares: z.array(FeeShareSchema).min(1).optional(),
-        }),
-      )
-      .min(1),
-  })
-  .superRefine((body, ctx) => {
-    const codes = new Set<string>()
-    body.lines.forEach((line, i) => {
-      if (codes.has(line.code)) {
-        ctx.addIssue({ code: 'custom', path: ['lines', i, 'code'], message: 'duplicate fee code' })
-      }
-      codes.add(line.code)
-      const shared = line.shares?.reduce((sum, share) => sum + share.basisPoints, 0)
-      if (shared !== undefined && shared !== SHARES_WHOLE) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['lines', i, 'shares'],
-          message: `Fee line ${line.code} shares add up to ${shared} basis points, not ${SHARES_WHOLE}.`,
-        })
-      }
-    })
-    const order = lineOrder(body.lines)
-    if (!order.ok) {
-      const issue = lineOrderIssue(order.error)
-      const index = Math.max(
-        0,
-        body.lines.findIndex((l) => l.code === issue.line),
-      )
-      ctx.addIssue({ code: 'custom', path: ['lines', index, 'expr'], message: issue.message })
+export const FeeScheduleBodyShape = z.object({
+  key: z.string().min(1),
+  label: z.string().optional(),
+  lines: z
+    .array(
+      z.object({
+        code: z.string().trim().min(1),
+        label: z.string().trim().min(1),
+        expr: FeeExprSchema,
+        due: z.enum(FEE_STAGES),
+        townSets: z.literal(true).optional(),
+        shares: z.array(FeeShareSchema).min(1).optional(),
+      }),
+    )
+    .min(1),
+})
+
+export const FeeScheduleBodySchema = FeeScheduleBodyShape.superRefine((body, ctx) => {
+  const codes = new Set<string>()
+  body.lines.forEach((line, i) => {
+    if (codes.has(line.code)) {
+      ctx.addIssue({ code: 'custom', path: ['lines', i, 'code'], message: 'duplicate fee code' })
     }
-    for (const issue of restrictionFeeLineIssues(body.lines, activePack().restrictionFee)) {
+    codes.add(line.code)
+    const shared = line.shares?.reduce((sum, share) => sum + share.basisPoints, 0)
+    if (shared !== undefined && shared !== SHARES_WHOLE) {
       ctx.addIssue({
         code: 'custom',
-        path: ['lines', issue.index, issue.field],
-        message: issue.message,
+        path: ['lines', i, 'shares'],
+        message: `Fee line ${line.code} shares add up to ${shared} basis points, not ${SHARES_WHOLE}.`,
       })
     }
   })
+  const order = lineOrder(body.lines)
+  if (!order.ok) {
+    const issue = lineOrderIssue(order.error)
+    const index = Math.max(
+      0,
+      body.lines.findIndex((l) => l.code === issue.line),
+    )
+    ctx.addIssue({ code: 'custom', path: ['lines', index, 'expr'], message: issue.message })
+  }
+  for (const issue of restrictionFeeLineIssues(body.lines, activePack().restrictionFee)) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['lines', issue.index, issue.field],
+      message: issue.message,
+    })
+  }
+})
 export type FeeScheduleBody = z.infer<typeof FeeScheduleBodySchema>
 
 export function exprFieldRefs(expr: FeeExpr): string[] {
