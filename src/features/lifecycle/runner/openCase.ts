@@ -5,6 +5,7 @@ import { refreshDisclosure } from '@/features/disclosure/refresh'
 import { type CaseRef, PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { auditFiling } from '@/features/lifecycle/kinds/applicationOutcome'
 import { CASE_KIND_HOOKS } from '@/features/lifecycle/kinds/registry'
+import { linkToTownCases } from '@/features/lifecycle/links/townMembership'
 import { pinnedLifecycle, stateOf } from '@/features/lifecycle/pinnedLifecycle'
 import { lockCaseRow, writeCaseState } from '@/features/lifecycle/store/caseRow'
 import { appendCaseEvents } from '@/features/lifecycle/store/events'
@@ -72,6 +73,9 @@ export async function openCase(
   const opened = await hook.open?.(tx, input.case, { onDate: input.onDate, actor }, signal)
   if (opened !== undefined && !opened.ok) return opened
   await pinSlotsAtFiling(tx, input.case, input.onDate, signal)
+  if (input.case.kind !== 'application') {
+    await linkToTownCases(tx, input.case, input.onDate, signal)
+  }
   const lifecycle = pinnedLifecycle(loadPack(), row.lifecycleKey, row.lifecycleVersion)
   const initial = stateOf(lifecycle, lifecycle.initial).category
   const rowVersion = row.rowVersion + 1
