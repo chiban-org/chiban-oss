@@ -35,7 +35,7 @@ function isPackCode(value: unknown): value is PackCode {
   )
 }
 
-async function packCodeOf(dir: string): Promise<PackCode | null> {
+export async function packCodeOf(dir: string): Promise<PackCode | null> {
   const file = path.join(dir, 'code.ts')
   if (!existsSync(file)) return null
   const loaded = (await import(/* @vite-ignore */ pathToFileURL(file).href)) as {
