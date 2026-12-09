@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { eq, sql } from 'drizzle-orm'
 import type { DbOrTx } from '@/db/client'
-import { documentVersions, fileDeletions, files } from '@/db/schema'
+import { documentVersions, fileDeletions, files, heldComplaints } from '@/db/schema'
 import { withFileLock } from '@/features/files/fileLock'
 import { type AllowedType, SNIFF_BYTES, sniffMatches } from '@/features/files/sniff'
 import { isPreconditionFailure, type ObjectStore } from '@/features/storage/objectStore'
@@ -124,5 +124,9 @@ export async function fileReferenceCount(
     .select({ n: sql<number>`count(*)::int` })
     .from(documentVersions)
     .where(eq(documentVersions.fileSha256, sha256))
-  return row?.n ?? 0
+  const [held] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(heldComplaints)
+    .where(sql`${sha256} = any(${heldComplaints.photoSha256s})`)
+  return (row?.n ?? 0) + (held?.n ?? 0)
 }

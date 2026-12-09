@@ -1888,6 +1888,33 @@ References:
 Typed references:
 - `case_id` by `case_kind`: application to `applications`, enforcement_case to `enforcement_cases`, enforcement_order to `enforcement_orders`, citation to `citations`, inspection to `inspections`, records_request to `rtk_requests`, appeal to `appeals`, project_case to `project_cases`, town_case to `town_cases`, recorded_instrument to `recorded_instruments`
 
+### held_complaints
+
+File: `data/held_complaints.ndjson`. Ordered by id.
+
+- `id`: uuid
+- `number`: text
+- `channel`: text
+- `received_on`: date
+- `location_text`: text
+- `parcel_id`: uuid
+- `area_key`: text
+- `description`: text
+- `complainant_name`: text, nullable
+- `complainant_email`: citext, nullable
+- `complainant_phone`: text, nullable
+- `photo_sha256s`: text[]
+- `created_by`: uuid, nullable
+- `case_id`: uuid, nullable
+- `complaint_id`: uuid, nullable
+- `opened_on`: date, nullable
+- `created_at`: timestamp with time zone
+
+References:
+- `parcel_id` refers to `parcels`
+- `case_id` refers to `enforcement_cases`
+- `complaint_id` refers to `complaints`
+
 ### historical_records
 
 File: `data/historical_records.ndjson`. Ordered by id.

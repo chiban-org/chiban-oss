@@ -4,6 +4,7 @@ import type { Spec } from '@/features/export/entities'
 export const ENFORCEMENT_SPECS: Spec[] = [
   { table: t.enforcementCases },
   { table: t.complaints },
+  { table: t.heldComplaints },
   { table: t.enforcementNotes },
   { table: t.violationFindings },
   { table: t.violationNotices },

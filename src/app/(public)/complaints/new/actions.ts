@@ -13,7 +13,7 @@ import {
   takeComplaintAllowance,
 } from '@/features/enforcement/complaintLimits'
 import type { CleanPhoto } from '@/features/enforcement/complaintPhotos'
-import { MAX_COMPLAINT_CHARS, recordComplaint } from '@/features/enforcement/complaints'
+import { MAX_COMPLAINT_CHARS, submitComplaint } from '@/features/enforcement/complaints'
 import { optionalEmail } from '@/features/input/optionalEmail'
 import { optionalPhone, optionalText, requiredText } from '@/features/input/schemas'
 import { getObjectStore } from '@/features/storage/objectStore'
@@ -65,7 +65,7 @@ export async function submitComplaintAction(formData: FormData): Promise<ActionR
   }
   const v = fields.value
   const parcelId = await parcelForLocation(db, v.locationText, signal)
-  const result = await recordComplaint(
+  const result = await submitComplaint(
     db,
     null,
     {
@@ -77,9 +77,7 @@ export async function submitComplaintAction(formData: FormData): Promise<ActionR
       ...(v.phone === null ? {} : { phone: v.phone }),
       ...(parcelId === undefined ? {} : { parcelId }),
     },
-    signal,
-    new Date(),
-    { store: getObjectStore(), photos },
+    { signal, attachments: { store: getObjectStore(), photos } },
   )
   if (!result.ok) return { ok: false, error: 'The report could not be saved. Try again.' }
   const reply = v.email === null && v.phone === null ? 'none' : 'contact'

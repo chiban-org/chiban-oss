@@ -18,10 +18,12 @@ import {
   readCasesView,
 } from '@/features/enforcement/caseListParams'
 import { listCaseQueue } from '@/features/enforcement/caseQueue'
+import { listHeldComplaints } from '@/features/enforcement/heldComplaints'
 import { mayOpen } from '@/features/staffNav/navItems'
 import { loadNavViewer } from '@/features/staffNav/viewer'
 import { townToday } from '@/features/town/today'
 import { requireStaffContext } from '@/server/requireStaff'
+import { HeldComplaints } from './HeldComplaints'
 import { NewCaseForms } from './NewCaseForms'
 
 export const metadata: Metadata = { title: 'Code enforcement' }
@@ -54,6 +56,7 @@ export default async function EnforcementQueuePage({
     caseListFacets(ctx.db, ctx.actor, { filters }, today, ctx.signal, dueIndex),
     hasCapability(ctx.db, ctx.actor.userId, 'enforcement.manage', ctx.signal),
   ])
+  const held = canManage ? await listHeldComplaints(ctx.db, ctx.actor, ctx.signal) : []
   const links = sortLinks(CASES_PATH, params, CASE_SORT, sort)
   const clear = clearHref(CASES_PATH, params, CASE_FILTER_PARAMS)
   const pageLink = (offset: number | null) =>
@@ -81,6 +84,7 @@ export default async function EnforcementQueuePage({
         prevHref={pageLink(queue.prevOffset)}
         nextHref={pageLink(queue.nextOffset)}
       />
+      <HeldComplaints rows={held} />
     </main>
   )
 }

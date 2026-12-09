@@ -11,7 +11,8 @@ import {
   setCaseParcel,
 } from '@/features/enforcement/caseParcel'
 import { closeCase, moveEnforcementCase, openEnforcementCase } from '@/features/enforcement/cases'
-import { recordComplaint } from '@/features/enforcement/complaints'
+import { submitComplaint } from '@/features/enforcement/complaints'
+import { openCaseFromHeldComplaint } from '@/features/enforcement/heldComplaints'
 import { REPEAT_SUBMIT_WINDOW_SECONDS } from '@/features/enforcement/openCaseReuse'
 import { displayIdsFor } from '@/features/parcels/displayId'
 import type { ActionResult } from '@/server/actionRunner'
@@ -22,6 +23,7 @@ import {
   CASE_MOVE_FORM,
   closeCaseForm,
   OPEN_CASE_FORM,
+  OPEN_HELD_COMPLAINT_FORM,
   SET_CASE_PARCEL_FORM,
   STAFF_COMPLAINT_FORM,
 } from './caseForms'
@@ -30,6 +32,9 @@ import { settled } from './enforcementResult'
 const PARCEL_FIELD = { parcel_not_found: 'parcelRef', parcel_ambiguous: 'parcelRef' }
 
 const NO_LOCATION = 'Enter where the property is, or pick a parcel.'
+
+const COMPLAINT_HELD =
+  'Complaint recorded. The parcel is in an area where the town does not take enforcement cases, so it is held for staff below the case list.'
 
 interface Place {
   locationText: string
@@ -102,6 +107,21 @@ export async function openCaseAction(formData: FormData): Promise<ActionResult> 
   return result
 }
 
+export async function openHeldComplaintAction(formData: FormData): Promise<ActionResult> {
+  const outcome: { caseId?: string } = {}
+  const result = await runStaffForm(
+    formData,
+    OPEN_HELD_COMPLAINT_FORM,
+    async ({ db, actor, signal }, input) => {
+      const opened = await openCaseFromHeldComplaint(db, actor, input, signal)
+      if (opened.ok) outcome.caseId = opened.value.caseId
+      return settled(opened, 'Case opened.')
+    },
+  )
+  if (result.ok && outcome.caseId !== undefined) redirect(`/staff/enforcement/${outcome.caseId}`)
+  return result
+}
+
 export async function setCaseParcelAction(formData: FormData): Promise<ActionResult> {
   return await runStaffForm(formData, SET_CASE_PARCEL_FORM, async ({ db, actor, signal }, input) =>
     settled(await setCaseParcel(db, actor, input, signal), 'Parcel linked.', PARCEL_FIELD),
@@ -117,7 +137,7 @@ export async function staffComplaintAction(formData: FormData): Promise<ActionRe
       const place = await placeFor(db, input, signal)
       if (!place.ok) return placeRefusal(place.error)
       const { locationText, parcelId } = place.value
-      const recorded = await recordComplaint(
+      const recorded = await submitComplaint(
         db,
         actor,
         {
@@ -129,10 +149,11 @@ export async function staffComplaintAction(formData: FormData): Promise<ActionRe
           ...(input.phone === null ? {} : { phone: input.phone }),
           ...(input.email === null ? {} : { email: input.email }),
         },
-        signal,
+        { signal },
       )
-      if (recorded.ok) outcome.caseId = recorded.value.caseId
-      return settled(recorded, 'Complaint recorded.')
+      if (recorded.ok && recorded.value.caseId !== null) outcome.caseId = recorded.value.caseId
+      const held = recorded.ok && recorded.value.heldComplaintId !== null
+      return settled(recorded, held ? COMPLAINT_HELD : 'Complaint recorded.')
     },
   )
   if (result.ok && outcome.caseId !== undefined) redirect(`/staff/enforcement/${outcome.caseId}`)

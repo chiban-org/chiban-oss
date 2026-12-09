@@ -29,4 +29,11 @@ export const CITATION_TOP_UPS: { table: string; statement: ReturnType<typeof sql
         '{"ruleKey":"coverage.appeal","due":"2027-05-13"}'::jsonb, gen_random_uuid()
       from citation_hearings limit 1`,
   },
+  {
+    table: 'held_complaints',
+    statement: sql`insert into held_complaints (number, channel, received_on, location_text, parcel_id, area_key, description, photo_sha256s, case_id, opened_on)
+      select 'CP-2027-9999', 'public_named', '2027-03-01', '1 Coverage Way', c.parcel_id, 'coverage.area', 'Coverage complaint',
+        array[(select sha256 from files order by sha256 limit 1)], c.id, '2027-03-02'
+      from enforcement_cases c where c.parcel_id is not null order by c.id limit 1`,
+  },
 ]

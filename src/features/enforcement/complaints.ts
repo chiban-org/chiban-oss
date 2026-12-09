@@ -8,11 +8,12 @@ import { writeAudit } from '@/features/audit/writeAudit'
 import type { Actor } from '@/features/auth/actor'
 import { requireCapability } from '@/features/authz/capabilities'
 import { openPinnedCase } from '@/features/enforcement/caseLifecycle'
-import { attachComplaintPhotos, type CleanPhoto } from '@/features/enforcement/complaintPhotos'
+import { attachComplaintPhotos } from '@/features/enforcement/complaintPhotos'
+import { type ComplaintAttachments, holdIfBarred } from '@/features/enforcement/heldComplaints'
 import { nextEnforcementNumber } from '@/features/enforcement/numbering'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { linkRecordToParcel } from '@/features/parcels/recordLinks'
-import type { ObjectStore } from '@/features/storage/objectStore'
+import { townToday } from '@/features/town/today'
 import { err, ok, type Result } from '@/types/result'
 
 export const MAX_COMPLAINT_CHARS = 5000
@@ -98,16 +99,51 @@ export async function insertComplaintWithCase(
   }
 }
 
-export async function recordComplaint(
+export interface RecordedComplaint {
+  number: string
+  complaintId: string | null
+  caseId: string | null
+  heldComplaintId: string | null
+}
+
+function auditActorOf(channel: string, actor: Actor | null) {
+  return channel === 'staff_entry' && actor !== null
+    ? { kind: 'user' as const, userId: actor.userId }
+    : { kind: 'system' as const, job: 'enforcement.public_complaint' }
+}
+
+async function recordWithCase(
+  tx: Tx,
+  complaint: NewComplaint,
+  run: { now: Date; signal: AbortSignal; attachments?: ComplaintAttachments | undefined },
+): Promise<RecordedComplaint & { complaintId: string; caseId: string }> {
+  const created = await insertComplaintWithCase(tx, complaint, run.now, run.signal)
+  if (run.attachments !== undefined && run.attachments.photos.length > 0) {
+    await attachComplaintPhotos(
+      tx,
+      run.attachments.store,
+      {
+        caseId: created.caseId,
+        photos: run.attachments.photos,
+        actor: { kind: 'system', job: 'enforcement.public_complaint' },
+      },
+      run.signal,
+    )
+  }
+  return {
+    number: created.number,
+    complaintId: created.complaintId,
+    caseId: created.caseId,
+    heldComplaintId: null,
+  }
+}
+
+async function validated(
   db: Db,
   actor: Actor | null,
   input: ComplaintInput,
   signal: AbortSignal,
-  now: Date = new Date(),
-  attachments?: { store: ObjectStore; photos: CleanPhoto[] },
-): Promise<
-  Result<{ complaintId: string; number: string; caseId: string }, 'forbidden' | 'invalid'>
-> {
+): Promise<Result<NewComplaint, 'forbidden' | 'invalid'>> {
   signal.throwIfAborted()
   const parsed = ComplaintSchema.safeParse(input)
   if (!parsed.success) return err('invalid')
@@ -117,48 +153,88 @@ export async function recordComplaint(
     const allowed = await requireCapability(db, actor.userId, 'enforcement.manage', signal)
     if (!allowed.ok) return err('forbidden')
   }
+  return ok({
+    channel: value.channel,
+    locationText: value.locationText,
+    description: value.description,
+    parcelId: value.parcelId ?? null,
+    name: value.name ?? null,
+    email: value.email ?? null,
+    phone: value.phone ?? null,
+    createdBy: value.channel === 'staff_entry' ? (actor?.userId ?? null) : null,
+  })
+}
+
+async function auditRecorded(
+  tx: Tx,
+  who: { actor: Actor | null; channel: NewComplaint['channel'] },
+  recorded: RecordedComplaint,
+  signal: AbortSignal,
+): Promise<void> {
+  const held = recorded.heldComplaintId !== null
+  await writeAudit(
+    tx,
+    {
+      actor: auditActorOf(who.channel, who.actor),
+      action: held ? 'enforcement.complaint_held' : 'enforcement.complaint_received',
+      entityType: held ? 'held_complaint' : 'complaint',
+      entityId: recorded.heldComplaintId ?? recorded.complaintId ?? '',
+      after: { number: recorded.number, channel: who.channel, caseId: recorded.caseId },
+    },
+    signal,
+  )
+}
+
+export async function submitComplaint(
+  db: Db,
+  actor: Actor | null,
+  input: ComplaintInput,
+  run: { signal: AbortSignal; now?: Date; attachments?: ComplaintAttachments },
+): Promise<Result<RecordedComplaint, 'forbidden' | 'invalid'>> {
+  const { signal } = run
+  const complaint = await validated(db, actor, input, signal)
+  if (!complaint.ok) return complaint
+  const now = run.now ?? new Date()
   return await transactionResult(db, async (tx) => {
-    const created = await insertComplaintWithCase(
-      tx,
-      {
-        channel: value.channel,
-        locationText: value.locationText,
-        description: value.description,
-        parcelId: value.parcelId ?? null,
-        name: value.name ?? null,
-        email: value.email ?? null,
-        phone: value.phone ?? null,
-        createdBy: value.channel === 'staff_entry' ? (actor?.userId ?? null) : null,
-      },
-      now,
-      signal,
-    )
-    if (attachments !== undefined && attachments.photos.length > 0) {
-      await attachComplaintPhotos(
-        tx,
-        attachments.store,
-        {
-          caseId: created.caseId,
-          photos: attachments.photos,
-          actor: { kind: 'system', job: 'enforcement.public_complaint' },
-        },
-        signal,
-      )
+    await lockClosuresShared(tx)
+    const scope = { now, signal, attachments: run.attachments }
+    const held = await holdIfBarred(tx, complaint.value, scope)
+    const recorded: RecordedComplaint =
+      held === null
+        ? await recordWithCase(tx, complaint.value, scope)
+        : { ...held, complaintId: null, caseId: null }
+    await auditRecorded(tx, { actor, channel: complaint.value.channel }, recorded, signal)
+    return ok(recorded)
+  })
+}
+
+export async function recordComplaint(
+  db: Db,
+  actor: Actor | null,
+  input: ComplaintInput,
+  signal: AbortSignal,
+  now: Date = new Date(),
+  attachments?: ComplaintAttachments,
+): Promise<
+  Result<
+    { complaintId: string; number: string; caseId: string },
+    'forbidden' | 'invalid' | 'not_allowed_in_area'
+  >
+> {
+  const complaint = await validated(db, actor, input, signal)
+  if (!complaint.ok) return complaint
+  return await transactionResult(db, async (tx) => {
+    await lockClosuresShared(tx)
+    const today = await townToday(tx, now, signal)
+    if ((await enforcementAreaOf(tx, complaint.value.parcelId ?? null, today)).barred) {
+      return err('not_allowed_in_area')
     }
-    await writeAudit(
-      tx,
-      {
-        actor:
-          value.channel === 'staff_entry' && actor !== null
-            ? { kind: 'user', userId: actor.userId }
-            : { kind: 'system', job: 'enforcement.public_complaint' },
-        action: 'enforcement.complaint_received',
-        entityType: 'complaint',
-        entityId: created.complaintId,
-        after: { number: created.number, channel: value.channel, caseId: created.caseId },
-      },
-      signal,
-    )
-    return ok({ complaintId: created.complaintId, number: created.number, caseId: created.caseId })
+    const recorded = await recordWithCase(tx, complaint.value, { now, signal, attachments })
+    await auditRecorded(tx, { actor, channel: complaint.value.channel }, recorded, signal)
+    return ok({
+      complaintId: recorded.complaintId,
+      number: recorded.number,
+      caseId: recorded.caseId,
+    })
   })
 }

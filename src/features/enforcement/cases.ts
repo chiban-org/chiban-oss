@@ -30,6 +30,61 @@ export async function lockCase(tx: Tx, caseId: string): Promise<void> {
     .for('update')
 }
 
+export async function openCaseIn(
+  tx: Tx,
+  actor: Actor,
+  value: {
+    parcelId?: string | undefined
+    locationText: string
+    complaintIds?: string[] | undefined
+  },
+  at: { now: Date; signal: AbortSignal },
+): Promise<Result<{ caseId: string; number: string }, 'not_allowed_in_area'>> {
+  const { now, signal } = at
+  const { number, today } = await nextEnforcementNumber(tx, 'EC', now, signal)
+  const area = await enforcementAreaOf(tx, value.parcelId ?? null, today)
+  if (area.barred) return err('not_allowed_in_area')
+  const caseId = await openPinnedCase(
+    tx,
+    actor,
+    {
+      number,
+      parcelId: value.parcelId ?? null,
+      areaKey: area.areaKey,
+      locationText: value.locationText,
+      openedOn: today,
+      assignedTo: actor.userId,
+    },
+    signal,
+    now,
+  )
+  if (value.parcelId !== undefined) {
+    await linkRecordToParcel(
+      tx,
+      { recordKind: 'enforcement_case', recordId: caseId, parcelId: value.parcelId },
+      signal,
+    )
+  }
+  if (value.complaintIds !== undefined && value.complaintIds.length > 0) {
+    await tx
+      .update(complaints)
+      .set({ caseId })
+      .where(and(inArray(complaints.id, value.complaintIds), isNull(complaints.caseId)))
+  }
+  await writeAudit(
+    tx,
+    {
+      actor: { kind: 'user', userId: actor.userId },
+      action: 'enforcement.case_opened',
+      entityType: 'enforcement_case',
+      entityId: caseId,
+      after: { number, locationText: value.locationText },
+    },
+    signal,
+  )
+  return ok({ caseId, number })
+}
+
 export async function openEnforcementCase(
   db: Db,
   actor: Actor,
@@ -53,48 +108,7 @@ export async function openEnforcementCase(
       const repeated = await caseJustOpenedBy(tx, actor, value, options.reuseWithinSeconds)
       if (repeated !== null) return ok(repeated)
     }
-    const { number, today } = await nextEnforcementNumber(tx, 'EC', now, signal)
-    const area = await enforcementAreaOf(tx, value.parcelId ?? null, today)
-    if (area.barred) return err('not_allowed_in_area')
-    const caseId = await openPinnedCase(
-      tx,
-      actor,
-      {
-        number,
-        parcelId: value.parcelId ?? null,
-        areaKey: area.areaKey,
-        locationText: value.locationText,
-        openedOn: today,
-        assignedTo: actor.userId,
-      },
-      signal,
-      now,
-    )
-    if (value.parcelId !== undefined) {
-      await linkRecordToParcel(
-        tx,
-        { recordKind: 'enforcement_case', recordId: caseId, parcelId: value.parcelId },
-        signal,
-      )
-    }
-    if (value.complaintIds !== undefined && value.complaintIds.length > 0) {
-      await tx
-        .update(complaints)
-        .set({ caseId })
-        .where(and(inArray(complaints.id, value.complaintIds), isNull(complaints.caseId)))
-    }
-    await writeAudit(
-      tx,
-      {
-        actor: { kind: 'user', userId: actor.userId },
-        action: 'enforcement.case_opened',
-        entityType: 'enforcement_case',
-        entityId: caseId,
-        after: { number, locationText: value.locationText },
-      },
-      signal,
-    )
-    return ok({ caseId, number })
+    return await openCaseIn(tx, actor, value, { now, signal })
   })
 }
 

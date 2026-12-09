@@ -27,6 +27,10 @@ export const OPEN_CASE_FORM = z.object({
   parcelRef: optionalText(PARCEL, { max: 200 }),
 })
 
+export const OPEN_HELD_COMPLAINT_FORM = z.object({
+  heldComplaintId: recordId('a held complaint'),
+})
+
 export const SET_CASE_PARCEL_FORM = z.object({
   caseId: recordId('a case'),
   parcelRef: requiredText(PARCEL, { max: 200 }),

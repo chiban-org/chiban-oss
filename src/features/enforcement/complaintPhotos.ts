@@ -9,16 +9,34 @@ export interface CleanPhoto {
   type: 'image/jpeg' | 'image/png'
 }
 
-const EXTENSIONS = { 'image/jpeg': 'jpg', 'image/png': 'png' } as const
+export interface StoredPhoto {
+  sha256: string
+  contentType: string
+}
 
-export async function attachComplaintPhotos(
+const EXTENSIONS: Readonly<Record<string, string>> = { 'image/jpeg': 'jpg', 'image/png': 'png' }
+
+export async function storeComplaintPhotos(
   tx: Tx,
   store: ObjectStore,
-  input: { caseId: string; photos: CleanPhoto[]; actor: DocumentActor },
+  photos: readonly CleanPhoto[],
+  signal: AbortSignal,
+): Promise<StoredPhoto[]> {
+  const stored: StoredPhoto[] = []
+  for (const photo of photos) {
+    const { sha256 } = await storeGeneratedBytes(tx, store, photo.bytes, photo.type, signal)
+    stored.push({ sha256, contentType: photo.type })
+  }
+  return stored
+}
+
+export async function attachStoredComplaintPhotos(
+  tx: Tx,
+  input: { caseId: string; photos: readonly StoredPhoto[]; actor: DocumentActor },
   signal: AbortSignal,
 ): Promise<void> {
   for (const [index, photo] of input.photos.entries()) {
-    const stored = await storeGeneratedBytes(tx, store, photo.bytes, photo.type, signal)
+    const extension = EXTENSIONS[photo.contentType] ?? 'jpg'
     await attachDocument(
       tx,
       input.actor,
@@ -27,12 +45,26 @@ export async function attachComplaintPhotos(
         title: `Complaint photo ${index + 1}`,
         docKind: 'enforcement_photo',
         file: {
-          sha256: stored.sha256,
-          filename: `photo-${index + 1}.${EXTENSIONS[photo.type]}`,
-          contentType: photo.type,
+          sha256: photo.sha256,
+          filename: `photo-${index + 1}.${extension}`,
+          contentType: photo.contentType,
         },
       },
       signal,
     )
   }
+}
+
+export async function attachComplaintPhotos(
+  tx: Tx,
+  store: ObjectStore,
+  input: { caseId: string; photos: CleanPhoto[]; actor: DocumentActor },
+  signal: AbortSignal,
+): Promise<void> {
+  const photos = await storeComplaintPhotos(tx, store, input.photos, signal)
+  await attachStoredComplaintPhotos(
+    tx,
+    { caseId: input.caseId, photos, actor: input.actor },
+    signal,
+  )
 }

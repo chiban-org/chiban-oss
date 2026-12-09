@@ -13,6 +13,7 @@ const COPY: Record<string, string> = {
   empty: 'Enter some text.',
   invalid_transition: 'That step is not available from the current status.',
   not_allowed_in_area: ENFORCEMENT_NOT_ALLOWED_IN_AREA_COPY,
+  already_opened: 'A case was already opened from this complaint.',
   reason_required: 'Enter the reason the case is being closed.',
   finding_required:
     'Record a violation finding first. Recording it moves the case to Violation found.',
