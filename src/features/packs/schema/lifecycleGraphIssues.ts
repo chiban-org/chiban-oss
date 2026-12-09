@@ -1,3 +1,4 @@
+import { PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import type { Lifecycle, LifecycleTransition } from './lifecycle'
 import { mappedStates, TERMINAL_CATEGORIES } from './lifecycle'
 
@@ -41,8 +42,8 @@ function identityIssues(l: Lifecycle, at: string): string[] {
   return [
     ...duplicates(l.states.map((s) => s.key)).map((k) => `${at} duplicate state ${k}`),
     ...duplicates(l.transitions.map((t) => t.key)).map((k) => `${at} duplicate transition ${k}`),
-    ...(l.caseKind === 'application' && l.states.some((s) => s.key === 'draft')
-      ? [`${at} state key draft is reserved for applications before filing`]
+    ...(l.states.some((s) => s.key === PRE_FILING_STATE)
+      ? [`${at} state key ${PRE_FILING_STATE} is reserved for a case before it opens`]
       : []),
   ]
 }
