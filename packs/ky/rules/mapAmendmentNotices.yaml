@@ -1,0 +1,150 @@
+- kind: clock
+  version: 1
+  clockType: notice_lead
+  whose: board
+  startEvent: acceptance_meeting_set
+  length:
+    unit: days
+    value: 14
+  direction: before
+  extension:
+    allowed: false
+    note: The statute sets the minimum notice period.
+  waivable: false
+  overridePolicy:
+    policy: fixed
+  key: ky.ma.mail_lead
+  label: Mailed notice of a map amendment hearing
+  citation:
+    label: KRS 100.212(2)
+    url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=26728
+  consequence:
+    kind: none_stated
+    text: KRS 100.212(2) requires mailed notice at least 14 days before the hearing.
+- kind: clock
+  version: 1
+  clockType: notice_lead
+  whose: board
+  startEvent: acceptance_meeting_set
+  length:
+    unit: days
+    value: 14
+  direction: before
+  extension:
+    allowed: false
+    note: The statute sets the minimum notice period.
+  waivable: false
+  continuous: true
+  overridePolicy:
+    policy: fixed
+  key: ky.ma.sign_lead
+  label: Sign notice of a map amendment hearing
+  citation:
+    label: KRS 100.212(1)
+    url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=26728
+  consequence:
+    kind: none_stated
+    text: KRS 100.212(1) requires the sign to stand on the property for 14 days before the hearing.
+- kind: clock
+  version: 1
+  clockType: notice_lead
+  whose: board
+  startEvent: acceptance_meeting_set
+  length:
+    unit: days
+    value: 7
+  direction: before
+  extension:
+    allowed: false
+    note: The statute sets the minimum notice period.
+  waivable: false
+  overridePolicy:
+    policy: fixed
+  key: ky.ma.publication_lead
+  label: Publication of notice of a map amendment hearing
+  citation:
+    label: KRS 424.130(1)(d)
+    url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=48657
+  consequence:
+    kind: none_stated
+    text: KRS 100.211(4) requires public notice under KRS Chapter 424. A publication later than this date does not meet KRS 424.130(1)(d).
+- kind: notice_requirement
+  key: ky.ma.notice.publication
+  version: 1
+  label: Newspaper notice of the commission hearing
+  stage: before_hearing
+  overridePolicy:
+    policy: fixed
+  channel: newspaper
+  citation:
+    label: KRS 424.130(1)(d), 100.211(4)
+    url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=48657
+  recipients:
+    public: true
+  leadRuleKey: ky.ma.publication_lead
+  earliestBefore:
+    unit: days
+    value: 21
+  requiresPropertyLocation: true
+- kind: notice_requirement
+  key: ky.ma.notice.sign
+  version: 1
+  label: Sign notice of the commission hearing
+  stage: before_hearing
+  overridePolicy:
+    policy: fixed
+  channel: on_property_sign
+  citation:
+    label: KRS 100.212(1)
+    url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=26728
+  recipients:
+    public: true
+  leadRuleKey: ky.ma.sign_lead
+- kind: notice_requirement
+  key: ky.ma.notice.mail
+  version: 1
+  label: Mailed notice of the commission hearing
+  stage: before_hearing
+  overridePolicy:
+    policy: fixed
+  channel: first_class_mail
+  citation:
+    label: KRS 100.212(2), (3)
+    url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=26728
+  recipients:
+    roles: [abutter_owner, condo_association_officer, municipal_reviewing_authority]
+  leadRuleKey: ky.ma.mail_lead
+  proofMethods: [certificate_of_mailing]
+  proofMethodLabels:
+    certificate_of_mailing: Certificate of mailing signed by the commission secretary or another commission officer (KRS 100.212(2))
+- kind: notice_requirement
+  key: ky.ma.notice.council_sign
+  version: 1
+  label: Sign notice of the legislative body hearing
+  stage: before_legislative_hearing
+  overridePolicy:
+    policy: fixed
+  channel: on_property_sign
+  citation:
+    label: KRS 100.212(1)
+    url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=26728
+  recipients:
+    public: true
+  leadRuleKey: ky.ma.sign_lead
+- kind: notice_requirement
+  key: ky.ma.notice.council_mail
+  version: 1
+  label: Mailed notice of the legislative body hearing
+  stage: before_legislative_hearing
+  overridePolicy:
+    policy: fixed
+  channel: first_class_mail
+  citation:
+    label: KRS 100.212(2), (3)
+    url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=26728
+  recipients:
+    roles: [abutter_owner, condo_association_officer, municipal_reviewing_authority]
+  leadRuleKey: ky.ma.mail_lead
+  proofMethods: [certificate_of_mailing]
+  proofMethodLabels:
+    certificate_of_mailing: Certificate of mailing signed by the commission secretary or another commission officer (KRS 100.212(2))

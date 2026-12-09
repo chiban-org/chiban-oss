@@ -1,4 +1,3 @@
-import { KY_CERTIFICATE_KEY, KY_MAP_UPDATE_KEY } from '@packs/ky/rules/followUps'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { recordFollowUpFiling } from '@/features/followUps/filings'
 import { loadFollowUpsPanel } from '@/features/followUps/panelData'
@@ -22,6 +21,8 @@ import type { SuiteWorld } from '@/test/packSuite/world'
 import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
+const KY_CERTIFICATE_KEY = 'ky.lurc.certificate'
+const KY_MAP_UPDATE_KEY = 'ky.lurc.map_update'
 const d = (s: string) => s as CivilDate
 let handle: TestDb
 let world: SuiteWorld

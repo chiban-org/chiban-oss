@@ -1,0 +1,94 @@
+- key: ky.board_appeal
+  version: 1
+  caseKind: appeal
+  initial: lodged
+  states:
+    - key: lodged
+      label: Lodged
+      category: intake
+    - key: filed
+      label: Filed
+      category: open
+    - key: decided
+      label: Decided
+      category: decided
+    - key: upheld
+      label: Upheld
+      category: closed_approved
+      terminal: true
+    - key: revoked
+      label: Revoked
+      category: closed_other
+      terminal: true
+    - key: withdrawn
+      label: Withdrawn
+      category: closed_other
+      terminal: true
+  transitions:
+    - key: file
+      label: File the appeal
+      from: lodged
+      to: filed
+      action:
+        type: staff_action
+        extraFields:
+          - key: notice_received_on
+            label: Date the appellant received notice of the official's action
+            type: date
+            required: false
+      actors: [official]
+    - key: decide
+      label: Board decision on the appeal
+      from: filed
+      to: decided
+      action:
+        type: body_vote
+        outcomes: [granted, denied]
+        defeatedMotionOutcomes: [denied]
+      actors: [board_of_adjustment]
+      citation:
+        label: KRS 100.263
+        url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=26752
+      effects:
+        - type: add_decision_node
+          kind: appeals_decision
+          parent: challenge_node
+          nodeOutcomes:
+            granted: approved
+        - type: emit_on_parent
+          event: board_vote
+          link: ky.heard_as
+    - key: uphold_permit
+      label: Uphold the permit
+      from: [filed, decided]
+      to: upheld
+      action:
+        type: staff_action
+      actors: [official]
+      purpose: uphold
+    - key: revoke_permit
+      label: Revoke the permit
+      from: [filed, decided]
+      to: revoked
+      action:
+        type: staff_action
+      actors: [official]
+      purpose: overturn
+      effects:
+        - type: reverse_parent
+          link: ky.appeal_of
+          transitions: [issue, issue_at_counter]
+          transition: revoke
+          kindInput:
+            closureReason: revoked_on_appeal
+          parentWhen:
+            fact: category
+            in: [active]
+    - key: withdraw
+      label: Withdraw
+      from: filed
+      to: withdrawn
+      action:
+        type: staff_action
+      actors: [official]
+      purpose: withdraw

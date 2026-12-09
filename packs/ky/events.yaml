@@ -1,0 +1,18 @@
+- key: ky.recommendation_made
+  label: Recommendation made
+- key: ky.recommendation_voted
+  label: Commission recommendation voted
+- key: ky.commission_tie_vote
+  label: Commission tie vote
+- key: ky.forwarded_without_recommendation
+  label: Forwarded without a recommendation
+- key: ky.recommended_approval
+  label: Commission recommended approval
+- key: ky.recommended_approval_with_conditions
+  label: Commission recommended approval with conditions
+- key: ky.recommended_disapproval
+  label: Commission recommended disapproval
+- key: ky.transmitted
+  label: Sent to the legislative body
+- key: ky.review_requested
+  label: Review by the legislative body requested

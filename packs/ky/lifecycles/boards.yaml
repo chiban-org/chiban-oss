@@ -1,0 +1,146 @@
+- key: ky.board_of_adjustment
+  version: 1
+  caseKind: application
+  initial: submitted
+  states:
+    - key: submitted
+      label: Submitted
+      category: intake
+      authority: board_of_adjustment
+    - key: under_review
+      label: Under review
+      category: open
+      authority: board_of_adjustment
+    - key: decided
+      label: Decided
+      category: decided
+    - key: issued
+      label: Issued
+      category: active
+      portalLabel: Issued
+    - key: closed
+      label: Closed
+      category: closed_approved
+      terminal: true
+    - key: denied
+      label: Denied
+      category: closed_denied
+      terminal: true
+    - key: withdrawn
+      label: Withdrawn
+      category: closed_other
+      terminal: true
+      portalLabel: Withdrawn
+    - key: expired
+      label: Expired
+      category: closed_other
+      terminal: true
+      portalLabel: Expired
+  transitions:
+    - key: open_hearing
+      label: Open the hearing
+      from: submitted
+      to: under_review
+      action:
+        type: hearing
+      actors: [board_of_adjustment]
+      purpose: open_hearing
+      emits: [application_accepted]
+    - key: accept
+      label: Accept
+      from: submitted
+      to: under_review
+      action:
+        type: body_vote
+        outcomes: [accepted]
+        uncounted: true
+      actors: [board_of_adjustment]
+      purpose: accept
+      emits: [application_accepted]
+    - key: decide
+      label: Decide
+      from: under_review
+      to:
+        approved: decided
+        approved_with_conditions: decided
+        denied: denied
+      action:
+        type: body_vote
+        outcomes: [approved, approved_with_conditions, denied]
+        defeatedMotionOutcomes: [denied]
+      actors: [board_of_adjustment]
+      purpose: decide
+      emits: [board_vote, final_action_taken]
+      citation:
+        label: KRS 100.241; KRS 100.237(1); KRS 100.257
+        url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=26743
+    - key: refuse_at_intake
+      label: Refuse at intake
+      from: submitted
+      to: denied
+      action:
+        type: staff_action
+      actors: [official, board_of_adjustment]
+      purpose: refuse
+      citation:
+        label: KRS 100.347(1)
+        url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=56263
+    - key: refuse_under_review
+      label: Refuse under review
+      from: under_review
+      to: denied
+      action:
+        type: staff_action
+      actors: [official]
+      purpose: refuse
+      citation:
+        label: KRS 100.347(1)
+        url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=56263
+    - key: issue
+      label: Issue
+      from: decided
+      to: issued
+      action:
+        type: staff_action
+      actors: [official]
+      purpose: issue
+    - key: close
+      label: Close
+      from: issued
+      to: closed
+      action:
+        type: staff_action
+      actors: [official]
+      purpose: close
+    - key: revoke
+      label: Revoke
+      from: issued
+      to: closed
+      action:
+        type: staff_action
+      actors: [official, operation_of_law]
+      purpose: revoke
+    - key: expire
+      label: Expire
+      from: [decided, issued]
+      to: expired
+      action:
+        type: staff_action
+      actors: [operation_of_law]
+      purpose: expire
+    - key: withdraw
+      label: Withdraw
+      from: [submitted, under_review, decided]
+      to: withdrawn
+      action:
+        type: staff_action
+      actors: [official]
+      purpose: withdraw
+    - key: withdraw_by_applicant
+      label: Withdraw by the applicant
+      from: [submitted, under_review]
+      to: withdrawn
+      action:
+        type: staff_action
+      actors: [applicant]
+      purpose: withdraw

@@ -1,0 +1,18 @@
+- kind: civil_penalty
+  key: ky.enf.penalty
+  version: 1
+  label: Fine for a zoning violation
+  citation:
+    label: KRS 100.991(1)
+    url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=26891
+  model: range_daily
+  categories:
+    - key: zoning_violation
+      label: Violation of the zoning regulations, each day a separate offense
+      minCentsPerDay: 1000
+      maxCentsPerDay: 50000
+  aggravations: []
+  accrual: null
+  imposedBy: court
+  overridePolicy:
+    policy: fixed

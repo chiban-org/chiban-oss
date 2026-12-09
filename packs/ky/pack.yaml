@@ -1,0 +1,141 @@
+manifest:
+  id: ky
+  version: 0.19.0
+docsSlug: kentucky
+licenseLookup: null
+stateCodeSections: []
+spatial:
+  projectedSrid: 3089
+  label: NAD83 / Kentucky Single Zone (ftUS)
+recordsRequests:
+  acknowledgement: false
+  residency:
+    citation: KRS 61.872(2)(a)
+    categories:
+      - key: individual
+        label: An individual residing in Kentucky
+        citation: KRS 61.870(10)(a)
+        inStatement: true
+      - key: domestic_business
+        label: A domestic business entity with a location in Kentucky
+        citation: KRS 61.870(10)(b)
+        inStatement: true
+      - key: foreign_business
+        label: A foreign business entity registered with the Secretary of State
+        citation: KRS 61.870(10)(c)
+        inStatement: true
+      - key: employed_in_state
+        label: An individual employed and working at a location in Kentucky
+        citation: KRS 61.870(10)(d)
+        inStatement: true
+      - key: property_owner
+        label: An individual or business entity that owns real property in Kentucky
+        citation: KRS 61.870(10)(e)
+        inStatement: true
+      - key: authorized_agent
+        label: Authorized to act on behalf of a person or entity above
+        citation: KRS 61.870(10)(f)
+        inStatement: true
+      - key: news_gathering
+        label: A news-gathering organization
+        citation: KRS 61.870(10)(g)
+        inStatement: false
+  delayInspection:
+    citation: KRS 61.872(5)
+portal:
+  commonJobs:
+    - key: BP
+      title: Build or add on (commercial)
+      description: A new commercial building, an addition to one, or an alteration.
+    - key: SF
+      title: Build or add on to a house
+      description: A new house, an addition, a garage or an alteration to a home.
+    - key: EL
+      title: Electrical work
+      description: New wiring, a new service or panel, or a change to an electrical system.
+  officeClassifications: [ky.bp_commercial, ky.bp_single_family, ky.electrical]
+labels:
+  stateLicenseNumber: Kentucky license number
+  recordsLaw: Open Records Act
+  recordsRequest:
+    singular: Open Records request
+    plural: Open Records requests
+    article: an
+  governingBody: legislative body
+  rehearing:
+    noun: rehearing
+    capitalised: Rehearing
+    article: a
+  significantDecisionQuestion: null
+  significantDecisionHelp: null
+  administrativeOfficials: [administrative official]
+  recordsRequestPrefix: ORR
+  timeStatementDateLabel: Earliest date the records will be available
+  citations:
+    exerciseFloorAuthority: city or county ordinance
+    abutterListIssued:
+      label: KRS 100.212(2)
+      url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=26728
+  localOptions:
+    title: Kentucky local choices
+    description: Which optional Kentucky programs the city or county has adopted by ordinance.
+holidays: ky.legal_holidays
+ruleTransitions: []
+files:
+  manifest.rules:
+    - rules/boardOfAdjustment.yaml
+    - rules/boardOfAdjustmentNotices.yaml
+    - rules/appeals.yaml
+    - rules/plats.yaml
+    - rules/records.yaml
+    - rules/mapAmendment.yaml
+    - rules/mapAmendmentNotices.yaml
+    - rules/followUps.yaml
+    - rules/permitReview.yaml
+    - rules/citations.yaml
+    - rules/enforcement.yaml
+  manifest.classifications: classifications.yaml
+  manifest.codeEditions: codeEditions.yaml
+  manifest.recordSeries: recordSeries.yaml
+  manifest.recordSeriesDefaults: recordSeriesDefaults.yaml
+  manifest.abutterParams: abutters/params.yaml
+  manifest.roles: roles.yaml
+  manifest.localOptions: localOptions.yaml
+  manifest.determinations: determinations.yaml
+  manifest.agencyRecipients: agencyRecipients.yaml
+  manifest.boardTypes: boardTypes.yaml
+  manifest.lifecycles:
+    - lifecycles/permit.yaml
+    - lifecycles/boards.yaml
+    - lifecycles/plat.yaml
+    - lifecycles/mapAmendment.yaml
+    - lifecycles/appeals.yaml
+    - lifecycles/buildingAppeals.yaml
+    - lifecycles/courtPetition.yaml
+    - lifecycles/enforcement.yaml
+    - lifecycles/citations.yaml
+    - lifecycles/inspections.yaml
+    - lifecycles/records.yaml
+  manifest.switches: switches.yaml
+  manifest.lifecycleRoles: lifecycleRoles.yaml
+  manifest.events: events.yaml
+  manifest.linkKinds: [linkKinds/lifecycleRoles.yaml, linkKinds/caseLinkKinds.yaml]
+  starters:
+    - starters/building.yaml
+    - starters/singleFamily.yaml
+    - starters/electrical.yaml
+    - starters/mapAmendment.yaml
+    - starters/boards/variance.yaml
+    - starters/boards/conditionalUse.yaml
+    - starters/boards/adminAppeal.yaml
+    - starters/boards/plats.yaml
+  inspectionSettingsDefault: starters/inspectionSettings.yaml
+  counting: counting.yaml
+  licenseTypes: licenseTypes.yaml
+  defaultLicenseTypes: defaultLicenseTypes.yaml
+  rtkExemptions: rtkExemptions.yaml
+  appealRoutes: appealRoutes.yaml
+  parcelIdFormats: parcelIdFormats.yaml
+  ruleAreas: ruleAreas.yaml
+  orderTexts: starters/orderTexts.yaml
+  restrictionFee: restrictionFee.yaml

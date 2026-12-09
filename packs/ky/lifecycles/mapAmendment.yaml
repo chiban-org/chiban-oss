@@ -1,0 +1,676 @@
+- key: ky.map_amendment
+  version: 1
+  caseKind: application
+  initial: filed
+  states:
+    - key: filed
+      label: Filed
+      category: intake
+    - key: commission_review
+      label: Commission review
+      category: open
+      authority: planning_commission
+    - key: tied
+      label: Commission tie
+      category: open
+      authority: planning_commission
+    - key: awaiting_legislative_body
+      label: Awaiting transmittal
+      category: open
+      authority: planning_commission
+    - key: with_legislative_body
+      label: With the legislative body
+      category: open
+      authority: legislative_body
+    - key: adopted
+      label: Adopted
+      category: decided
+      authority: legislative_body
+    - key: final_by_law
+      label: Final by operation of law
+      category: decided
+      portalLabel: Became final by operation of law
+    - key: denied
+      label: Denied
+      category: closed_denied
+      terminal: true
+      authority: legislative_body
+    - key: denied_by_law
+      label: Disapproval final by operation of law
+      category: closed_denied
+      terminal: true
+      portalLabel: Became final by operation of law
+    - key: closed
+      label: Closed
+      category: closed_approved
+      terminal: true
+    - key: withdrawn
+      label: Withdrawn
+      category: closed_other
+      terminal: true
+  transitions:
+    - key: accept
+      label: Application complete
+      from: filed
+      to: commission_review
+      action:
+        type: completeness
+      actors: [official]
+      emits: [application_completed]
+    - key: record_tie
+      label: Commission tie vote
+      from: [commission_review, tied]
+      to: tied
+      action:
+        type: body_vote
+        outcomes: [tie]
+        venue: held_hearing
+      actors: [planning_commission]
+      when:
+        - fact: clockDeadline
+          clock: ky.ma.commission
+          passed: false
+        - fact: clockDeadline
+          clock: ky.ma.tie
+          passed: false
+      emits: [ky.commission_tie_vote]
+      publicText:
+        tie: "{actor} tied, voted {on}."
+      citation:
+        label: KRS 100.211(2)(b), (c), (f), (g)
+        url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=42977
+    - key: recommend
+      label: Commission recommendation
+      from: [commission_review, tied]
+      to: awaiting_legislative_body
+      action:
+        type: body_vote
+        outcomes: [approved, approved_with_conditions, denied]
+        findings: true
+        conditions: true
+        venue: held_hearing
+        extraFields:
+          - key: plan_finding
+            label: Comprehensive plan finding
+            type: select
+            required: false
+            options:
+              - value: agrees_with_plan
+                label: The amendment agrees with the comprehensive plan
+              - value: existing_zoning_inappropriate
+                label: The existing zoning is inappropriate and the proposed zoning is appropriate
+              - value: major_changes_unanticipated
+                label: Major economic, physical or social changes in the area, not anticipated in the comprehensive plan, have substantially altered its basic character
+          - key: evidence_summary
+            label: Summary of the evidence
+            type: textarea
+            required: true
+        requiredFields:
+          - outcomes: [approved, approved_with_conditions]
+            fields: [plan_finding]
+      actors: [planning_commission]
+      when:
+        - fact: clockDeadline
+          clock: ky.ma.commission
+          passed: false
+        - fact: clockDeadline
+          clock: ky.ma.tie
+          passed: false
+      emits: [ky.recommendation_made, ky.recommendation_voted]
+      outcomeEmits:
+        approved: [ky.recommended_approval]
+        approved_with_conditions: [ky.recommended_approval_with_conditions]
+        denied: [ky.recommended_disapproval]
+      outcomeLabels:
+        approved: Approval
+        approved_with_conditions: Approval with conditions
+        denied: Disapproval
+      publicText:
+        approved: "{actor} recommended approval, voted {on}."
+        approved_with_conditions: "{actor} recommended approval with conditions, voted {on}."
+        denied: "{actor} recommended disapproval, voted {on}."
+      letterText:
+        "*": The recommendation and the record of the proceeding are transmitted with this letter.
+      citation:
+        label: KRS 100.211(2)(b), (c), (f), (g)
+        url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=42977
+    - key: forward
+      label: Forwarded without a recommendation
+      from: [commission_review, tied]
+      to: awaiting_legislative_body
+      action:
+        type: record_lapse
+        clocks: [ky.ma.commission, ky.ma.tie]
+      actors: [official]
+      emits: [ky.recommendation_made, ky.forwarded_without_recommendation]
+      publicText:
+        "*": The case went to the {legislativeBody} without a recommendation on {on}.
+      letterText:
+        "*": The commission forwards this case without a recommendation. The record of the proceeding is transmitted with this letter.
+      citation:
+        label: KRS 100.211(2)(b), (c), (f), (g)
+        url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=42977
+    - key: transmit
+      label: Sent to the legislative body
+      from: [awaiting_legislative_body, with_legislative_body]
+      to: with_legislative_body
+      action:
+        type: transmittal
+      actors: [planning_commission]
+      when:
+        fact: event
+        event: ky.transmitted
+        occurred: false
+      emits: [ky.transmitted]
+    - key: request_review
+      label: Review by the legislative body requested
+      from: [awaiting_legislative_body, with_legislative_body]
+      to: with_legislative_body
+      action:
+        type: review_request
+        statuses: [pending, certified]
+      actors: [aggrieved_person, legislative_body]
+      when:
+        - fact: localOption
+          option: map_amendment_regime
+          is: krs_100_2111
+        - fact: clockDeadline
+          clock: ky.ma.review_window
+          passed: false
+        - fact: event
+          event: ky.review_requested
+          occurred: false
+      emits: [ky.review_requested]
+      letterText:
+        "*": Review by the legislative body was asked for on {on}.
+      citation:
+        label: KRS 100.2111
+        url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=26727
+    - key: final_action
+      label: Legislative body final action
+      from: with_legislative_body
+      to:
+        approved: adopted
+        approved_with_conditions: adopted
+        denied: denied
+      action:
+        type: body_vote
+        outcomes: [approved, approved_with_conditions, denied]
+        findings: true
+        conditions: true
+        bodySize: true
+        basis:
+          choices:
+            - value: adopted_recommendation
+              label: Adopted the recommendation without a hearing
+            - value: commission_record
+              label: Decided on the commission's record
+            - value: own_hearing
+              label: Held its own hearing
+          heldHearingChoice: own_hearing
+          recommendationChoice: adopted_recommendation
+        overrideAgainst: [recommend]
+        extraFields:
+          - key: plan_finding
+            label: Comprehensive plan finding
+            type: select
+            required: false
+            options:
+              - value: agrees_with_plan
+                label: The amendment agrees with the comprehensive plan
+              - value: existing_zoning_inappropriate
+                label: The existing zoning is inappropriate and the proposed zoning is appropriate
+              - value: major_changes_unanticipated
+                label: Major economic, physical or social changes in the area, not anticipated in the comprehensive plan, have substantially altered its basic character
+        thresholds:
+          - override: true
+            outcomes: [approved, approved_with_conditions]
+            votes: majority_of_entire_body
+            requires: [findings, plan_finding]
+            forbidsBasis: [adopted_recommendation]
+          - override: true
+            outcomes: [denied]
+            votes: majority_of_entire_body
+            requires: [findings]
+            forbidsBasis: [adopted_recommendation]
+          - override: false
+            outcomes: [approved, approved_with_conditions]
+            when:
+              fact: event
+              event: ky.forwarded_without_recommendation
+              occurred: true
+            votes: majority_of_those_voting
+            requires: [findings, plan_finding]
+            forbidsBasis: [adopted_recommendation]
+          - override: false
+            outcomes: [denied]
+            when:
+              fact: event
+              event: ky.forwarded_without_recommendation
+              occurred: true
+            votes: majority_of_those_voting
+            requires: [findings]
+            forbidsBasis: [adopted_recommendation]
+          - override: false
+            basis: [own_hearing]
+            outcomes: [approved, approved_with_conditions]
+            votes: majority_of_those_voting
+            requires: [findings, plan_finding]
+          - override: false
+            basis: [own_hearing]
+            outcomes: [denied]
+            votes: majority_of_those_voting
+            requires: [findings]
+          - override: false
+            basis: [adopted_recommendation, commission_record]
+            votes: majority_of_those_voting
+      actors: [legislative_body]
+      when:
+        - fact: event
+          event: ky.transmitted
+          occurred: true
+        - fact: atLeast
+          n: 1
+          of:
+            - fact: localOption
+              option: map_amendment_regime
+              is: krs_100_211
+            - fact: event
+              event: ky.review_requested
+              occurred: true
+        - fact: atLeast
+          n: 1
+          of:
+            - fact: clockDeadline
+              clock: ky.ma.legislative
+              passed: false
+            - fact: event
+              event: ky.forwarded_without_recommendation
+              occurred: true
+      emits: [final_action_taken]
+      outcomeLabels:
+        approved: Adopted
+        approved_with_conditions: Adopted with conditions
+        denied: Denied
+      publicText:
+        approved: "{legislativeBody} adopted the amendment, final vote {on}."
+        approved_with_conditions: "{legislativeBody} adopted the amendment with conditions, final vote {on}."
+        denied: "{legislativeBody} denied the amendment, final vote {on}."
+      effects:
+        - type: add_decision_node
+          kind: legislative_decision
+        - type: resubmission_bar
+          outcomes: [denied]
+          months: 24
+          appliesWhen:
+            fact: localOption
+            option: map_amendment_resubmission_bar
+            is: true
+          citation:
+            label: KRS 100.213(2)
+            url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=26729
+      citation:
+        label: KRS 100.211(2)(h), (8)
+        url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=42977
+    - key: close
+      label: Close
+      from: [adopted, final_by_law]
+      to: closed
+      action:
+        type: staff_action
+      actors: [official]
+      when:
+        - fact: linked
+          link: ky.appeal_of
+          quantifier: none
+          match:
+            direction: incoming
+            inCategory: [intake, open, decided]
+        - fact: clocksOpen
+          is: false
+      citation:
+        label: KRS 100.211
+        url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=42977
+    - key: withdraw
+      label: Withdraw
+      from:
+        - filed
+        - commission_review
+        - tied
+        - awaiting_legislative_body
+        - with_legislative_body
+        - adopted
+        - final_by_law
+      to: withdrawn
+      action:
+        type: staff_action
+      actors: [official]
+      purpose: withdraw
+      citation:
+        label: KRS 100.211
+        url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=42977
+    - key: withdraw_by_applicant
+      label: Withdraw
+      from: [filed, commission_review, tied, awaiting_legislative_body, with_legislative_body]
+      to: withdrawn
+      action:
+        type: staff_action
+      actors: [applicant]
+      purpose: withdraw
+      citation:
+        label: KRS 100.211
+        url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=42977
+    - key: recommendation_final
+      label: Recommendation final by operation of law
+      from: [awaiting_legislative_body, with_legislative_body]
+      to:
+        approved: final_by_law
+        approved_with_conditions: final_by_law
+        denied: denied_by_law
+      action:
+        type: staff_action
+        outcomes: [approved, approved_with_conditions, denied]
+      actors: [operation_of_law]
+      emits: [final_action_taken]
+      outcomeLabels:
+        approved: Approved
+        approved_with_conditions: Approved with conditions
+        denied: Disapproved
+      publicText:
+        "*": The recommendation became final by operation of law on {on}.
+      effects:
+        - type: add_decision_node
+          kind: legislative_decision
+        - type: resubmission_bar
+          outcomes: [denied]
+          months: 24
+          appliesWhen:
+            fact: localOption
+            option: map_amendment_resubmission_bar
+            is: true
+          citation:
+            label: KRS 100.213(2)
+            url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=26729
+      operationOfLaw:
+        clock: ky.ma.legislative
+        trigger: on_finality
+        select:
+          - when:
+              fact: event
+              event: ky.recommended_approval
+              occurred: true
+            outcome: approved
+          - when:
+              fact: event
+              event: ky.recommended_approval_with_conditions
+              occurred: true
+            outcome: approved_with_conditions
+          - when:
+              fact: event
+              event: ky.recommended_disapproval
+              occurred: true
+            outcome: denied
+          - when:
+              - fact: event
+                event: ky.forwarded_without_recommendation
+                occurred: true
+              - fact: event
+                event: ky.commission_tie_vote
+                occurred: true
+            outcome: null
+            text: The commission tied and did not break the tie, so it made no recommendation. The statute gives no outcome when this date passes, and the legislative body must still act on the application.
+          - when:
+              fact: event
+              event: ky.forwarded_without_recommendation
+              occurred: true
+            outcome: null
+            text: The commission did not recommend in time, so it made no recommendation. The statute gives no outcome when this date passes, and the legislative body must still act on the application.
+        effectiveOn: original_due
+      citation:
+        label: KRS 100.211(2)(i), 100.347(5)
+        url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=42977
+    - key: commission_final
+      label: Recommendation final by operation of law
+      from: [awaiting_legislative_body, with_legislative_body]
+      to:
+        approved: final_by_law
+        approved_with_conditions: final_by_law
+        denied: denied_by_law
+      action:
+        type: staff_action
+        outcomes: [approved, approved_with_conditions, denied]
+      actors: [operation_of_law]
+      emits: [final_action_taken]
+      outcomeLabels:
+        approved: Approved
+        approved_with_conditions: Approved with conditions
+        denied: Disapproved
+      publicText:
+        "*": The recommendation became final by operation of law on {on}.
+      effects:
+        - type: add_decision_node
+          kind: planning_decision
+        - type: resubmission_bar
+          outcomes: [denied]
+          months: 24
+          appliesWhen:
+            fact: localOption
+            option: map_amendment_resubmission_bar
+            is: true
+          citation:
+            label: KRS 100.213(2)
+            url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=26729
+      operationOfLaw:
+        clock: ky.ma.review_window
+        trigger: on_finality
+        select:
+          - when:
+              fact: event
+              event: ky.recommended_approval
+              occurred: true
+            outcome: approved
+          - when:
+              fact: event
+              event: ky.recommended_approval_with_conditions
+              occurred: true
+            outcome: approved_with_conditions
+          - when:
+              fact: event
+              event: ky.recommended_disapproval
+              occurred: true
+            outcome: denied
+        effectiveOn: clock_start
+      citation:
+        label: KRS 100.2111
+        url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=26727
+    - key: transmit_late
+      label: Sent to the legislative body
+      from: [final_by_law, denied_by_law]
+      action:
+        type: transmittal
+      actors: [planning_commission]
+      when:
+        fact: event
+        event: ky.transmitted
+        occurred: false
+      lateEntry: true
+      emits: [ky.transmitted]
+    - key: final_action_late
+      label: Legislative body final action
+      from: [final_by_law, denied_by_law]
+      to:
+        approved: adopted
+        approved_with_conditions: adopted
+        denied: denied
+      action:
+        type: body_vote
+        outcomes: [approved, approved_with_conditions, denied]
+        findings: true
+        conditions: true
+        bodySize: true
+        basis:
+          choices:
+            - value: adopted_recommendation
+              label: Adopted the recommendation without a hearing
+            - value: commission_record
+              label: Decided on the commission's record
+            - value: own_hearing
+              label: Held its own hearing
+          heldHearingChoice: own_hearing
+          recommendationChoice: adopted_recommendation
+        overrideAgainst: [recommend]
+        extraFields:
+          - key: plan_finding
+            label: Comprehensive plan finding
+            type: select
+            required: false
+            options:
+              - value: agrees_with_plan
+                label: The amendment agrees with the comprehensive plan
+              - value: existing_zoning_inappropriate
+                label: The existing zoning is inappropriate and the proposed zoning is appropriate
+              - value: major_changes_unanticipated
+                label: Major economic, physical or social changes in the area, not anticipated in the comprehensive plan, have substantially altered its basic character
+        thresholds:
+          - override: true
+            outcomes: [approved, approved_with_conditions]
+            votes: majority_of_entire_body
+            requires: [findings, plan_finding]
+            forbidsBasis: [adopted_recommendation]
+          - override: true
+            outcomes: [denied]
+            votes: majority_of_entire_body
+            requires: [findings]
+            forbidsBasis: [adopted_recommendation]
+          - override: false
+            outcomes: [approved, approved_with_conditions]
+            when:
+              fact: event
+              event: ky.forwarded_without_recommendation
+              occurred: true
+            votes: majority_of_those_voting
+            requires: [findings, plan_finding]
+            forbidsBasis: [adopted_recommendation]
+          - override: false
+            outcomes: [denied]
+            when:
+              fact: event
+              event: ky.forwarded_without_recommendation
+              occurred: true
+            votes: majority_of_those_voting
+            requires: [findings]
+            forbidsBasis: [adopted_recommendation]
+          - override: false
+            basis: [own_hearing]
+            outcomes: [approved, approved_with_conditions]
+            votes: majority_of_those_voting
+            requires: [findings, plan_finding]
+          - override: false
+            basis: [own_hearing]
+            outcomes: [denied]
+            votes: majority_of_those_voting
+            requires: [findings]
+          - override: false
+            basis: [adopted_recommendation, commission_record]
+            votes: majority_of_those_voting
+      actors: [legislative_body]
+      when:
+        - fact: event
+          event: ky.transmitted
+          occurred: true
+        - fact: atLeast
+          n: 1
+          of:
+            - fact: localOption
+              option: map_amendment_regime
+              is: krs_100_211
+            - fact: event
+              event: ky.review_requested
+              occurred: true
+        - fact: atLeast
+          n: 1
+          of:
+            - fact: clockDeadline
+              clock: ky.ma.legislative
+              passed: false
+            - fact: event
+              event: ky.forwarded_without_recommendation
+              occurred: true
+        - fact: linked
+          link: ky.appeal_of
+          quantifier: none
+          match:
+            direction: incoming
+            inCategory: [intake, open, decided]
+            targetsTransition: [recommendation_final]
+      reopens: true
+      lateEntry: true
+      emits: [final_action_taken]
+      outcomeLabels:
+        approved: Adopted
+        approved_with_conditions: Adopted with conditions
+        denied: Denied
+      publicText:
+        approved: "{legislativeBody} adopted the amendment, final vote {on}."
+        approved_with_conditions: "{legislativeBody} adopted the amendment with conditions, final vote {on}."
+        denied: "{legislativeBody} denied the amendment, final vote {on}."
+      effects:
+        - type: reverse_fees
+          stage: at_approval
+          leaving: [decided]
+        - type: supersede
+          transitions: [recommendation_final]
+        - type: add_decision_node
+          kind: legislative_decision
+        - type: resubmission_bar
+          outcomes: [denied]
+          months: 24
+          appliesWhen:
+            fact: localOption
+            option: map_amendment_resubmission_bar
+            is: true
+          citation:
+            label: KRS 100.213(2)
+            url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=26729
+      citation:
+        label: KRS 100.211(2)(h), (8)
+        url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=42977
+    - key: request_review_late
+      label: Review by the legislative body requested
+      from: [final_by_law, denied_by_law]
+      to: with_legislative_body
+      action:
+        type: review_request
+        statuses: [pending, certified]
+      actors: [aggrieved_person, legislative_body]
+      when:
+        - fact: localOption
+          option: map_amendment_regime
+          is: krs_100_2111
+        - fact: clockDeadline
+          clock: ky.ma.review_window
+          passed: false
+        - fact: event
+          event: ky.review_requested
+          occurred: false
+        - fact: linked
+          link: ky.appeal_of
+          quantifier: none
+          match:
+            direction: incoming
+            inCategory: [intake, open, decided]
+            targetsTransition: [commission_final]
+      reopens: true
+      lateEntry: true
+      emits: [ky.review_requested]
+      letterText:
+        "*": Review by the legislative body was asked for on {on}.
+      effects:
+        - type: reverse_fees
+          stage: at_approval
+          leaving: [decided]
+        - type: supersede
+          transitions: [commission_final]
+      citation:
+        label: KRS 100.2111
+        url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=26727

@@ -1,12 +1,32 @@
-import { KY_PLAT_RECORDED } from '@packs/ky/determinations'
-import { KY_RESTRICTION_CLASSIFICATIONS } from '@packs/ky/restrictionClassifications'
-import { KY_RESTRICTION_FEE } from '@packs/ky/restrictionFee'
-import { KY_CERTIFICATE_KEY, KY_MAP_UPDATE_KEY } from '@packs/ky/rules/followUps'
 import { describe, expect, it } from 'vitest'
 import { packById } from '@/features/packs/registry'
-import type { ClockRule, StatePack } from '@/features/packs/schema'
+import type { ClockRule, LandUseRestriction, StatePack } from '@/features/packs/schema'
 
 const KY = packById('ky')
+const KY_CERTIFICATE_KEY = 'ky.lurc.certificate'
+const KY_MAP_UPDATE_KEY = 'ky.lurc.map_update'
+const KY_PLAT_RECORDED = 'ky.plat_recorded'
+
+interface RestrictionDeclaration {
+  landUseRestriction: LandUseRestriction
+  ruleKeys: readonly string[]
+  restrictionExemptDetermination?: string
+}
+
+const ON_APPROVAL: RestrictionDeclaration = {
+  landUseRestriction: 'on_approval',
+  ruleKeys: [KY_CERTIFICATE_KEY],
+}
+
+const KY_RESTRICTION_CLASSIFICATIONS: Readonly<Record<string, RestrictionDeclaration>> = {
+  'ky.map_amendment': {
+    landUseRestriction: 'on_conditions',
+    ruleKeys: [KY_CERTIFICATE_KEY, KY_MAP_UPDATE_KEY],
+  },
+  'ky.boa_variance': ON_APPROVAL,
+  'ky.boa_conditional_use': ON_APPROVAL,
+  'ky.plat_preliminary': { ...ON_APPROVAL, restrictionExemptDetermination: KY_PLAT_RECORDED },
+}
 
 function clockOf(pack: StatePack, key: string): ClockRule {
   const latest = pack.manifest.rules
@@ -39,8 +59,15 @@ describe('Kentucky land use restriction follow-ups', () => {
       restrictionCertificate: KY_CERTIFICATE_KEY,
       officialMapUpdate: KY_MAP_UPDATE_KEY,
     })
-    expect(KY.restrictionFee).toEqual(KY_RESTRICTION_FEE)
-    expect(KY_RESTRICTION_FEE.completionMaxCents).toBe(1050)
+    expect(KY.restrictionFee).toEqual({
+      filingFeeCode: 'clerk_restriction_filing',
+      completionFeeCode: 'clerk_restriction_completion',
+      completionMaxCents: 1050,
+      citation: {
+        label: 'KRS 100.3681(2)',
+        url: 'https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=26808',
+      },
+    })
   })
 
   it('every declared classification named in KY_RESTRICTION_CLASSIFICATIONS carries its restriction and keys', () => {

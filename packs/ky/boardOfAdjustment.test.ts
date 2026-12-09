@@ -5,29 +5,34 @@ import { buildTownCalendar } from '@/features/clocks/townCalendar'
 import { withPackForTest } from '@/features/packs/registry'
 import { routeFromNode } from '@/features/packs/schema/appealRoutes'
 import type { CivilDate } from '@/types/civilDate'
-import { KY_APPEAL_RIGHTS } from './appealRights'
 import { KY_PACK } from './index'
-import { KY_PACK_MANIFEST } from './manifest'
-import { KY_PERMIT_REVIEW_KEYS } from './restrictionClassifications'
 
 const d = (s: string) => s as CivilDate
 
 function clockOf(key: string) {
-  const rule = KY_PACK_MANIFEST.rules.find((r) => r.key === key)
+  const rule = KY_PACK.manifest.rules.find((r) => r.key === key)
   if (rule === undefined || rule.kind !== 'clock') throw new Error(`no clock ${key}`)
   return rule
 }
 
 function noticeOf(key: string) {
-  const rule = KY_PACK_MANIFEST.rules.find((r) => r.key === key)
+  const rule = KY_PACK.manifest.rules.find((r) => r.key === key)
   if (rule === undefined || rule.kind !== 'notice_requirement') throw new Error(`no notice ${key}`)
   return rule
 }
 
 function classificationOf(key: string) {
-  const found = KY_PACK_MANIFEST.classifications.find((c) => c.key === key)
+  const found = KY_PACK.manifest.classifications.find((c) => c.key === key)
   if (found === undefined) throw new Error(`no classification ${key}`)
   return found
+}
+
+const KY_PERMIT_REVIEW_KEYS = ['ky.cup.annual_review', 'ky.cup.review_hearing_notice']
+
+const KY_APPEAL_RIGHTS = {
+  board: classificationOf('ky.boa_variance').appealRights,
+  commission: classificationOf('ky.plat_preliminary').appealRights,
+  legislative: classificationOf('ky.map_amendment').appealRights,
 }
 
 const CLOCKS = [
@@ -68,7 +73,7 @@ describe('Kentucky Board of Adjustment clocks', () => {
       allowed: false,
       note: "30 days after the appellant or agent receives notice of the official's action (KRS 100.261). Chiban shows the window from the decision date, the earliest day notice can arrive; at filing the form records the receipt date and the late-filing warning counts from it.",
     })
-    expect(KY_PACK_MANIFEST.roles.rules.adminAppealToBoard).toBe('ky.appeal.admin_to_boa')
+    expect(KY_PACK.manifest.roles.rules.adminAppealToBoard).toBe('ky.appeal.admin_to_boa')
   })
 
   it('never extends the Circuit Court window for an office closure', () => {
@@ -116,7 +121,7 @@ describe('Kentucky Board of Adjustment notices', () => {
         'municipal_reviewing_authority',
       ],
     })
-    const determination = KY_PACK_MANIFEST.determinations.find(
+    const determination = KY_PACK.manifest.determinations.find(
       (x) => x.key === 'ky.residential_district',
     )
     expect(determination?.answers.map((a) => [a.key, a.satisfies])).toEqual([
@@ -156,7 +161,6 @@ describe('Kentucky Board of Adjustment classifications', () => {
 
   it('binds the conditional use annual review and its hearing notice', () => {
     const cup = classificationOf('ky.boa_conditional_use')
-    expect(KY_PERMIT_REVIEW_KEYS.length).toBeGreaterThan(0)
     expect(cup.mandatoryRuleKeys).toEqual(expect.arrayContaining([...KY_PERMIT_REVIEW_KEYS]))
     expect(cup.mandatoryRuleKeys).toContain('ky.cu.mail_lead')
     expect(cup.noticeRequirementKeys).toContain('ky.cu.notice.mail')
@@ -206,6 +210,5 @@ describe('Kentucky Board of Adjustment classifications', () => {
     )
     for (const key of BOARD_KEYS)
       expect(classificationOf(key).appealRights).toBe(KY_APPEAL_RIGHTS.board)
-    expect(classificationOf('ky.map_amendment').appealRights).toBe(KY_APPEAL_RIGHTS.legislative)
   })
 })

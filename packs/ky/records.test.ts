@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { KY_PACK } from './index'
-import { KY_PACK_MANIFEST } from './manifest'
-import { KY_DELAY_INSPECTION, KY_RESIDENCY } from './records'
+
+const KY_RESIDENCY = KY_PACK.recordsRequests.residency
 
 function clockOf(key: string) {
-  const rule = KY_PACK_MANIFEST.rules.find((r) => r.key === key)
+  const rule = KY_PACK.manifest.rules.find((r) => r.key === key)
   if (rule === undefined || rule.kind !== 'clock') throw new Error(`no clock ${key}`)
   return rule
 }
 
 describe('Kentucky records requests', () => {
   it('lists the KRS 61.870(10) categories with news-gathering outside the statement', () => {
-    expect(KY_RESIDENCY.categories.map((c) => c.key)).toEqual([
+    expect(KY_RESIDENCY?.categories.map((c) => c.key)).toEqual([
       'individual',
       'domestic_business',
       'foreign_business',
@@ -20,21 +20,21 @@ describe('Kentucky records requests', () => {
       'authorized_agent',
       'news_gathering',
     ])
-    expect(KY_RESIDENCY.categories.filter((c) => !c.inStatement).map((c) => c.key)).toEqual([
+    expect(KY_RESIDENCY?.categories.filter((c) => !c.inStatement).map((c) => c.key)).toEqual([
       'news_gathering',
     ])
-    expect(KY_RESIDENCY.citation).toBe('KRS 61.872(2)(a)')
+    expect(KY_RESIDENCY?.citation).toBe('KRS 61.872(2)(a)')
   })
 
   it('cites each residency category to its own KRS 61.870(10) paragraph, (a) to (g)', () => {
-    expect(KY_RESIDENCY.categories.map((c) => c.citation)).toEqual(
+    expect(KY_RESIDENCY?.categories.map((c) => c.citation)).toEqual(
       ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((p) => `KRS 61.870(10)(${p})`),
     )
-    expect(KY_RESIDENCY.categories[0]?.label).toBe('An individual residing in Kentucky')
+    expect(KY_RESIDENCY?.categories[0]?.label).toBe('An individual residing in Kentucky')
   })
 
   it('cites KRS 61.872(5) for the place and time of inspection on a delay statement', () => {
-    expect(KY_DELAY_INSPECTION).toEqual({ citation: 'KRS 61.872(5)' })
+    expect(KY_PACK.recordsRequests.delayInspection).toEqual({ citation: 'KRS 61.872(5)' })
   })
 
   it('answers an open records request in 5 business days', () => {
@@ -73,8 +73,6 @@ describe('Kentucky records requests', () => {
 
   it('asks for no acknowledgement', () => {
     expect(KY_PACK.recordsRequests.acknowledgement).toBe(false)
-    expect(KY_PACK.recordsRequests.residency).toBe(KY_RESIDENCY)
-    expect(KY_PACK.recordsRequests.delayInspection).toBe(KY_DELAY_INSPECTION)
   })
 
   it('lists one exemption per KRS 61.878(1) paragraph', () => {
@@ -93,7 +91,7 @@ describe('Kentucky records requests', () => {
   })
 
   it('binds the response and delay clocks to the records request lifecycle', () => {
-    const lifecycle = (KY_PACK_MANIFEST.lifecycles ?? []).find(
+    const lifecycle = (KY_PACK.manifest.lifecycles ?? []).find(
       (l) => l.key === 'ky.records_request',
     )
     expect(lifecycle?.clockRules).toEqual(['ky.records.response', 'ky.records.delay'])

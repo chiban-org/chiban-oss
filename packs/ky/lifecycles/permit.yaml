@@ -1,0 +1,286 @@
+- key: ky.permit
+  version: 1
+  caseKind: application
+  initial: submitted
+  states:
+    - key: submitted
+      label: Submitted
+      category: intake
+    - key: under_review
+      label: Under review
+      category: open
+    - key: decided
+      label: Decided
+      category: decided
+    - key: issued
+      label: Issued
+      category: active
+      portalLabel: Issued
+    - key: closed
+      label: Closed
+      category: closed_approved
+      terminal: true
+    - key: denied
+      label: Denied
+      category: closed_denied
+      terminal: true
+    - key: withdrawn
+      label: Withdrawn
+      category: closed_other
+      terminal: true
+      portalLabel: Withdrawn
+    - key: expired
+      label: Expired
+      category: closed_other
+      terminal: true
+      portalLabel: Expired
+  transitions:
+    - key: start_review
+      label: Start review
+      from: submitted
+      to: under_review
+      action:
+        type: staff_action
+      actors: [official]
+      purpose: complete
+    - key: complete
+      label: Find complete
+      from: submitted
+      action:
+        type: completeness
+      actors: [official]
+      when:
+        fact: event
+        event: application_completed
+        occurred: false
+    - key: issue_at_counter
+      label: Issue at the counter
+      from: submitted
+      to: issued
+      action:
+        type: staff_action
+      actors: [official]
+      purpose: issue
+      requiresSwitch: ky.direct_issue
+    - key: decide
+      label: Decide
+      from: under_review
+      to:
+        approved: decided
+        approved_with_conditions: decided
+        denied: denied
+      action:
+        type: staff_action
+        outcomes: [approved, approved_with_conditions, denied]
+      actors: [official]
+      purpose: decide
+      emits: [final_action_taken]
+      citation:
+        label: KRS 198B.060(9)
+        url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=52659
+    - key: notify_incomplete
+      label: Notify of an incomplete application
+      from: submitted
+      action:
+        type: letter
+      actors: [official]
+      purpose: notify_incomplete
+      emits: [incomplete_notice_sent]
+    - key: refuse_at_intake
+      label: Refuse at intake
+      from: submitted
+      to: denied
+      action:
+        type: staff_action
+      actors: [official]
+      purpose: refuse
+      citation:
+        label: KRS 198B.060(9)
+        url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=52659
+    - key: issue
+      label: Issue
+      from: decided
+      to: issued
+      action:
+        type: staff_action
+      actors: [official]
+      purpose: issue
+    - key: close
+      label: Close
+      from: issued
+      to: closed
+      action:
+        type: staff_action
+      actors: [official]
+      purpose: close
+    - key: revoke
+      label: Revoke
+      from: issued
+      to: closed
+      action:
+        type: staff_action
+      actors: [official, operation_of_law]
+      purpose: revoke
+    - key: expire
+      label: Expire
+      from: [decided, issued]
+      to: expired
+      action:
+        type: staff_action
+      actors: [operation_of_law]
+      purpose: expire
+    - key: withdraw
+      label: Withdraw
+      from: [submitted, under_review, decided]
+      to: withdrawn
+      action:
+        type: staff_action
+      actors: [official]
+      purpose: withdraw
+    - key: withdraw_by_applicant
+      label: Withdraw by the applicant
+      from: [submitted, under_review]
+      to: withdrawn
+      action:
+        type: staff_action
+      actors: [applicant]
+      purpose: withdraw
+- key: ky.electrical_permit
+  version: 1
+  caseKind: application
+  initial: submitted
+  states:
+    - key: submitted
+      label: Submitted
+      category: intake
+    - key: under_review
+      label: Under review
+      category: open
+    - key: decided
+      label: Decided
+      category: decided
+    - key: issued
+      label: Issued
+      category: active
+      portalLabel: Issued
+    - key: closed
+      label: Closed
+      category: closed_approved
+      terminal: true
+    - key: denied
+      label: Denied
+      category: closed_denied
+      terminal: true
+    - key: withdrawn
+      label: Withdrawn
+      category: closed_other
+      terminal: true
+      portalLabel: Withdrawn
+    - key: expired
+      label: Expired
+      category: closed_other
+      terminal: true
+      portalLabel: Expired
+  transitions:
+    - key: start_review
+      label: Start review
+      from: submitted
+      to: under_review
+      action:
+        type: staff_action
+      actors: [official]
+      purpose: complete
+    - key: complete
+      label: Find complete
+      from: submitted
+      action:
+        type: completeness
+      actors: [official]
+      when:
+        fact: event
+        event: application_completed
+        occurred: false
+    - key: issue_at_counter
+      label: Issue at the counter
+      from: submitted
+      to: issued
+      action:
+        type: staff_action
+      actors: [official]
+      purpose: issue
+      requiresSwitch: ky.direct_issue
+    - key: decide
+      label: Decide
+      from: under_review
+      to:
+        approved: decided
+        approved_with_conditions: decided
+        denied: denied
+      action:
+        type: staff_action
+        outcomes: [approved, approved_with_conditions, denied]
+      actors: [official]
+      purpose: decide
+      emits: [final_action_taken]
+      citation:
+        label: KRS 198B.060(9)
+        url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=52659
+    - key: refuse_at_intake
+      label: Refuse at intake
+      from: submitted
+      to: denied
+      action:
+        type: staff_action
+      actors: [official]
+      purpose: refuse
+      citation:
+        label: KRS 198B.060(9)
+        url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=52659
+    - key: issue
+      label: Issue
+      from: decided
+      to: issued
+      action:
+        type: staff_action
+      actors: [official]
+      purpose: issue
+    - key: close
+      label: Close
+      from: issued
+      to: closed
+      action:
+        type: staff_action
+      actors: [official]
+      purpose: close
+    - key: revoke
+      label: Revoke
+      from: issued
+      to: closed
+      action:
+        type: staff_action
+      actors: [official, operation_of_law]
+      purpose: revoke
+    - key: expire
+      label: Expire
+      from: [decided, issued]
+      to: expired
+      action:
+        type: staff_action
+      actors: [operation_of_law]
+      purpose: expire
+    - key: withdraw
+      label: Withdraw
+      from: [submitted, under_review, decided]
+      to: withdrawn
+      action:
+        type: staff_action
+      actors: [official]
+      purpose: withdraw
+    - key: withdraw_by_applicant
+      label: Withdraw by the applicant
+      from: [submitted, under_review]
+      to: withdrawn
+      action:
+        type: staff_action
+      actors: [applicant]
+      purpose: withdraw

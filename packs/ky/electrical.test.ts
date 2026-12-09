@@ -4,16 +4,23 @@ import { validateSubmission } from '@/features/forms/validateSubmission'
 import { licenseCheckApplies, licenseGateOutcome } from '@/features/licenseChecks/licenseRules'
 import { gateAcceptedLicenseTypes } from '@/features/licenseChecks/packLicenses'
 import { withPackForTest } from '@/features/packs/registry'
-import {
-  KY_ELECTRICAL_BOND_INSURANCE_DOCUMENT,
-  KY_ELECTRICAL_EXCEPTION_DOCUMENT,
-  KY_ELECTRICAL_FIELDS,
-} from './electrical'
+import { packStarter } from '@/test/packData'
 import { KY_PACK } from './index'
-import { KY_LICENSE_LOOKUP, KY_LICENSE_TYPES, kyDefaultLicenseType } from './licenseTypes'
 
 const DECEASED = { field: 'license_exception', op: 'equals', value: 'contractor_death_interim' }
 const OWNER = { field: 'work_by', op: 'equals', value: 'owner' }
+
+const ELECTRICAL = packStarter(KY_PACK, 'EL')
+const KY_ELECTRICAL_FIELDS = ELECTRICAL.form.fields.filter((f) => f.key !== 'description')
+
+function documentOf(key: string) {
+  const found = (ELECTRICAL.applicationType.documents ?? []).find((d) => d.key === key)
+  if (found === undefined) throw new Error(`no document ${key}`)
+  return found
+}
+
+const KY_ELECTRICAL_EXCEPTION_DOCUMENT = documentOf('license_exception_statement')
+const KY_ELECTRICAL_BOND_INSURANCE_DOCUMENT = documentOf('deceased_contractor_bond_insurance')
 
 function fieldOf(key: string) {
   const found = KY_ELECTRICAL_FIELDS.find((f) => f.key === key)
@@ -65,17 +72,16 @@ describe('Kentucky electrical permits', () => {
   })
 
   it('lists the KRS 227A electrical license classes', () => {
-    expect(KY_LICENSE_TYPES).toHaveLength(1)
-    expect(KY_LICENSE_TYPES[0]).toMatchObject({ trade: 'electrical' })
-    expect(KY_LICENSE_TYPES[0]?.licenses).toEqual([
+    expect(KY_PACK.licenseTypes).toHaveLength(1)
+    expect(KY_PACK.licenseTypes[0]).toMatchObject({ trade: 'electrical' })
+    expect(KY_PACK.licenseTypes[0]?.licenses).toEqual([
       'Electrical contractor',
       'Master electrician',
       'Electrician',
     ])
-    expect(kyDefaultLicenseType('EL')).toBe('Electrical contractor')
-    expect(kyDefaultLicenseType('BP')).toBeNull()
-    expect(KY_LICENSE_LOOKUP).toBeNull()
-    expect(KY_PACK.licenseTypes).toBe(KY_LICENSE_TYPES)
+    expect(KY_PACK.defaultLicenseType('EL')).toBe('Electrical contractor')
+    expect(KY_PACK.defaultLicenseType('BP')).toBeNull()
+    expect(KY_PACK.licenseLookup).toBeNull()
   })
 
   it.each([

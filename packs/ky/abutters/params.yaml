@@ -1,0 +1,15 @@
+- key: ky.abutters.touching.v1
+  version: 1
+  citation:
+    label: KRS 100.212(2)
+    url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=26728
+  captureRadiusFt: null
+  adjacencyToleranceFt: 1
+  simplifyToleranceFt: 2
+  cornerTurnDeg: 30
+  areaFrontageToleranceFt: 5
+  parallelToleranceDeg: 45
+  onFeatureToleranceFt: 0.5
+  maxCrossingFt: 300
+  alongDepthFt: 5
+  tolerancesLabel: Engineering tolerances chosen by Chiban.

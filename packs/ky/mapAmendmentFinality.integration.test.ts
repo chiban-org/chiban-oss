@@ -1,5 +1,5 @@
+import { KY_PACK } from '@packs/ky'
 import { KY_MAP_AMENDMENT_PLAN } from '@packs/ky/scenarios/mapAmendmentCases'
-import { KY_MAP_AMENDMENT_STARTER } from '@packs/ky/starters/mapAmendment'
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { feeAssessments } from '@/db/schema'
@@ -9,6 +9,7 @@ import { saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { setupKyFollowUps } from '@/test/kyFollowUpFixtures'
 import { stateOf } from '@/test/mapAmendmentFixtures'
+import { packStarter } from '@/test/packData'
 import { useSuiteClock } from '@/test/packSuite/clock'
 import {
   commissionMeeting,
@@ -71,7 +72,7 @@ describe('Kentucky map amendments on a rolled Sunday deadline', () => {
   })
 
   it('assesses the intake fees when a priced map amendment is submitted', async () => {
-    const schedule = KY_MAP_AMENDMENT_STARTER.feeSchedule
+    const schedule = packStarter(KY_PACK, 'MA').feeSchedule
     await saveAndPublish(handle.db, world.admin, 'fee_schedule', schedule.key, {
       ...schedule,
       lines: schedule.lines.map((line) =>

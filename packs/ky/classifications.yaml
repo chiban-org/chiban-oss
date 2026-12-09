@@ -1,0 +1,192 @@
+- key: ky.bp_commercial
+  label: Building permit
+  mandatoryRuleKeys: []
+  determinationKeys: [ky.state_plan_review]
+  boardKind: null
+  abutters: null
+  noticeRequirementKeys: []
+  requiredSubsteps: []
+  directIssueAllowed: true
+  hearing: required
+  recordingRequired: false
+  appealRights: A decision of the building official on this permit may be appealed to the local appeals board where the city or county has appointed one, and otherwise directly to the Department of Housing, Buildings and Construction (KRS 198B.070(3), (5)). A decision of the local appeals board may be appealed only to the Department of Housing, Buildings and Construction (KRS 198B.070(4)). A person or entity claiming to be injuriously affected or aggrieved by the issuance of this permit under the zoning regulation may appeal it to the Board of Adjustment within 30 days after receiving notice of the issuance (KRS 100.261, 100.271).
+  lifecycleKey: ky.permit
+- key: ky.electrical
+  label: Electrical permit
+  mandatoryRuleKeys: []
+  boardKind: null
+  abutters: null
+  noticeRequirementKeys: []
+  requiredSubsteps: []
+  counterHonoursLicenseExemption: true
+  directIssueAllowed: true
+  hearing: required
+  recordingRequired: false
+  appealRights: "A decision on this electrical permit is appealed as a building code decision: the electrical inspection applies the electrical standards of the Uniform State Building Code (KRS 227.480(4)) as part of the local building inspection program (KRS 198B.060(11)). The appeal goes to the local appeals board where the city or county has appointed one, and otherwise directly to the Department of Housing, Buildings and Construction (KRS 198B.070(3), (5)). A decision of the local appeals board may be appealed only to the Department of Housing, Buildings and Construction (KRS 198B.070(4))."
+  lifecycleKey: ky.electrical_permit
+- key: ky.bp_single_family
+  label: Single-family building permit
+  mandatoryRuleKeys: []
+  boardKind: null
+  abutters: null
+  noticeRequirementKeys: []
+  requiredSubsteps: []
+  directIssueAllowed: true
+  hearing: required
+  recordingRequired: false
+  appealRights: A decision of the building official on this permit may be appealed to the local appeals board where the city or county has appointed one, and otherwise directly to the Department of Housing, Buildings and Construction (KRS 198B.070(3), (5)). A decision of the local appeals board may be appealed only to the Department of Housing, Buildings and Construction (KRS 198B.070(4)). A person or entity claiming to be injuriously affected or aggrieved by the issuance of this permit under the zoning regulation may appeal it to the Board of Adjustment within 30 days after receiving notice of the issuance (KRS 100.261, 100.271).
+  lifecycleKey: ky.permit
+- key: ky.boa_variance
+  label: Variance
+  mandatoryRuleKeys: [ky.boa.appeal_publication_lead, ky.appeal.boa_court, ky.lurc.certificate]
+  landUseRestriction: on_approval
+  boardKind: board_of_adjustment
+  abutters:
+    strategyKey: ky.abutters.touching.v1
+    resolverKey: ky.recipients.v1
+    roles: [applicant]
+    conditionalRoles: []
+  noticeRequirementKeys: [ky.boa.hearing_publication]
+  requiredSubsteps:
+    - state: under_review
+      key: hearing
+  directIssueAllowed: false
+  hearing: required
+  recordingRequired: false
+  hearingHeldOnNoticedDate: true
+  appealRights: A person or entity claiming to be injured or aggrieved by this decision who owns real property in the same zone as the property may appeal this decision to the Circuit Court of the county where the property lies within 30 days after the board's vote. The Board of Adjustment, the owner of the property and the applicants must be made parties (KRS 100.347(1), (4), (5)).
+  lifecycleKey: ky.board_of_adjustment
+- key: ky.boa_conditional_use
+  label: Conditional use permit
+  mandatoryRuleKeys:
+    - ky.boa.appeal_publication_lead
+    - ky.appeal.boa_court
+    - ky.cu.mail_lead
+    - ky.cup.annual_review
+    - ky.cup.review_hearing_notice
+    - ky.lurc.certificate
+  landUseRestriction: on_approval
+  boardKind: board_of_adjustment
+  abutters:
+    strategyKey: ky.abutters.touching.v1
+    resolverKey: ky.recipients.v1
+    roles: [applicant, administrative_official, abutter_owner, condo_association_officer]
+    conditionalRoles:
+      - role: municipal_reviewing_authority
+        when: ky.adjoins_other_jurisdiction
+  noticeRequirementKeys: [ky.boa.hearing_publication, ky.cu.notice.mail]
+  requiredSubsteps:
+    - state: under_review
+      key: hearing
+  directIssueAllowed: false
+  hearing: required
+  recordingRequired: false
+  hearingHeldOnNoticedDate: true
+  certifyConditionalRecipients: true
+  appealRights: A person or entity claiming to be injured or aggrieved by this decision who owns real property in the same zone as the property may appeal this decision to the Circuit Court of the county where the property lies within 30 days after the board's vote. The Board of Adjustment, the owner of the property and the applicants must be made parties (KRS 100.347(1), (4), (5)).
+  lifecycleKey: ky.board_of_adjustment
+- key: ky.boa_admin_appeal
+  label: Administrative appeal
+  mandatoryRuleKeys:
+    - ky.boa.appeal_publication_lead
+    - ky.appeal.boa_court
+    - ky.aa.letter_lead
+    - ky.aa.decision
+    - ky.appeal.admin_to_boa
+  boardKind: board_of_adjustment
+  abutters:
+    strategyKey: ky.abutters.touching.v1
+    resolverKey: ky.recipients.v1
+    roles: [applicant, administrative_official]
+    conditionalRoles: []
+  noticeRequirementKeys: [ky.boa.appeal_publication, ky.aa.notice.letters]
+  requiredSubsteps:
+    - state: under_review
+      key: hearing
+  directIssueAllowed: false
+  hearing: required
+  recordingRequired: false
+  hearingHeldOnNoticedDate: true
+  appealRights: A person or entity claiming to be injured or aggrieved by this decision who owns real property in the same zone as the property may appeal this decision to the Circuit Court of the county where the property lies within 30 days after the board's vote. The Board of Adjustment, the owner of the property and the applicants must be made parties (KRS 100.347(1), (4), (5)).
+  lifecycleKey: ky.board_of_adjustment
+- key: ky.map_amendment
+  label: Map amendment
+  mandatoryRuleKeys:
+    - ky.ma.commission
+    - ky.ma.tie
+    - ky.ma.legislative
+    - ky.ma.review_window
+    - ky.ma.post_request_deadline
+    - ky.appeal.court
+    - ky.ma.mail_lead
+    - ky.ma.sign_lead
+    - ky.ma.publication_lead
+    - ky.lurc.certificate
+    - ky.lurc.map_update
+  landUseRestriction: on_conditions
+  boardKind: planning_commission
+  legislativeBoardKind: legislative_body
+  acceptance: staff
+  abutters:
+    strategyKey: ky.abutters.touching.v1
+    resolverKey: ky.recipients.v1
+    roles: [abutter_owner, condo_association_officer]
+    conditionalRoles:
+      - role: municipal_reviewing_authority
+        when: ky.adjoins_other_jurisdiction
+  noticeRequirementKeys:
+    - ky.ma.notice.publication
+    - ky.ma.notice.sign
+    - ky.ma.notice.mail
+    - ky.ma.notice.council_sign
+    - ky.ma.notice.council_mail
+  requiredSubsteps: []
+  directIssueAllowed: false
+  hearing: required
+  recordingRequired: false
+  hearingHeldOnNoticedDate: true
+  appealRights: A person or entity claiming to be injured or aggrieved by this decision who owns real property in the same zone as the property may appeal this decision to the Circuit Court of the county where the property lies within 30 days after the legislative body's final action. The legislative body, the owner of the property and the applicants must be made parties (KRS 100.347(3), (4), (5)).
+  lifecycleKey: ky.map_amendment
+- key: ky.plat_preliminary
+  label: Preliminary plat
+  mandatoryRuleKeys: [ky.plat.preliminary_decision, ky.appeal.court, ky.lurc.certificate]
+  landUseRestriction: on_approval
+  restrictionExemptDetermination: ky.plat_recorded
+  boardKind: planning_commission
+  acceptance: staff
+  hearingNoticeWithoutAbutters: true
+  abutters: null
+  noticeRequirementKeys: []
+  requiredSubsteps: []
+  directIssueAllowed: false
+  hearing: optional
+  recordingRequired: false
+  hearingHeldOnNoticedDate: true
+  appealRights: A person or entity claiming to be injured or aggrieved by this decision who owns real property in the same zone as the property may appeal this decision to the Circuit Court of the county where the property lies within 30 days after the Planning Commission's vote. The Planning Commission, the owner of the property and the applicants must be made parties (KRS 100.347(2), (4), (5)).
+  lifecycleKey: ky.plat
+- key: ky.plat_final
+  label: Final plat
+  mandatoryRuleKeys: [ky.plat.final_decision, ky.appeal.court]
+  boardKind: planning_commission
+  acceptance: staff
+  hearingNoticeWithoutAbutters: true
+  abutters: null
+  noticeRequirementKeys: []
+  requiredSubsteps: []
+  directIssueAllowed: false
+  hearing: optional
+  recordingRequired: false
+  hearingHeldOnNoticedDate: true
+  appealRights: A person or entity claiming to be injured or aggrieved by this decision who owns real property in the same zone as the property may appeal this decision to the Circuit Court of the county where the property lies within 30 days after the Planning Commission's vote. The Planning Commission, the owner of the property and the applicants must be made parties (KRS 100.347(2), (4), (5)).
+  lifecycleKey: ky.plat
+- key: ky.enforcement_zoning
+  label: Zoning enforcement
+  mandatoryRuleKeys: [ky.enf.penalty]
+  boardKind: null
+  abutters: null
+  noticeRequirementKeys: []
+  requiredSubsteps: []
+  directIssueAllowed: false
+  hearing: required
+  recordingRequired: false
+  appealRights: ""

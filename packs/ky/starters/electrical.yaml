@@ -1,0 +1,114 @@
+- id: ky.starter.electrical
+  version: 1
+  form:
+    key: el-form
+    label: Electrical permit application
+    fields:
+      - key: description
+        label: Description of the work
+        type: textarea
+        required: true
+      - key: work_by
+        label: Who is doing the work?
+        type: select
+        required: true
+        options:
+          - value: contractor
+            label: A licensed electrical contractor (KRS 227A)
+          - value: owner
+            label: Work exempt from licensing under KRS 227.480(2)
+      - key: license_exception
+        label: Which exception applies?
+        type: select
+        required: false
+        showIf:
+          field: work_by
+          op: equals
+          value: owner
+        requireIf:
+          field: work_by
+          op: equals
+          value: owner
+        options:
+          - value: homeowner_or_farmer
+            label: A homeowner or farmer working on their own premises, or another person exempt under KRS 227A.030 or 227A.150 (KRS 227.480(2)(a))
+          - value: government_work
+            label: Work by the government (KRS 227.480(2)(b))
+          - value: contractor_death_interim
+            label: The 180 days after a licensed contractor's death (KRS 227.480(2)(c))
+          - value: disaster_response
+            label: A disaster response business (KRS 227.480(2)(d))
+      - key: interim_period_granted
+        label: Interim period granted to use the deceased contractor's license (KRS 227.480(2)(c))
+        help: Give the dates and who granted it. The interim period is up to 180 continuous calendar days.
+        type: text
+        required: false
+        showIf:
+          field: license_exception
+          op: equals
+          value: contractor_death_interim
+        requireIf:
+          field: license_exception
+          op: equals
+          value: contractor_death_interim
+  feeSchedule:
+    key: el-fees
+    lines:
+      - code: electrical
+        label: Electrical permit fee
+        due: at_intake
+        expr:
+          op: flat
+          cents: 0
+        townSets: true
+  conditionLibrary:
+    key: el-conditions
+    conditions:
+      - code: INSPECTION
+        text: Electrical inspection passed
+        blocksIssuance: false
+  checklists: []
+  templates: []
+  applicationType:
+    key: EL
+    label: Electrical permit
+    prefix: EL
+    classification: ky.electrical
+    formKey: el-form
+    feeScheduleKey: el-fees
+    conditionLibraryKey: el-conditions
+    checklistKeys: []
+    templateKeys: []
+    payTiming: at_intake
+    attestationText: I attest that the information in this application is true and complete, and that I am the owner of the property or the owner’s authorized agent.
+    bindings: []
+    workflow:
+      switches:
+        ky.direct_issue: true
+      reviewRequired: false
+      substeps:
+        - state: issued
+          key: inspections
+          label: Inspections
+      closesOn: final_inspection_passed
+    documents:
+      - key: electrical_plan
+        label: Electrical plan or description of the work
+        stage: to_file
+        waivable: false
+      - key: license_exception_statement
+        label: Statement of the exception that applies
+        stage: to_file
+        waivable: false
+        requiredIf:
+          field: work_by
+          op: equals
+          value: owner
+      - key: deceased_contractor_bond_insurance
+        label: Proof of current bond and insurance required by KRS Chapter 227A
+        stage: to_file
+        waivable: false
+        requiredIf:
+          field: license_exception
+          op: equals
+          value: contractor_death_interim

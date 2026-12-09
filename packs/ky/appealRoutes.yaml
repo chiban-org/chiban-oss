@@ -1,0 +1,77 @@
+- key: ky.admin_to_boa
+  label: KRS 100.261
+  from:
+    node: administrative_decision
+  excludedClassifications: [ky.bp_commercial, ky.bp_single_family, ky.electrical]
+  lifecycle: ky.board_appeal
+  linkKind: ky.appeal_of
+  openWith: file
+  node: board_appeal
+  windowRuleKey: ky.appeal.admin_to_boa
+  windowStartsFrom: appellant_notice_receipt
+  citation:
+    label: KRS 100.261
+    url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=26751
+- key: ky.issuance_appeal
+  label: Zoning appeal to the Board of Adjustment
+  from:
+    transitions: [issue, issue_at_counter]
+  parentLifecycles: [ky.permit]
+  lifecycle: ky.board_appeal
+  linkKind: ky.appeal_of
+  openWith: file
+  node: null
+  windowRuleKey: ky.appeal.admin_to_boa
+  windowStartsFrom: appellant_notice_receipt
+  citation:
+    label: KRS 100.261
+    url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=26751
+- key: ky.building_appeal
+  label: Building code appeal to the local appeals board
+  from:
+    transitions: [issue, issue_at_counter]
+  parentLifecycles: [ky.permit, ky.electrical_permit]
+  lifecycle: ky.building_appeal
+  linkKind: ky.appeal_of
+  openWith: file
+  node: null
+  windowRuleKey: null
+  citation:
+    label: KRS 198B.070(3)
+    url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=46902
+- key: ky.boa_court
+  label: KRS 100.347(1)
+  from:
+    node: appeals_decision
+  lifecycle: ky.court_petition
+  linkKind: ky.appeal_of
+  openWith: file
+  node: court_petition
+  windowRuleKey: ky.appeal.boa_court
+  citation:
+    label: KRS 100.347(1)
+    url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=56263
+- key: ky.legislative_court
+  label: KRS 100.347(3)
+  from:
+    node: legislative_decision
+  lifecycle: ky.court_petition
+  linkKind: ky.appeal_of
+  openWith: file
+  node: court_petition
+  windowRuleKey: ky.appeal.court
+  citation:
+    label: KRS 100.347(3)
+    url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=56263
+- key: ky.planning_court
+  label: KRS 100.347(2)
+  from:
+    node: planning_decision
+  lifecycle: ky.court_petition
+  linkKind: ky.appeal_of
+  openWith: file
+  node: court_petition
+  windowRuleKey: ky.appeal.court
+  citation:
+    label: KRS 100.347(2)
+    url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=56263

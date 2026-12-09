@@ -1,0 +1,118 @@
+options:
+  - kind: on_off
+    key: single_family_permits
+    label: The city or county issues single-family dwelling permits by ordinance
+    citation:
+      label: KRS 198B.060(1), (8)
+      url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=52659
+    default: false
+    gates:
+      classifications: [ky.bp_single_family]
+      provisionKinds: []
+  - kind: on_off
+    key: expanded_plan_review
+    label: The town has a written plan review agreement with the state
+    help: Turn this on when the city or county has a written agreement with the Department of Housing, Buildings and Construction to review plans the state would otherwise review. The State plan review answer for local review under that agreement is for towns with this switch on.
+    citation:
+      label: KRS 198B.060(2)(c), (5)
+      url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=52659
+    default: false
+    gates:
+      classifications: []
+      provisionKinds: []
+  - kind: choice
+    key: map_amendment_regime
+    label: How the legislative body takes up a map amendment
+    citation:
+      label: KRS 100.2111
+      url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=26727
+    choices:
+      - key: krs_100_211
+        label: The legislative body acts within 90 days of the recommendation (KRS 100.211)
+      - key: krs_100_2111
+        label: The recommendation is final unless review is asked for within 21 days (KRS 100.2111)
+    none: null
+    default: krs_100_211
+    gates:
+      classifications: [ky.map_amendment]
+      provisionKinds: []
+  - kind: choice
+    key: commission_recommendation_days
+    label: Days the planning commission has to recommend on a map amendment
+    citation:
+      label: KRS 100.211(2)(e)
+      url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=42977
+    choices:
+      - key: "60"
+        label: 60 days
+      - key: "90"
+        label: 90 days
+      - key: "120"
+        label: 120 days
+    none: null
+    default: "60"
+    gates:
+      classifications: [ky.map_amendment]
+      provisionKinds: []
+  - kind: on_off
+    key: map_amendment_post_request_deadline
+    label: The ordinance sets a deadline for the legislative body after a review request
+    citation:
+      label: KRS 100.2111
+      url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=26727
+    help: KRS 100.2111 sets no deadline for the legislative body after a request. Turn this on only if the town's ordinance sets one.
+    default: false
+    gates:
+      classifications: []
+      provisionKinds: []
+  - kind: on_off
+    key: map_amendment_resubmission_bar
+    label: The ordinance bars a substantially identical map amendment after a denial
+    citation:
+      label: KRS 100.213(2)
+      url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=26729
+    default: false
+    gates:
+      classifications: []
+      provisionKinds: []
+  - kind: on_off
+    key: code_enforcement_board
+    label: The town has a code enforcement board
+    historyLabel: Code enforcement board
+    citation:
+      label: KRS 65.8808
+      url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=51308
+    help: Turn this on when the town's ordinance routes enforcement to a code enforcement board under KRS 65.8801 to 65.8839. A citation can only name a fine schedule entry whose ordinance section the town has confirmed makes each violation a civil offense, as KRS 65.8808(2) requires. An ordinance may not make a violation a civil offense when the same conduct is also a criminal offense or a moving motor vehicle offense under the Kentucky Revised Statutes, except criminal littering under KRS 433.753 and littering of public waters under KRS 433.757 (KRS 65.8808(3)).
+    default: false
+    gates:
+      classifications: []
+      provisionKinds: []
+  - kind: on_off
+    key: ceb_hears_zoning
+    label: The code enforcement board hears zoning citations
+    historyLabel: Board hears zoning
+    citation:
+      label: KRS 65.8808(2), (3); KRS 100.991
+      url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=51308
+    help: KRS 65.8808(2) lets a code enforcement board enforce any zoning ordinance whose terms make each violation a civil offense. KRS 65.8808(3) bars that classification where the same conduct is a criminal offense, and KRS 100.991(1) makes a zoning violation finable upon conviction. No court has decided whether that bar reaches zoning. Legislative staff read it that way in 2010 and two bills to change it failed. Some Kentucky cities route zoning citations to their boards, and Hengehold v. City of Florence (Ky. App. 2020) reviewed such an order on the merits without raising the bar. Citations to District Court under KRS 100.991 and KRS 431.015 stay available either way.
+    requires:
+      option: code_enforcement_board
+      is: true
+    default: false
+    gates:
+      classifications: []
+      provisionKinds: []
+  - kind: on_off
+    key: citation_response_business_days
+    label: Count the citation response period in business days
+    historyLabel: Citation response in business days
+    citation:
+      label: KRS 65.8825(6); KRS 446.030
+      url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=46455
+    help: KRS 65.8825(6) gives seven days from the date a citation is issued, and KRS 446.030 counts that in calendar days. Turn this on only if the town's ordinance gives seven business days. It can only lengthen the period.
+    default: false
+    gates:
+      classifications: []
+      provisionKinds: []
+townFacts: []
+constraints: []

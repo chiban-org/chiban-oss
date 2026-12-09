@@ -1,0 +1,48 @@
+- title: Building permits
+  rules: []
+- title: Electrical permits
+  rules: []
+- title: Planning Commission and map amendments
+  rules:
+    - ky.ma.commission@1
+    - ky.ma.tie@1
+    - ky.ma.legislative@1
+    - ky.ma.review_window@1
+    - ky.ma.post_request_deadline@1
+    - ky.ma.mail_lead@1
+    - ky.ma.sign_lead@1
+    - ky.ma.publication_lead@1
+    - ky.ma.notice.publication@1
+    - ky.ma.notice.sign@1
+    - ky.ma.notice.mail@1
+    - ky.ma.notice.council_sign@1
+    - ky.ma.notice.council_mail@1
+- title: Plats
+  rules: [ky.plat.preliminary_decision@1, ky.plat.final_decision@1]
+- title: Board of Adjustment
+  rules:
+    - ky.boa.appeal_publication_lead@1
+    - ky.boa.appeal_publication@1
+    - ky.boa.hearing_publication@1
+    - ky.cu.mail_lead@1
+    - ky.cu.notice.mail@1
+    - ky.aa.letter_lead@1
+    - ky.aa.notice.letters@1
+    - ky.aa.decision@1
+- title: Appeals
+  rules: [ky.appeal.admin_to_boa@1, ky.appeal.boa_court@1, ky.appeal.court@1]
+- title: Enforcement and citations
+  rules:
+    - ky.ceb.response@1
+    - ky.ceb.hearing_notice@1
+    - ky.ceb.appeal@1
+    - ky.ceb.citation@1
+    - ky.enf.penalty@1
+- title: Follow-ups (restriction certificates, map updates, annual review)
+  rules:
+    - ky.lurc.certificate@1
+    - ky.lurc.map_update@1
+    - ky.cup.annual_review@1
+    - ky.cup.review_hearing_notice@1
+- title: Open Records requests
+  rules: [ky.records.response@1, ky.records.delay@1]

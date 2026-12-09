@@ -1,5 +1,3 @@
-import { KY_PERMIT_REVIEW_KEYS } from '@packs/ky/restrictionClassifications'
-import { KY_REVIEW_KEY, KY_REVIEW_NOTICE_KEY } from '@packs/ky/rules/permitReview'
 import { describe, expect, it } from 'vitest'
 import { nextPeriodDue, type RecurringClockRule } from '@/features/clocks/recurrenceRule'
 import { computeRuleDue } from '@/features/clocks/ruleEngine'
@@ -9,6 +7,9 @@ import type { ClockRule, StatePack } from '@/features/packs/schema'
 import type { CivilDate } from '@/types/civilDate'
 
 const KY = packById('ky')
+const KY_REVIEW_KEY = 'ky.cup.annual_review'
+const KY_REVIEW_NOTICE_KEY = 'ky.cup.review_hearing_notice'
+const KY_PERMIT_REVIEW_KEYS = [KY_REVIEW_KEY, KY_REVIEW_NOTICE_KEY]
 const d = (s: string) => s as CivilDate
 const kyCalendar = () => withPackForTest(KY, () => packTownCalendar())
 
@@ -72,7 +73,6 @@ describe('the Kentucky conditional use permit review', () => {
         .map((r) => r.key),
     )
     expect([...noticeKeys]).toEqual([KY_REVIEW_NOTICE_KEY])
-    expect(KY_PERMIT_REVIEW_KEYS).toEqual([KY_REVIEW_KEY, KY_REVIEW_NOTICE_KEY])
     expect(clockOf(KY, KY_REVIEW_NOTICE_KEY)).toMatchObject({
       clockType: 'notice_lead',
       direction: 'before',

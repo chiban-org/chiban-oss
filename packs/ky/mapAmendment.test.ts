@@ -6,11 +6,37 @@ import type { ClockRule, LifecycleTransition } from '@/features/packs/schema'
 import { PackManifestSchema } from '@/features/packs/schema'
 import { mappedStates } from '@/features/packs/schema/lifecycle'
 import { KY_PACK } from './index'
-import { KY_MA_CLOCKS } from './rules/mapAmendment'
-import { KY_MA_NOTICE_LEADS, KY_MA_NOTICES } from './rules/mapAmendmentNotices'
+
+const KY_MA_CLOCK_KEYS = [
+  'ky.ma.commission',
+  'ky.ma.tie',
+  'ky.ma.legislative',
+  'ky.ma.review_window',
+  'ky.ma.post_request_deadline',
+  'ky.appeal.court',
+]
+const KY_MA_NOTICE_LEAD_KEYS = ['ky.ma.mail_lead', 'ky.ma.sign_lead', 'ky.ma.publication_lead']
+const KY_MA_NOTICE_KEYS = [
+  'ky.ma.notice.publication',
+  'ky.ma.notice.sign',
+  'ky.ma.notice.mail',
+  'ky.ma.notice.council_sign',
+  'ky.ma.notice.council_mail',
+]
+
+function rulesOf(keys: readonly string[]) {
+  const rules = KY_PACK.manifest.rules.filter((r) => keys.includes(r.key))
+  if (rules.length !== keys.length) throw new Error(`missing rules among ${keys.join(', ')}`)
+  return rules
+}
+
+const KY_MA_CLOCKS = rulesOf(KY_MA_CLOCK_KEYS)
+const KY_MA_NOTICES = rulesOf(KY_MA_NOTICE_KEYS).flatMap((r) =>
+  r.kind === 'notice_requirement' ? [r] : [],
+)
 
 function mapAmendmentRules() {
-  return [...KY_MA_CLOCKS, ...KY_MA_NOTICE_LEADS, ...KY_MA_NOTICES]
+  return rulesOf([...KY_MA_CLOCK_KEYS, ...KY_MA_NOTICE_LEAD_KEYS, ...KY_MA_NOTICE_KEYS])
 }
 
 function rule(key: string): ClockRule {

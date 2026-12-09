@@ -1,4 +1,4 @@
-import { KY_ADJOINS_OTHER_JURISDICTION } from '@packs/ky/determinations'
+import { KY_ADJOINS_OTHER_JURISDICTION } from '@packs/ky/code'
 import { and, asc, eq, gt, inArray, isNull, or } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
 import { applicationMunicipalities, associationRosters } from '@/db/schema'

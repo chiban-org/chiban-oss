@@ -1,0 +1,17 @@
+dayCounting:
+  citation: KRS 446.030(1)(a)
+businessDays:
+  citation: KRS 446.030(1)(a); KRS 61.880(1)
+rollForward:
+  scope: every_after_period
+  citation: KRS 446.030(1)(a)
+beforeDirection:
+  move: later
+  recommendEarlier: true
+  citation: KRS 446.030(1)(b)
+shortPeriod:
+  underDays: 7
+  citation: KRS 446.030(1)(a)
+officeClosures:
+  intermediate: count
+  citation: KRS 446.030(1)(a)

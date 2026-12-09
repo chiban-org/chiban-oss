@@ -1,0 +1,106 @@
+- key: ky.citation
+  version: 1
+  label: Code enforcement board citation
+  caseKind: citation
+  initial: issued
+  clockRules: [ky.ceb.response]
+  states:
+    - key: issued
+      label: Issued, waiting for payment or a hearing request
+      category: open
+    - key: paid
+      label: Paid
+      category: closed_approved
+      terminal: true
+    - key: hearing_requested
+      label: Hearing requested
+      category: open
+    - key: final_order
+      label: Final order entered
+      category: closed_other
+      terminal: true
+    - key: withdrawn
+      label: Withdrawn
+      category: closed_other
+      terminal: true
+  transitions:
+    - key: respond
+      label: Record the response
+      from: issued
+      to:
+        paid: paid
+        hearing_requested: hearing_requested
+      action:
+        type: staff_action
+        outcomes: [paid, hearing_requested]
+      actors: [official]
+      purpose: respond
+      emits: [citation_responded]
+    - key: respond_late
+      label: Record a timely response after the default order
+      from: final_order
+      to:
+        paid: paid
+        hearing_requested: hearing_requested
+      action:
+        type: staff_action
+        outcomes: [paid, hearing_requested]
+      actors: [official]
+      purpose: respond
+      emits: [citation_responded]
+      lateEntry: true
+      reopens: true
+      citation:
+        label: KRS 65.8825(6)
+        url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=46455
+      effects:
+        - type: supersede
+          transitions: [default]
+        - type: move_parent
+          link: ky.citation_of
+          transition: reopen
+          ifAvailable: true
+    - key: default
+      label: Final order by default
+      from: issued
+      to: final_order
+      action:
+        type: staff_action
+      actors: [operation_of_law]
+      emits: [final_order_entered]
+      operationOfLaw:
+        clock: ky.ceb.response
+        trigger: on_elapse
+        effectiveOn: fired_on
+      citation:
+        label: KRS 65.8825(6)
+        url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=46455
+    - key: schedule_hearing
+      label: Schedule the hearing
+      from: hearing_requested
+      purpose: schedule_hearing
+      emits: [citation_hearing_scheduled]
+      action:
+        type: staff_action
+      actors: [official]
+    - key: enter_order
+      label: Enter the hearing order
+      from: hearing_requested
+      to: final_order
+      action:
+        type: staff_action
+        outcomes: [upheld, dismissed, no_appearance]
+      actors: [official]
+      purpose: enter_order
+      emits: [final_order_entered]
+      citation:
+        label: KRS 65.8828
+        url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=45193
+    - key: withdraw
+      label: Withdraw the citation
+      from: [issued, hearing_requested]
+      to: withdrawn
+      purpose: withdraw
+      action:
+        type: staff_action
+      actors: [official]

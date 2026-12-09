@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { KY_CLASSIFICATIONS } from './classifications'
+import { KY_PACK } from './index'
 
 const HEARING_KEYS = [
   'ky.map_amendment',
@@ -12,16 +12,16 @@ const HEARING_KEYS = [
 
 describe('Kentucky classifications that hold a noticed hearing', () => {
   it('record the hearing as held only on its noticed date', () => {
-    const keys = KY_CLASSIFICATIONS.filter((c) => c.hearingHeldOnNoticedDate === true).map(
-      (c) => c.key,
-    )
+    const keys = KY_PACK.manifest.classifications
+      .filter((c) => c.hearingHeldOnNoticedDate === true)
+      .map((c) => c.key)
     expect(keys.sort()).toEqual([...HEARING_KEYS].sort())
   })
 
   it('certify the recipients a determination makes required, on conditional use', () => {
-    const keys = KY_CLASSIFICATIONS.filter((c) => c.certifyConditionalRecipients === true).map(
-      (c) => c.key,
-    )
+    const keys = KY_PACK.manifest.classifications
+      .filter((c) => c.certifyConditionalRecipients === true)
+      .map((c) => c.key)
     expect(keys).toEqual(['ky.boa_conditional_use'])
   })
 })

@@ -1,0 +1,13 @@
+- key: ky.appeal_of
+  label: Court petition
+  shape: child
+  from: appeal
+  to: application
+  targetsMove: true
+  mayReopen: true
+  unmetText: A court petition is pending. Record the court's ruling first.
+- key: ky.heard_as
+  label: Heard as
+  shape: heard_as
+  from: appeal
+  to: application

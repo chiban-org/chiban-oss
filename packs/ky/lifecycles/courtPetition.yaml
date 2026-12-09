@@ -1,0 +1,51 @@
+- key: ky.court_petition
+  version: 1
+  caseKind: appeal
+  initial: lodged
+  states:
+    - key: lodged
+      label: Lodged
+      category: intake
+    - key: filed
+      label: Filed
+      category: open
+    - key: ruled
+      label: Ruled
+      category: closed_other
+      terminal: true
+    - key: withdrawn
+      label: Withdrawn
+      category: closed_other
+      terminal: true
+  transitions:
+    - key: file
+      label: File the appeal
+      from: lodged
+      to: filed
+      action:
+        type: staff_action
+        extraFields:
+          - key: notice_received_on
+            label: Date the appellant received notice of the official's action
+            type: date
+            required: false
+      actors: [official]
+    - key: rule
+      label: Court's ruling
+      from: filed
+      to: ruled
+      action:
+        type: court_ruling
+        outcomes: [affirmed, reversed, remanded, dismissed]
+      actors: [court]
+      citation:
+        label: KRS 100.347
+        url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=56263
+    - key: withdraw
+      label: Withdraw
+      from: filed
+      to: withdrawn
+      action:
+        type: staff_action
+      actors: [official]
+      purpose: withdraw

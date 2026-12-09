@@ -3,7 +3,6 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { InspectionSettingsBodySchema } from '@/features/inspections/settingsSchema'
 import { KY_PACK } from '../index'
-import { KY_INSPECTION_SETTINGS_DEFAULT } from './inspectionSettings'
 
 const KY_ROOT = join(__dirname, '..')
 const MAINE_IMPORT = ['@packs', 'me'].join('/')
@@ -18,8 +17,7 @@ function sourceFiles(dir: string): string[] {
 
 describe('Kentucky inspection settings', () => {
   it('the pack uses its own default, which passes the schema', () => {
-    expect(KY_PACK.inspectionSettingsDefault).toBe(KY_INSPECTION_SETTINGS_DEFAULT)
-    expect(InspectionSettingsBodySchema.safeParse(KY_INSPECTION_SETTINGS_DEFAULT).success).toBe(
+    expect(InspectionSettingsBodySchema.safeParse(KY_PACK.inspectionSettingsDefault).success).toBe(
       true,
     )
   })

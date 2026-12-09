@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { Retention } from '@/features/packs/schema'
 import { KY_PACK } from './index'
-import { KY_PACK_MANIFEST } from './manifest'
-import { KY_RECORD_SERIES, KY_RECORD_SERIES_DEFAULTS } from './recordSeries'
 
 function seriesOf(key: string) {
-  const found = KY_RECORD_SERIES.find((s) => s.key === key)
+  const found = KY_PACK.manifest.recordSeries.find((s) => s.key === key)
   if (found === undefined) throw new Error(`no series ${key}`)
   return found
 }
@@ -45,7 +43,7 @@ const RETENTION: ReadonlyArray<readonly [string, Retention]> = [
 
 describe('Kentucky record series', () => {
   it('cites a KDLA series on every record series', () => {
-    for (const series of KY_RECORD_SERIES) {
+    for (const series of KY_PACK.manifest.recordSeries) {
       expect(series.citation.label).toMatch(/, L\d{4}$/)
       expect(
         series.citation.label.startsWith(
@@ -61,7 +59,9 @@ describe('Kentucky record series', () => {
   })
 
   it('declares exactly the scheduled series', () => {
-    expect(KY_RECORD_SERIES.map((s) => s.key).sort()).toEqual(RETENTION.map(([k]) => k).sort())
+    expect(KY_PACK.manifest.recordSeries.map((s) => s.key).sort()).toEqual(
+      RETENTION.map(([k]) => k).sort(),
+    )
   })
 
   it('sends withdrawn and denied building plans to the never-issued series', () => {
@@ -83,7 +83,7 @@ describe('Kentucky record series', () => {
   })
 
   it('fills every record series role', () => {
-    const roles = KY_PACK_MANIFEST.roles.recordSeries
+    const roles = KY_PACK.manifest.roles.recordSeries
     expect(roles.rtkCorrespondence).toBe('ky.rs.open_records')
     expect(roles.complaintLog).toBe('ky.rs.complaints')
     expect(roles.codeEnforcementFiles).toBe('ky.rs.violation_files')
@@ -96,7 +96,7 @@ describe('Kentucky record series', () => {
   })
 
   it('defaults board and commission files to the permanent series', () => {
-    expect(KY_RECORD_SERIES_DEFAULTS.byClassification).toMatchObject({
+    expect(KY_PACK.manifest.recordSeriesDefaults.byClassification).toMatchObject({
       'ky.map_amendment': 'ky.rs.site_plans',
       'ky.boa_variance': 'ky.rs.variances_conditional_uses',
       'ky.boa_conditional_use': 'ky.rs.variances_conditional_uses',
@@ -104,8 +104,8 @@ describe('Kentucky record series', () => {
       'ky.plat_preliminary': 'ky.rs.plats',
       'ky.plat_final': 'ky.rs.plats',
     })
-    const keys = new Set(KY_RECORD_SERIES.map((s) => s.key))
-    for (const key of Object.values(KY_RECORD_SERIES_DEFAULTS.byClassification))
+    const keys = new Set(KY_PACK.manifest.recordSeries.map((s) => s.key))
+    for (const key of Object.values(KY_PACK.manifest.recordSeriesDefaults.byClassification))
       expect(keys.has(key)).toBe(true)
   })
 
@@ -113,11 +113,11 @@ describe('Kentucky record series', () => {
     for (const classification of KY_PACK.manifest.classifications) {
       if (classification.key === 'ky.enforcement_zoning') continue
       expect(
-        KY_RECORD_SERIES_DEFAULTS.byClassification[classification.key],
+        KY_PACK.manifest.recordSeriesDefaults.byClassification[classification.key],
         classification.key,
       ).toBeDefined()
     }
-    expect(KY_RECORD_SERIES_DEFAULTS.byClassification['ky.electrical']).toBe(
+    expect(KY_PACK.manifest.recordSeriesDefaults.byClassification['ky.electrical']).toBe(
       'ky.rs.building_permits',
     )
   })

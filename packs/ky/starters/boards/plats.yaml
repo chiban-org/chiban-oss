@@ -1,0 +1,198 @@
+- id: ky.starter.pc_preliminary_plat
+  version: 1
+  form:
+    key: pp-form
+    label: Preliminary plat application
+    fields:
+      - key: project_description
+        label: Project description
+        type: textarea
+        required: true
+      - key: applicant_name
+        label: Applicant name
+        type: text
+        required: true
+      - key: applicant_mailing_address
+        label: Applicant mailing address
+        type: textarea
+        required: true
+      - key: is_owner
+        label: Are you the property owner?
+        type: select
+        required: false
+        options:
+          - value: yes
+            label: Yes
+          - value: no
+            label: No
+      - key: owner_authorization
+        label: The owner has authorized this application
+        type: checkbox
+        required: false
+        showIf:
+          field: is_owner
+          op: not_equals
+          value: yes
+        requireIf:
+          field: is_owner
+          op: not_equals
+          value: yes
+      - key: lots_proposed
+        label: Number of lots
+        type: integer
+        required: true
+        validation:
+          min: 1
+  feeSchedule:
+    key: pp-fees
+    lines:
+      - code: application
+        label: Application fee
+        due: at_intake
+        expr:
+          op: flat
+          cents: 0
+        townSets: true
+      - code: clerk_restriction_filing
+        label: County clerk's filing fee for the land use restriction certificate
+        due: at_intake
+        expr:
+          op: flat
+          cents: 0
+        townSets: true
+      - code: clerk_restriction_completion
+        label: Charge for completing the land use restriction certificate
+        due: at_intake
+        expr:
+          op: flat
+          cents: 0
+        townSets: true
+  conditionLibrary:
+    key: pp-conditions
+    conditions:
+      - code: CONDITIONS_MET
+        text: Conditions of approval completed
+        blocksIssuance: false
+  checklists: []
+  templates: []
+  applicationType:
+    key: PP
+    label: Preliminary plat
+    prefix: PP
+    classification: ky.plat_preliminary
+    formKey: pp-form
+    feeScheduleKey: pp-fees
+    conditionLibraryKey: pp-conditions
+    checklistKeys: []
+    templateKeys: []
+    payTiming: at_intake
+    attestationText: I attest that the information in this application is true and complete, and that I am the owner of the property or the owner’s authorized agent.
+    bindings: [ky.plat.preliminary_decision, ky.appeal.court, ky.lurc.certificate]
+    workflow:
+      substeps:
+        - state: submitted
+          key: filed
+          label: Filed
+        - state: under_review
+          key: commission_review
+          label: Commission review
+      closesOn: staff_closes
+    documents:
+      - key: plat_drawing
+        label: Preliminary plat drawing
+        stage: to_file
+        waivable: false
+- id: ky.starter.pc_final_plat
+  version: 1
+  form:
+    key: fp-form
+    label: Final plat application
+    fields:
+      - key: project_description
+        label: Project description
+        type: textarea
+        required: true
+      - key: applicant_name
+        label: Applicant name
+        type: text
+        required: true
+      - key: applicant_mailing_address
+        label: Applicant mailing address
+        type: textarea
+        required: true
+      - key: is_owner
+        label: Are you the property owner?
+        type: select
+        required: false
+        options:
+          - value: yes
+            label: Yes
+          - value: no
+            label: No
+      - key: owner_authorization
+        label: The owner has authorized this application
+        type: checkbox
+        required: false
+        showIf:
+          field: is_owner
+          op: not_equals
+          value: yes
+        requireIf:
+          field: is_owner
+          op: not_equals
+          value: yes
+      - key: lots_proposed
+        label: Number of lots
+        type: integer
+        required: true
+        validation:
+          min: 1
+      - key: preliminary_plat_number
+        label: Preliminary plat number
+        type: text
+        required: true
+  feeSchedule:
+    key: fp-fees
+    lines:
+      - code: application
+        label: Application fee
+        due: at_intake
+        expr:
+          op: flat
+          cents: 0
+        townSets: true
+  conditionLibrary:
+    key: fp-conditions
+    conditions:
+      - code: CONDITIONS_MET
+        text: Conditions of approval completed
+        blocksIssuance: false
+  checklists: []
+  templates: []
+  applicationType:
+    key: FP
+    label: Final plat
+    prefix: FP
+    classification: ky.plat_final
+    formKey: fp-form
+    feeScheduleKey: fp-fees
+    conditionLibraryKey: fp-conditions
+    checklistKeys: []
+    templateKeys: []
+    payTiming: at_intake
+    attestationText: I attest that the information in this application is true and complete, and that I am the owner of the property or the owner’s authorized agent.
+    bindings: [ky.plat.final_decision, ky.appeal.court]
+    workflow:
+      substeps:
+        - state: submitted
+          key: filed
+          label: Filed
+        - state: under_review
+          key: commission_review
+          label: Commission review
+      closesOn: staff_closes
+    documents:
+      - key: plat_drawing
+        label: Final plat drawing
+        stage: to_file
+        waivable: false

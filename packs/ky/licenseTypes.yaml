@@ -1,0 +1,5 @@
+- trade: electrical
+  label: Electrical
+  source: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=46980
+  licenses: [Electrical contractor, Master electrician, Electrician]
+  gateAcceptedLicenses: [Electrical contractor]

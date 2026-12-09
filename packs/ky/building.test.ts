@@ -2,16 +2,15 @@ import { describe, expect, it } from 'vitest'
 import { withPackForTest } from '@/features/packs/registry'
 import { isBuildingPermit } from '@/features/packs/roles'
 import { KY_PACK } from './index'
-import { KY_PACK_MANIFEST } from './manifest'
 
 function classificationOf(key: string) {
-  const found = KY_PACK_MANIFEST.classifications.find((c) => c.key === key)
+  const found = KY_PACK.manifest.classifications.find((c) => c.key === key)
   if (found === undefined) throw new Error(`no classification ${key}`)
   return found
 }
 
 function optionOf(key: string) {
-  const found = KY_PACK_MANIFEST.localOptions.options.find((o) => o.key === key)
+  const found = KY_PACK.manifest.localOptions.options.find((o) => o.key === key)
   if (found === undefined) throw new Error(`no option ${key}`)
   return found
 }
@@ -22,7 +21,7 @@ describe('Kentucky building permits', () => {
       expect(isBuildingPermit('ky.bp_commercial')).toBe(true)
       expect(isBuildingPermit('ky.bp_single_family')).toBe(true)
     })
-    expect(KY_PACK_MANIFEST.roles.rules.buildingPermitDecision).toBeNull()
+    expect(KY_PACK.manifest.roles.rules.buildingPermitDecision).toBeNull()
     for (const key of ['ky.bp_commercial', 'ky.bp_single_family']) {
       expect(classificationOf(key).directIssueAllowed).toBe(true)
       expect(classificationOf(key).boardKind).toBeNull()
@@ -41,7 +40,7 @@ describe('Kentucky building permits', () => {
   })
 
   it('lists every KRS 198B.060(2) route as an answer', () => {
-    const determination = KY_PACK_MANIFEST.determinations.find(
+    const determination = KY_PACK.manifest.determinations.find(
       (d) => d.key === 'ky.state_plan_review',
     )
     expect(determination?.label).toBe('State plan review')

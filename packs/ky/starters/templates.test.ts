@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { unknownMergeFields } from '@/features/templates/mergeFields'
 import { checkTemplate } from '@/features/templates/templateChecks'
 import { isDocTemplate, type TextTemplateBody } from '@/features/templates/templateSchema'
-import { KY_STARTERS } from './index'
+import { KY_PACK } from '../index'
 
 function template(key: string): TextTemplateBody {
-  for (const s of KY_STARTERS) {
+  for (const s of KY_PACK.starters) {
     for (const t of s.templates) {
       if (t.key === key && !isDocTemplate(t)) return t
     }
@@ -17,7 +17,7 @@ const MEETING_TOKEN = /\{\{(meeting|board|hearing|notice\.recipient|notice\.issu
 
 describe('Kentucky starter templates', () => {
   it('every template uses only the merge fields its kind allows', () => {
-    for (const s of KY_STARTERS) {
+    for (const s of KY_PACK.starters) {
       for (const t of s.templates) {
         if (isDocTemplate(t)) continue
         expect(unknownMergeFields(t.body), t.key).toEqual([])
@@ -27,7 +27,7 @@ describe('Kentucky starter templates', () => {
   })
 
   it('no letter template uses a meeting merge field', () => {
-    for (const s of KY_STARTERS) {
+    for (const s of KY_PACK.starters) {
       for (const t of s.templates) {
         if (t.kind === 'letter' && !isDocTemplate(t))
           expect(t.body, t.key).not.toMatch(MEETING_TOKEN)
@@ -52,7 +52,7 @@ describe('Kentucky starter templates', () => {
   })
 
   it('every starter has at most one hearing_notice template', () => {
-    for (const s of KY_STARTERS) {
+    for (const s of KY_PACK.starters) {
       expect(
         s.templates.filter((t) => t.kind === 'hearing_notice').length,
         s.id,
@@ -110,11 +110,11 @@ describe('Kentucky starter templates', () => {
   })
 
   it('ships no citation, final order or restriction certificate template', () => {
-    const keys = KY_STARTERS.flatMap((s) => s.templates.map((t) => t.key))
+    const keys = KY_PACK.starters.flatMap((s) => s.templates.map((t) => t.key))
     expect(keys).not.toContain('ky-citation')
     expect(keys).not.toContain('ky-final-order')
     expect(keys).not.toContain('ky-restriction-certificate')
-    expect(KY_STARTERS.flatMap((s) => s.templates).some((t) => t.kind === 'certificate')).toBe(
+    expect(KY_PACK.starters.flatMap((s) => s.templates).some((t) => t.kind === 'certificate')).toBe(
       false,
     )
   })

@@ -1,0 +1,28 @@
+- key: ky.kbc_2018_4
+  label: Kentucky Building Code, 2018 edition, fourth edition
+  status: verified
+  effectiveFrom: 2024-12-03
+  enforcementFrom: null
+  components:
+    - code: IBC
+      edition: "2015"
+  amendmentPackages: []
+  electionWindow: null
+  citation:
+    label: 815 KAR 7:120
+    url: https://apps.legislature.ky.gov/law/KAR/815/007/120reg.pdf
+  classifications: [ky.bp_commercial]
+- key: ky.krc_2018_3
+  label: Kentucky Residential Code, 2018 edition, third edition
+  status: verified
+  effectiveFrom: 2024-12-03
+  enforcementFrom: null
+  components:
+    - code: IRC
+      edition: "2015"
+  amendmentPackages: []
+  electionWindow: null
+  citation:
+    label: 815 KAR 7:125
+    url: https://apps.legislature.ky.gov/law/KAR/815/007/125reg.pdf
+  classifications: [ky.bp_single_family]
