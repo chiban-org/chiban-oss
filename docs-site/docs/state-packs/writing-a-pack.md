@@ -94,7 +94,7 @@ Keys are checked both ways. A key the contract does not know fails as `unknown k
 
 ### Code keys
 
-Two parts of a pack are functions, and the YAML names them by key. `holidays: nh.legal_holidays` in `pack.yaml` names the function under that key in `PACK_CODE.holidays` in `code.ts`, which wraps `nhLegalHolidays` from `holidays.ts`. A rule transition's `remediation` names a function in `PACK_CODE.remediations` the same way. That function lists the tasks to create for each application the transition moves. A key is at least two segments joined by dots, and the first segment starts with a letter. A key that `code.ts` does not have fails with its file and line.
+A pack has two parts that are functions, and the YAML names them by key. `holidays: nh.legal_holidays` in `pack.yaml` names the function under that key in `PACK_CODE.holidays` in `code.ts`, which wraps `nhLegalHolidays` from `holidays.ts`. A rule transition's `remediation` names a function in `PACK_CODE.remediations` the same way. That function lists the tasks to create for each application the transition moves. A key is at least two segments joined by dots, written in lowercase letters, digits and underscores, and the first segment starts with a letter. A key that `code.ts` does not have fails with its file and line.
 
 The abutter strategy and resolver are code as well. A classification's abutter specification names them by key, and the strategy reads its numbers from `abutters/params.yaml` by the key of its parameters.
 
@@ -985,7 +985,7 @@ A code edition may carry `classifications`, a list of the classification keys it
 
 ## Starters
 
-A starter is a complete application type in one object: the application type, its form, fee schedule, condition library, inspection checklists and letter templates. `files.starters` in `pack.yaml` lists the starter files in the order the catalog shows them, and each starter has an `id` and an integer `version`. A town adopts a starter from **Settings**, **Starter templates**, which copies each member into the town's own configuration. Nothing is shared afterward, so changing a starter reaches a town only when its administrator accepts the update. The generator checks every starter against the schemas for each of its parts with the pack it is generating active, so a starter is judged by its own pack's classifications and boards. `starters/starters.test.ts` checks every starter against the pack's rules as well.
+A starter is a complete application type in one object: the application type, its form, fee schedule, condition library, inspection checklists and letter templates. `files.starters` in `pack.yaml` lists the starter files, and each starter has an `id` and an integer `version`. A town adopts a starter from **Settings**, **Starter templates**, which copies each member into the town's own configuration. Nothing is shared afterward, so changing a starter reaches a town only when its administrator accepts the update. The generator checks every starter against the schemas for each of its parts with the pack it is generating active, so a starter is judged by its own pack's classifications and boards. `starters/starters.test.ts` checks every starter against the pack's rules as well.
 
 ## Spatial reference, docs folder and parcel IDs
 
