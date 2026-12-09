@@ -38,12 +38,17 @@ export function deciderFits(
   return t.actors.includes('official') || roles.some((role) => t.actors.includes(role))
 }
 
+const TOWN_RESERVED_ACTORS: readonly string[] = ['town_clerk', 'official']
+
 export async function slotDeciderAdmits(
   scope: Scope,
   checked: CheckedPayload,
 ): Promise<Result<void, 'forbidden'>> {
   const { input, lifecycle, transition, row, tx, signal } = scope
-  if (input.decidedBy.kind === 'reserved') return ok(undefined)
+  const decider = input.decidedBy
+  if (decider.kind === 'reserved' && !TOWN_RESERVED_ACTORS.includes(decider.actor)) {
+    return ok(undefined)
+  }
   const fromCategory = stateOf(lifecycle, row.state).category
   return await slotDeciderCheck(
     tx,
