@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { validateSubmission } from '@/features/forms/validateSubmission'
-import { KY_STARTERS } from './index'
+import { KY_PACK } from '../index'
 
 function form(prefix: string) {
-  const found = KY_STARTERS.find((s) => s.applicationType.prefix === prefix)
+  const found = KY_PACK.starters.find((s) => s.applicationType.prefix === prefix)
   if (found === undefined) throw new Error(`no ${prefix} starter`)
   return found.form
 }

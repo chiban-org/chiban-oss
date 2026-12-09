@@ -1,4 +1,4 @@
-import { KY_ADMINISTRATIVE_OFFICIAL_ROLE } from '@packs/ky/agencyRecipients'
+import { KY_ADMINISTRATIVE_OFFICIAL_ROLE } from '@packs/ky/code'
 import { makeRecipient } from '@/features/abutters/recipientBasis'
 import { capitalised } from '@/features/abutters/recipientRoleLabels'
 import type { Provenance, Recipient } from '@/features/abutters/resolution'

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { appealRightsFor } from '@/features/decisions/appealRights'
 import { withPackForTest } from '@/features/packs/registry'
 import { routeFromNode } from '@/features/packs/schema/appealRoutes'
-import { KY_APPEAL_ROUTES } from './appealRoutes'
 import { KY_PACK } from './index'
 
 const BUILDING_PERMITS = ['ky.bp_commercial', 'ky.bp_single_family']
@@ -38,7 +37,7 @@ describe('Kentucky building permit appeals', () => {
   })
 
   it('keeps building and electrical permits off the Board of Adjustment administrative appeal route', () => {
-    const toBoard = KY_APPEAL_ROUTES.filter(
+    const toBoard = KY_PACK.appealRoutes.filter(
       (r) => routeFromNode(r) === 'administrative_decision' && r.node === 'board_appeal',
     )
     expect(toBoard.map((r) => r.excludedClassifications)).toEqual([

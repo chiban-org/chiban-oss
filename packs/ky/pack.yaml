@@ -137,5 +137,5 @@ files:
   appealRoutes: appealRoutes.yaml
   parcelIdFormats: parcelIdFormats.yaml
   ruleAreas: ruleAreas.yaml
-  orderTexts: orderTexts.yaml
+  orderTexts: starters/orderTexts.yaml
   restrictionFee: restrictionFee.yaml

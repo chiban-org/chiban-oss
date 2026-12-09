@@ -6,13 +6,12 @@ import { packPartIssues } from '@/features/packs/schema/packPartIssues'
 import { packVocabulary } from '@/features/packs/vocabulary'
 import { mergeFieldLabelsFor } from '@/features/templates/mergeFieldWords'
 import { KY_PACK } from './index'
-import { KY_PACK_MANIFEST } from './manifest'
-import { KY_RULE_AREAS } from './ruleAreas'
-import { KY_STATUTE_IDS, krs } from './urls'
+
+const ABUTTER_LIST_URL = 'https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=26728'
 
 describe('ky pack', () => {
   it('validates and loads through the registry', () => {
-    expect(PackManifestSchema.safeParse(KY_PACK_MANIFEST).error?.issues ?? []).toEqual([])
+    expect(PackManifestSchema.safeParse(KY_PACK.manifest).error?.issues ?? []).toEqual([])
     expect(packById('ky')).toBe(KY_PACK)
     withPackForTest(KY_PACK, () => {
       expect(loadPack().id).toBe('ky')
@@ -21,8 +20,8 @@ describe('ky pack', () => {
   })
 
   it('cites a Kentucky https url on every rule except town rules', () => {
-    expect(KY_PACK_MANIFEST.rules.filter((r) => r.citation.url === null)).toEqual([])
-    const urls = KY_PACK_MANIFEST.rules.flatMap((r) =>
+    expect(KY_PACK.manifest.rules.filter((r) => r.citation.url === null)).toEqual([])
+    const urls = KY_PACK.manifest.rules.flatMap((r) =>
       r.citation.url === null ? [] : [r.citation.url],
     )
     for (const href of urls) {
@@ -33,15 +32,15 @@ describe('ky pack', () => {
   })
 
   it('declares no town setting rules, so no starting-value labelling applies', () => {
-    const townRuleSettings = KY_PACK_MANIFEST.rules.filter((r) => r.kind === 'town_setting')
+    const townRuleSettings = KY_PACK.manifest.rules.filter((r) => r.kind === 'town_setting')
     expect(townRuleSettings).toEqual([])
   })
 
   it('puts every rule in exactly one rule area', () => {
-    const placed = KY_RULE_AREAS.flatMap((area) => area.rules.map((r) => r.key))
+    const placed = KY_PACK.ruleAreas.flatMap((area) => area.rules.map((r) => r.key))
     expect(new Set(placed).size).toBe(placed.length)
-    expect([...placed].sort()).toEqual(KY_PACK_MANIFEST.rules.map((r) => r.key).sort())
-    expect(KY_RULE_AREAS.map((a) => a.title)).toEqual([
+    expect([...placed].sort()).toEqual(KY_PACK.manifest.rules.map((r) => r.key).sort())
+    expect(KY_PACK.ruleAreas.map((a) => a.title)).toEqual([
       'Building permits',
       'Electrical permits',
       'Planning Commission and map amendments',
@@ -56,9 +55,9 @@ describe('ky pack', () => {
 
   it('cites KRS 100.263 on the appeal hearing notice and KRS 424.130(1)(d) on the variance and conditional use hearing notice', () => {
     const citationOf = (key: string) =>
-      KY_PACK_MANIFEST.rules.find((r) => r.key === key)?.citation.label
+      KY_PACK.manifest.rules.find((r) => r.key === key)?.citation.label
     const boundTo = (key: string) =>
-      KY_PACK_MANIFEST.classifications
+      KY_PACK.manifest.classifications
         .filter((c) => c.noticeRequirementKeys.includes(key))
         .map((c) => c.key)
     expect(citationOf('ky.boa.appeal_publication')).toBe('KRS 100.263')
@@ -86,7 +85,7 @@ describe('ky pack', () => {
   })
 
   it("declares one board type per unique function and Maine's advisory set", () => {
-    expect(KY_PACK_MANIFEST.boardTypes.map((b) => [b.key, b.function])).toEqual([
+    expect(KY_PACK.manifest.boardTypes.map((b) => [b.key, b.function])).toEqual([
       ['planning_commission', 'planning'],
       ['board_of_adjustment', 'appeals'],
       ['legislative_body', 'legislative'],
@@ -100,9 +99,9 @@ describe('ky pack', () => {
       ['other', 'advisory'],
     ])
     for (const fn of ['planning', 'appeals', 'legislative', 'enforcement'])
-      expect(KY_PACK_MANIFEST.boardTypes.filter((b) => b.function === fn)).toHaveLength(1)
+      expect(KY_PACK.manifest.boardTypes.filter((b) => b.function === fn)).toHaveLength(1)
     expect(
-      KY_PACK_MANIFEST.boardTypes
+      KY_PACK.manifest.boardTypes
         .filter((b) => b.function !== 'advisory')
         .map((b) => [b.label, b.shortLabel, b.abbreviation]),
     ).toEqual([
@@ -114,7 +113,7 @@ describe('ky pack', () => {
   })
 
   it('names the legislative body City Council by default', () => {
-    const body = KY_PACK_MANIFEST.boardTypes.find((b) => b.key === 'legislative_body')
+    const body = KY_PACK.manifest.boardTypes.find((b) => b.key === 'legislative_body')
     expect(body?.defaultShortName).toBe('City Council')
     expect(body?.description).toContain('Fiscal Court')
   })
@@ -161,7 +160,7 @@ describe('ky pack', () => {
       timeStatementDateLabel: 'Earliest date the records will be available',
       citations: {
         exerciseFloorAuthority: 'city or county ordinance',
-        abutterListIssued: { label: 'KRS 100.212(2)', url: krs(KY_STATUTE_IDS.krs100212) },
+        abutterListIssued: { label: 'KRS 100.212(2)', url: ABUTTER_LIST_URL },
       },
       localOptions: {
         title: 'Kentucky local choices',
@@ -169,9 +168,6 @@ describe('ky pack', () => {
           'Which optional Kentucky programs the city or county has adopted by ordinance.',
       },
     })
-    expect(krs(KY_STATUTE_IDS.krs100212)).toBe(
-      'https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=26728',
-    )
   })
 
   it('keeps every appeal route and common job valid against the manifest', () =>

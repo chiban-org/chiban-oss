@@ -7,8 +7,8 @@ import { FormBodySchema } from '@/features/forms/formSchema'
 import { setActivePackForTest } from '@/features/packs/registry'
 import type { StarterBundle } from '@/features/packs/schema'
 import { KY_PACK } from '../index'
-import { KY_DIRECT_ISSUE_SWITCH } from '../switches'
-import { KY_STARTERS } from './index'
+
+const KY_STARTERS = KY_PACK.starters
 
 const PREFIXES = ['MA', 'BP', 'SF', 'EL', 'VAR', 'CU', 'AA', 'PP', 'FP']
 
@@ -199,7 +199,7 @@ describe('Kentucky starters', () => {
 
   it('only the commercial building permit refuses direct issue, because it needs plan review', () => {
     const direct = (prefix: string) =>
-      starter(prefix).applicationType.workflow.switches?.[KY_DIRECT_ISSUE_SWITCH]
+      starter(prefix).applicationType.workflow.switches?.['ky.direct_issue']
     expect(direct('BP')).toBe(false)
     expect(direct('SF')).toBe(true)
     expect(direct('EL')).toBe(true)

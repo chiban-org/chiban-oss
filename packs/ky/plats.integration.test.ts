@@ -1,5 +1,3 @@
-import { KY_PLAT_RECORDED } from '@packs/ky/determinations'
-import { KY_CERTIFICATE_KEY } from '@packs/ky/rules/followUps'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { markComplete } from '@/features/building/completeness'
 import { recordDecision } from '@/features/decisions/recordDecision'
@@ -16,6 +14,8 @@ import { type SuiteWorld, submitScenario, suiteWorld } from '@/test/packSuite/wo
 import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
+const KY_PLAT_RECORDED = 'ky.plat_recorded'
+const KY_CERTIFICATE_KEY = 'ky.lurc.certificate'
 const d = (s: string) => s as CivilDate
 const FILED = d('2027-03-01')
 const VOTED = d('2027-04-14')

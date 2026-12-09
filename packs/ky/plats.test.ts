@@ -1,23 +1,24 @@
 import { describe, expect, it } from 'vitest'
 import { offersCompleteness } from '@/features/applications/completenessStep'
 import { withPackForTest } from '@/features/packs/registry'
-import { KY_APPEAL_RIGHTS } from './appealRights'
 import { KY_PACK } from './index'
-import { KY_PACK_MANIFEST } from './manifest'
 
 const PLATS = [
   ['ky.plat_preliminary', 'ky.plat.preliminary_decision'],
   ['ky.plat_final', 'ky.plat.final_decision'],
 ] as const
 
+const COMMISSION_RIGHTS =
+  "A person or entity claiming to be injured or aggrieved by this decision who owns real property in the same zone as the property may appeal this decision to the Circuit Court of the county where the property lies within 30 days after the Planning Commission's vote. The Planning Commission, the owner of the property and the applicants must be made parties (KRS 100.347(2), (4), (5))."
+
 function classificationOf(key: string) {
-  const found = KY_PACK_MANIFEST.classifications.find((c) => c.key === key)
+  const found = KY_PACK.manifest.classifications.find((c) => c.key === key)
   if (found === undefined) throw new Error(`no classification ${key}`)
   return found
 }
 
 function clockOf(key: string) {
-  const rule = KY_PACK_MANIFEST.rules.find((r) => r.key === key)
+  const rule = KY_PACK.manifest.rules.find((r) => r.key === key)
   if (rule === undefined || rule.kind !== 'clock') throw new Error(`no clock ${key}`)
   return rule
 }
@@ -61,7 +62,7 @@ describe('Kentucky plats', () => {
   it('routes a plat decision to Circuit Court', () => {
     for (const [key] of PLATS) {
       expect(classificationOf(key).mandatoryRuleKeys).toContain('ky.appeal.court')
-      expect(classificationOf(key).appealRights).toBe(KY_APPEAL_RIGHTS.commission)
+      expect(classificationOf(key).appealRights).toBe(COMMISSION_RIGHTS)
     }
   })
 

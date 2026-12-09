@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { editionsInForce, resolveCodeEdition } from '@/features/building/codeEdition'
 import { PackManifestSchema } from '@/features/packs/schema'
 import type { CivilDate } from '@/types/civilDate'
-import { KY_CODE_EDITIONS, KY_KBC_EDITION_KEY, KY_KRC_EDITION_KEY } from './codeEditions'
-import { KY_PACK_MANIFEST } from './manifest'
+import { KY_PACK } from './index'
+
+const KY_CODE_EDITIONS = KY_PACK.manifest.codeEditions
+const KY_KBC_EDITION_KEY = 'ky.kbc_2018_4'
+const KY_KRC_EDITION_KEY = 'ky.krc_2018_3'
 
 const RECEIVED = '2027-03-10' as CivilDate
 
@@ -47,7 +50,7 @@ describe('Kentucky code edition scope', () => {
       e.key === KY_KBC_EDITION_KEY ? { ...e, classifications: ['ky.unknown_permit'] } : e,
     )
     expect(
-      PackManifestSchema.safeParse({ ...KY_PACK_MANIFEST, codeEditions }).error?.issues.map(
+      PackManifestSchema.safeParse({ ...KY_PACK.manifest, codeEditions }).error?.issues.map(
         (i) => i.message,
       ),
     ).toContain(

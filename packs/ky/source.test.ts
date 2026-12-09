@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { statePackFrom } from '@/features/packs/source/statePackFrom'
 import { dataOf, packYamlFiles } from '@/test/packSource'
-import { PACK_CODE } from './code'
+import { KY_ADJOINS_OTHER_JURISDICTION, KY_ADMINISTRATIVE_OFFICIAL_ROLE, PACK_CODE } from './code'
 import { KY_PACK } from './index'
 import { KY_SOURCE } from './source'
 
@@ -45,4 +45,13 @@ describe('ky generated source', () => {
 
   it('keeps the lifecycles in spread order across the split appeals module', () =>
     expect(packYamlFiles('packs/ky', 'manifest.lifecycles')).toEqual(KY_LIFECYCLE_FILES))
+
+  it('declares the keys its abutter code names', () => {
+    expect(KY_SOURCE.manifest.agencyRecipients.map((r) => r.key)).toContain(
+      KY_ADMINISTRATIVE_OFFICIAL_ROLE,
+    )
+    expect(KY_SOURCE.manifest.determinations.map((d) => d.key)).toContain(
+      KY_ADJOINS_OTHER_JURISDICTION,
+    )
+  })
 })
