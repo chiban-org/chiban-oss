@@ -1,4 +1,9 @@
+import { asc, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { applicationConditions } from '@/db/schema'
+import { loadApplicationContext } from '@/features/applications/context'
+import { CONDITIONS_GATE_KEY } from '@/features/gates/coreGates'
+import { evaluateGates } from '@/features/gates/evaluateGates'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { linkCases } from '@/features/lifecycle/links/caseLinks'
 import { conditionsInForce } from '@/features/lifecycle/readers/outcomeMoves'
@@ -111,5 +116,68 @@ describe('conditions in force beside an amendment of another case kind', () => {
       'Fence the yard',
       'Plant trees',
     ])
+  })
+})
+
+describe('amended conditions and the issuance gate', () => {
+  async function gateOn(day: string) {
+    const signal = new AbortController().signal
+    return await handle.db.transaction(async (tx) => {
+      const app = await loadApplicationContext(tx, parent.id, signal)
+      if (app === null) return undefined
+      const results = await evaluateGates(tx, app, 'active', day as CivilDate, signal)
+      return results.find((r) => r.key === CONDITIONS_GATE_KEY)?.effective
+    })
+  }
+
+  async function rows() {
+    return await handle.db
+      .select({
+        id: applicationConditions.id,
+        text: applicationConditions.textSnapshot,
+        blocks: applicationConditions.blocksIssuance,
+        status: applicationConditions.status,
+        reason: applicationConditions.statusReason,
+      })
+      .from(applicationConditions)
+      .where(eq(applicationConditions.applicationId, parent.id))
+      .orderBy(asc(applicationConditions.textSnapshot))
+  }
+
+  it('blocks issuance on a before-issuance condition added on appeal', async () => {
+    const child = await appealChild()
+    expect(await decideParent()).toMatchObject({ ok: true })
+    expect(
+      await record(child, 'decide_appeal', '2027-05-01', {
+        conditions: 'Fence the yard\nBefore issuance: Post a bond',
+      }),
+    ).toMatchObject({ ok: true })
+    expect(await gateOn('2027-05-02')).toBe('blocked')
+  })
+
+  it('keeps a matching row, and waives a condition a later amendment drops', async () => {
+    const child = await appealChild()
+    const second = await appealChild()
+    expect(await decideParent()).toMatchObject({ ok: true })
+    expect(
+      await record(child, 'decide_appeal', '2027-05-01', {
+        conditions: 'Fence the yard\nBefore issuance: Post a bond',
+      }),
+    ).toMatchObject({ ok: true })
+    const [fence] = await rows()
+    expect(
+      await record(second, 'decide_appeal', '2027-05-03', { conditions: 'Fence the yard' }),
+    ).toMatchObject({ ok: true })
+    expect(await rows()).toEqual([
+      { id: fence?.id, text: 'Fence the yard', blocks: false, status: 'unmet', reason: null },
+      {
+        id: expect.any(String),
+        text: 'Post a bond',
+        blocks: true,
+        status: 'waived',
+        reason: 'Removed on appeal',
+      },
+    ])
+    expect(await gateOn('2027-05-04')).toBe('pass')
   })
 })
