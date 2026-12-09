@@ -16,7 +16,7 @@ import {
 } from '@/test/issuanceAppealWorld'
 import { XX_ISSUANCE_HOLD } from '@/test/packs/xx/issuanceAppealHold'
 import { XX_PERMIT_KEY } from '@/test/packs/xx/permitLifecycle'
-import { XX_RENAMED_ISSUE } from '@/test/packs/xx/renamedIssue'
+import { XX_RENAMED_ISSUE } from '@/test/renamedIssuePack'
 
 const signal = new AbortController().signal
 let handle: TestDb

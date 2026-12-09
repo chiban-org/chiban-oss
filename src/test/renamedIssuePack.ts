@@ -1,6 +1,6 @@
 import type { AppealRoute, Lifecycle, StatePack } from '@/features/packs/schema'
-import { XX_ISSUANCE_HOLD } from './issuanceAppealHold'
-import { XX_PERMIT_KEY } from './permitLifecycle'
+import { XX_ISSUANCE_HOLD } from './packs/xx/issuanceAppealHold'
+import { XX_PERMIT_KEY } from './packs/xx/permitLifecycle'
 
 export const RENAMED_ISSUE = 'grant_permit'
 
