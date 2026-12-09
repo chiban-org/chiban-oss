@@ -1,0 +1,96 @@
+- id: me.starter.land_use
+  version: 2
+  form:
+    key: lu-form
+    label: Land use permit application
+    fields:
+      - key: description
+        label: Description of the work
+        type: textarea
+        required: true
+      - key: proposed_use
+        label: Proposed use
+        type: text
+        required: true
+      - key: ordinance_section
+        label: Ordinance section
+        type: text
+        required: false
+      - key: is_owner
+        label: Are you the property owner?
+        type: select
+        required: false
+        options:
+          - value: yes
+            label: Yes
+          - value: no
+            label: No
+  feeSchedule:
+    key: lu-fees
+    lines:
+      - code: land_use
+        label: Land use permit fee
+        due: at_approval
+        expr:
+          op: flat
+          cents: 0
+        townSets: true
+  conditionLibrary:
+    key: lu-conditions
+    conditions:
+      - code: CONFIRMED
+        text: Use and dimensions meet the land use ordinance
+        blocksIssuance: true
+  checklists: []
+  templates:
+    - key: lu-permit
+      label: Land use permit
+      kind: permit
+      body: "{{town.name}} Land use permit {{application.number}}. Parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Owner {{parcel.ownerName}}. Issued {{application.issuedOn}}, expires {{application.expiresOn}}. Fees: {{fees.totalFormatted}}."
+    - key: lu-denial
+      label: Land use permit denial letter
+      kind: letter
+      body: |-
+        {{town.name}}
+
+        Dear {{party.applicant.name}}:
+
+        Your application {{application.number}}, land use permit, for parcel {{parcel.displayId}}, {{parcel.siteAddress}}, is denied.
+
+        The reasons for the denial are: ____
+
+        Please ask the town office how this decision may be appealed and the time allowed to appeal.
+  applicationType:
+    key: LU
+    label: Land use permit
+    prefix: LU
+    classification: me.land_use_permit
+    formKey: lu-form
+    feeScheduleKey: lu-fees
+    conditionLibraryKey: lu-conditions
+    checklistKeys: []
+    templateKeys: [lu-permit, lu-denial]
+    payTiming: at_approval
+    attestationText: I attest that the information in this application is true and complete, and that I am the owner of the property or the owner’s authorized agent.
+    bindings: [town.permit.validity, town.permit.expiration, me.boa.variance_recorded]
+    workflow:
+      switches:
+        me.direct_issue: false
+      reviewRequired: false
+      substeps: []
+      closesOn: expiration
+    documents:
+      - key: plot_plan
+        label: Plot plan
+        stage: to_file
+        waivable: false
+        help: Show lot lines, buildings, setbacks, wetlands and any shoreline.
+      - key: owner_authorization_letter
+        label: Owner authorization
+        stage: to_file
+        waivable: false
+        help: A signed letter from the owner allowing you to apply.
+        requiredIf:
+          field: is_owner
+          op: equals
+          value: no

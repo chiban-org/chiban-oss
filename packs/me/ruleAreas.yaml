@@ -1,0 +1,67 @@
+- title: Building permits
+  rules:
+    - me.bp.decision@1
+    - me.bp.code_edition@1
+    - me.bp.code_edition_recorded@1
+    - town.bp.validity@1
+    - town.bp.expiration@1
+- title: Local permits
+  rules:
+    - town.slz.decision_days@1
+    - town.slz.decision@1
+    - town.slz.validity_months@1
+    - town.slz.expiration@1
+    - town.permit.validity@1
+    - town.permit.expiration@1
+- title: Plumbing and subsurface wastewater
+  rules: [me.plumbing.validity@1, me.ssw.completeness@1]
+- title: Planning Board and subdivision
+  rules:
+    - me.pb.completeness@1
+    - me.pb.hearing_window@1
+    - me.pb.decision_no_hearing@1
+    - me.pb.decision_after_hearing@1
+    - town.pb.receipt_notice_days@1
+    - me.pb.receipt_notice@1
+    - me.pb.notice.receipt_mail@1
+    - me.pb.notice.receipt_water@1
+    - me.pb.hearing_notice_first@1
+    - town.pb.second_publication_days@1
+    - me.pb.hearing_notice_second@1
+    - town.pb.applicant_notice_days@1
+    - me.pb.applicant_notice_lead@1
+    - me.pb.notice.hearing_first@1
+    - me.pb.notice.hearing_second@1
+    - me.pb.notice.applicant@1
+    - town.sp.decision_days@1
+    - town.sp.decision@1
+    - town.sp.hearing_notice_days@1
+    - town.sp.hearing_notice@1
+    - town.sp.notice.hearing@1
+    - town.sp.notice.abutters@1
+- title: Board of Appeals
+  rules:
+    - town.boa.notice_days@1
+    - me.boa.hearing_notice@1
+    - me.boa.notice.parties@1
+    - town.boa.notice.abutters@1
+    - me.boa.delivery_due@1
+    - me.boa.delivery@1
+    - me.boa.final_written_approval@1
+    - me.boa.variance_recorded@1
+- title: Appeals
+  rules:
+    - town.appeal.admin_to_boa_days@1
+    - me.appeal.admin_to_boa@1
+    - me.appeal.boa_reconsideration@1
+    - me.appeal.boa_court@1
+    - me.appeal.boa_court_after_reconsideration@1
+    - me.appeal.boa_court_after_planning_board@1
+    - me.appeal.board_court_final@1
+    - me.appeal.board_court_denial@1
+    - me.appeal.significant_final@1
+    - me.appeal.significant_denial@1
+- title: Enforcement
+  rules: [me.enf.penalty@1, me.enf.cure_period@1, me.enf.cure@1]
+- title: FOAA requests
+  rules: [me.foaa.acknowledge@1, me.foaa.estimate@1, me.foaa.denial_notice@1]

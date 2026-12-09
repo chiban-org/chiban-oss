@@ -1,0 +1,147 @@
+- kind: town_setting
+  key: town.boa.notice_days
+  version: 1
+  label: Days before a Board of Appeals hearing to mail notice (Chiban starting value)
+  citation:
+    label: Town rule
+    url: null
+  unit: days
+  overridePolicy:
+    policy: delegated_choice
+    default: 7
+- kind: clock
+  key: me.boa.hearing_notice
+  version: 1
+  label: Board of Appeals hearing notice
+  citation:
+    label: 30-A MRSA §4353(3)
+    url: https://legislature.maine.gov/statutes/30-A/title30-Asec4353.html
+  clockType: notice_lead
+  whose: board
+  startEvent: acceptance_meeting_set
+  length:
+    unit: days
+    fromSetting: town.boa.notice_days
+  direction: before
+  consequence:
+    kind: none_stated
+    text: 30-A MRSA §4353(3) requires the board to reasonably notify the petitioner, the planning board and the municipal officers of any hearing and sets no day count for it. The town sets this date.
+  extension:
+    allowed: false
+    note: The town rule sets the notice period.
+  waivable: false
+  overridePolicy:
+    policy: fixed
+- kind: notice_requirement
+  version: 1
+  channel: first_class_mail
+  leadRuleKey: me.boa.hearing_notice
+  stage: before_hearing
+  overridePolicy:
+    policy: fixed
+  key: me.boa.notice.parties
+  label: Board of Appeals hearing notice to the parties
+  recipients:
+    roles: [applicant, planning_body, governing_body]
+  citation:
+    label: 30-A MRSA §4353(3)
+    url: https://legislature.maine.gov/statutes/30-A/title30-Asec4353.html
+- kind: notice_requirement
+  version: 1
+  channel: first_class_mail
+  leadRuleKey: me.boa.hearing_notice
+  stage: before_hearing
+  overridePolicy:
+    policy: fixed
+  key: town.boa.notice.abutters
+  label: Board of Appeals hearing notice to abutters
+  recipients:
+    roles: [abutter_owner]
+  citation:
+    label: Town rule
+    url: null
+- kind: clock
+  key: me.boa.delivery_due
+  version: 1
+  label: Mail or hand deliver notice of the Board of Appeals decision
+  citation:
+    label: 30-A MRSA §2691(3)(E)
+    url: https://legislature.maine.gov/statutes/30-A/title30-Asec2691.html
+  clockType: action_due
+  whose: board
+  startEvent: board_vote
+  length:
+    unit: days
+    value: 7
+  direction: after
+  consequence:
+    kind: none_stated
+    text: 30-A MRSA §2691(3)(E) requires notice of the decision within 7 days and states no consequence for late notice. The decision shows as overdue for delivery.
+  extension:
+    allowed: false
+    note: 30-A MRSA §2691(3)(E) provides no extension.
+  waivable: false
+  overridePolicy:
+    policy: fixed
+- kind: decision_delivery
+  key: me.boa.delivery
+  version: 1
+  label: Notice of the Board of Appeals decision
+  citation:
+    label: 30-A MRSA §2691(3)(E)
+    url: https://legislature.maine.gov/statutes/30-A/title30-Asec2691.html
+  boardTypes: [zba]
+  recipients: [applicant, agent, planning_body, governing_body]
+  methods: [mail, hand]
+  dueRuleKey: me.boa.delivery_due
+  overridePolicy:
+    policy: fixed
+- kind: clock
+  key: me.boa.final_written_approval
+  version: 1
+  label: Record the variance certificate in the registry of deeds
+  citation:
+    label: 30-A MRSA §4353(5)
+    url: https://legislature.maine.gov/statutes/30-A/title30-Asec4353.html
+  clockType: action_due
+  whose: applicant
+  startEvent: final_written_approval
+  length:
+    unit: days
+    value: 90
+  direction: after
+  consequence:
+    kind: void_unless_recorded
+    text: Under 30-A MRSA §4353(5) the variance is void unless its certificate is recorded in the local registry of deeds within 90 days of the date of the final written approval, and it is not valid until recorded.
+  extension:
+    allowed: false
+    note: 30-A MRSA §4353(5) provides no extension.
+  waivable: false
+  overridePolicy:
+    policy: fixed
+- kind: gate
+  key: me.boa.variance_recorded
+  version: 1
+  label: Variance relied on is recorded
+  citation:
+    label: 30-A MRSA §4353(5)
+    url: https://legislature.maine.gov/statutes/30-A/title30-Asec4353.html
+  gateKind: statutory
+  appliesTo: [active, decided]
+  condition:
+    fact: linked
+    link: me.relies_on_variance
+    quantifier: none
+    match:
+      direction: outgoing
+      qualifies:
+        - fact: bound
+          rule: me.boa.final_written_approval
+        - fact: event
+          event: me.boa_approved
+          occurred: true
+        - fact: event
+          event: recorded_at_registry
+          occurred: false
+  overridePolicy:
+    policy: fixed

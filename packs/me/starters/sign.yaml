@@ -1,0 +1,98 @@
+- id: me.starter.sign
+  version: 2
+  form:
+    key: sg-form
+    label: Sign permit application
+    fields:
+      - key: description
+        label: Description of the work
+        type: textarea
+        required: true
+      - key: sign_area_sq_ft
+        label: Sign area (sq ft)
+        type: decimal
+        required: true
+      - key: illuminated
+        label: Illuminated
+        type: checkbox
+        required: false
+      - key: is_owner
+        label: Are you the property owner?
+        type: select
+        required: false
+        options:
+          - value: yes
+            label: Yes
+          - value: no
+            label: No
+  feeSchedule:
+    key: sg-fees
+    lines:
+      - code: sign
+        label: Sign permit fee
+        due: at_approval
+        expr:
+          op: flat
+          cents: 0
+        townSets: true
+  conditionLibrary:
+    key: sg-conditions
+    conditions:
+      - code: CONFIRMED
+        text: Sign size and setback meet the town ordinance
+        blocksIssuance: true
+  checklists: []
+  templates:
+    - key: sg-permit
+      label: Sign permit
+      kind: permit
+      body: "{{town.name}} Sign permit {{application.number}}. Parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Owner {{parcel.ownerName}}. Issued {{application.issuedOn}}, expires {{application.expiresOn}}. Fees: {{fees.totalFormatted}}."
+    - key: sg-denial
+      label: Sign permit denial letter
+      kind: letter
+      body: |-
+        {{town.name}}
+
+        Dear {{party.applicant.name}}:
+
+        Your application {{application.number}}, sign permit, for parcel {{parcel.displayId}}, {{parcel.siteAddress}}, is denied.
+
+        The reasons for the denial are: ____
+
+        Please ask the town office how this decision may be appealed and the time allowed to appeal.
+  applicationType:
+    key: SG
+    label: Sign permit
+    prefix: SG
+    classification: me.sign_permit
+    formKey: sg-form
+    feeScheduleKey: sg-fees
+    conditionLibraryKey: sg-conditions
+    checklistKeys: []
+    templateKeys: [sg-permit, sg-denial]
+    payTiming: at_approval
+    attestationText: I attest that the information in this application is true and complete, and that I am the owner of the property or the owner’s authorized agent.
+    bindings: [town.permit.validity, town.permit.expiration, me.boa.variance_recorded]
+    workflow:
+      switches:
+        me.direct_issue: false
+      reviewRequired: false
+      substeps: []
+      closesOn: expiration
+    documents:
+      - key: sign_drawing
+        label: Scaled drawing of the sign
+        stage: to_file
+        waivable: false
+      - key: sign_site_sketch
+        label: Site sketch with setbacks
+        stage: to_file
+        waivable: false
+      - key: landowner_permission
+        label: Landowner permission
+        stage: to_file
+        waivable: false
+        requiredIf:
+          field: is_owner
+          op: equals
+          value: no

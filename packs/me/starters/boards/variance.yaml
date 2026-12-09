@@ -1,0 +1,273 @@
+- id: me.starter.boa_variance
+  version: 2
+  form:
+    key: var-form
+    label: Variance application
+    fields:
+      - key: project_description
+        label: Project description
+        type: textarea
+        required: true
+      - key: applicant_name
+        label: Applicant name
+        type: text
+        required: true
+      - key: applicant_mailing_address
+        label: Applicant mailing address
+        type: textarea
+        required: true
+      - key: is_owner
+        label: Are you the property owner?
+        type: select
+        required: false
+        options:
+          - value: yes
+            label: Yes
+          - value: no
+            label: No
+      - key: owner_authorization
+        label: The owner has authorized this application
+        type: checkbox
+        required: false
+        showIf:
+          field: is_owner
+          op: not_equals
+          value: yes
+        requireIf:
+          field: is_owner
+          op: not_equals
+          value: yes
+      - key: ordinance_section
+        label: Ordinance section
+        type: text
+        required: true
+      - key: relief_requested
+        label: Relief requested
+        type: textarea
+        required: true
+      - key: variance_type
+        label: Kind of variance
+        type: select
+        required: true
+        options:
+          - value: undue_hardship
+            label: Undue hardship (30-A MRSA §4353(4))
+          - value: disability
+            label: Disability access (30-A MRSA §4353(4-A))
+          - value: dwelling_setback
+            label: Setback for a dwelling (30-A MRSA §4353(4-B))
+          - value: dimensional
+            label: Dimensional standards (30-A MRSA §4353(4-C))
+      - key: criterion_reasonable_return
+        label: The land in question cannot yield a reasonable return unless a variance is granted
+        type: textarea
+        required: false
+        showIf:
+          field: variance_type
+          op: equals
+          value: undue_hardship
+        requireIf:
+          field: variance_type
+          op: equals
+          value: undue_hardship
+      - key: criterion_unique_circumstances
+        label: The need for a variance is due to the unique circumstances of the property and not to the general conditions in the neighborhood
+        type: textarea
+        required: false
+        showIf:
+          field: variance_type
+          op: equals
+          value: undue_hardship
+        requireIf:
+          field: variance_type
+          op: equals
+          value: undue_hardship
+      - key: criterion_essential_character
+        label: The granting of a variance will not alter the essential character of the locality
+        type: textarea
+        required: false
+        showIf:
+          field: variance_type
+          op: equals
+          value: undue_hardship
+        requireIf:
+          field: variance_type
+          op: equals
+          value: undue_hardship
+      - key: criterion_not_self_created
+        label: The hardship is not the result of action taken by the applicant or a prior owner
+        type: textarea
+        required: false
+        showIf:
+          field: variance_type
+          op: equals
+          value: undue_hardship
+        requireIf:
+          field: variance_type
+          op: equals
+          value: undue_hardship
+  feeSchedule:
+    key: var-fees
+    lines:
+      - code: application
+        label: Application fee
+        due: at_intake
+        expr:
+          op: flat
+          cents: 0
+        townSets: true
+      - code: notice_mail
+        label: Mailed notice to abutters
+        due: at_notice
+        townSets: true
+        expr:
+          op: per_unit
+          source:
+            kind: count_of
+            what: abutters_on_issued_list
+          centsPerUnit: 0
+  conditionLibrary:
+    key: var-conditions
+    conditions:
+      - code: CONDITIONS_MET
+        text: Conditions of approval completed
+        blocksIssuance: false
+  checklists: []
+  templates:
+    - key: var-hearing-notice
+      label: Variance hearing notice
+      kind: hearing_notice
+      body: |-
+        {{town.name}}
+
+        {{notice.recipientName}}
+
+        {{notice.recipientAddress}}
+
+        Notice of {{hearing.kindPhrase}}
+
+        Date of this notice: {{notice.issuedOn}}
+
+        The {{board.name}} will hold a {{hearing.kindPhrase}} on {{meeting.date}} at {{meeting.time}}, {{meeting.location}}, on {{application.typeLabel}} {{application.number}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}.
+
+        This notice is mailed to the owners of abutting property and others entitled to notice, and is posted at the town office and on the town website. Anyone interested may speak at the hearing. The application may be reviewed at the town office.
+    - key: var-notice-of-decision
+      label: Variance notice of decision
+      kind: notice_of_decision
+      body: |-
+        {{town.name}}
+
+        Notice of decision of the {{board.name}} on {{application.typeLabel}} {{application.number}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}.
+
+        Decision: {{decision.outcome}}, voted {{decision.votedOn}}.
+
+        Findings of fact: {{decision.findings}}
+
+        {{decision.conditionsSection}}
+
+        {{decision.reasonsSection}}
+
+        {{decision.appealRights}}
+
+        {{signer.zba_chair.name}}, {{signer.zba_chair.title}}
+    - key: var-decision-letter
+      label: Variance decision letter
+      kind: decision_letter
+      body: |-
+        {{town.name}}
+
+        Dear {{party.applicant.name}}:
+
+        On {{decision.votedOn}} the {{board.name}} voted on {{application.typeLabel}} {{application.number}} for {{parcel.siteAddress}}. The decision is: {{decision.outcome}}.
+
+        Findings of fact: {{decision.findings}}
+
+        {{decision.conditionsSection}}
+
+        {{decision.reasonsSection}}
+
+        {{decision.appealRights}}
+
+        {{signer.zba_chair.name}}, {{signer.zba_chair.title}}
+    - key: var-decision
+      label: Variance decision notice letter
+      kind: letter
+      body: "{{town.name}} notice of decision on {{application.typeLabel}} {{application.number}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}. Conditions: {{conditions.list}}."
+    - key: var-recording-certificate
+      label: Variance recording certificate
+      kind: letter
+      body: |-
+        {{town.name}}
+
+        Certificate of variance
+
+        Under 30-A MRSA §4353(5), the {{town.name}} Board of Appeals certifies that it has granted a variance for the property described below.
+
+        Current property owner: {{parcel.ownerName}}
+
+        Property: parcel {{parcel.displayId}}, {{parcel.siteAddress}}, described in the deed recorded at Book ____, Page ____ of the last recorded deed in its chain of title.
+
+        Variance: {{application.typeLabel}} {{application.number}}, {{project.title}}
+
+        Date the variance was granted: ____
+
+        Conditions of the variance: {{conditions.list}}
+
+        This certificate must be recorded in the registry of deeds within 90 days of the date of the final written approval of the variance, or the variance is void. The variance is not valid until it is recorded (30-A MRSA §4353(5)).
+
+        {{signer.zba_chair.name}}, {{signer.zba_chair.title}}
+  applicationType:
+    key: VAR
+    label: Variance
+    prefix: VAR
+    classification: me.boa_variance
+    formKey: var-form
+    feeScheduleKey: var-fees
+    conditionLibraryKey: var-conditions
+    checklistKeys: []
+    templateKeys:
+      - var-hearing-notice
+      - var-notice-of-decision
+      - var-decision-letter
+      - var-decision
+      - var-recording-certificate
+    payTiming: at_intake
+    attestationText: I attest that the information in this application is true and complete, and that I am the owner of the property or the owner’s authorized agent.
+    bindings:
+      - town.boa.notice_days
+      - me.boa.hearing_notice
+      - me.boa.delivery_due
+      - me.boa.final_written_approval
+      - me.appeal.boa_reconsideration
+      - me.appeal.boa_court
+      - me.appeal.boa_court_after_reconsideration
+      - me.appeal.boa_court_after_planning_board
+      - me.boa.variance_recorded
+    workflow:
+      substeps:
+        - state: submitted
+          key: filed
+          label: Filed
+        - state: submitted
+          key: hearing_scheduled
+          label: Hearing set
+        - state: under_review
+          key: hearing
+          label: Hearing
+        - state: under_review
+          key: deliberation
+          label: Deliberation
+        - state: decided
+          key: conditions_precedent
+          label: Conditions precedent
+      closesOn: staff_closes
+    documents:
+      - key: variance_site_sketch
+        label: Site sketch with lot lines, buildings and setbacks
+        stage: to_file
+        waivable: false
+      - key: deed_reference
+        label: Copy of the last recorded deed
+        stage: to_file
+        waivable: false
+        help: The recording certificate names the book and page of this deed.

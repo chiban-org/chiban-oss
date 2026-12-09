@@ -1,0 +1,404 @@
+- id: me.starter.subsurface_wastewater
+  version: 2
+  form:
+    key: ssw-form
+    label: Subsurface wastewater disposal permit application
+    fields:
+      - key: description
+        label: Description of the work
+        type: textarea
+        required: true
+      - key: contractor_license_number
+        label: Maine plumbing license number of the person doing the work
+        type: text
+        required: false
+      - key: non_engineered_systems
+        label: Complete non-engineered systems
+        type: integer
+        required: false
+        validation:
+          min: 0
+      - key: engineered_systems
+        label: Complete engineered systems
+        type: integer
+        required: false
+        validation:
+          min: 0
+      - key: primitive_systems
+        label: Primitive systems, each including one alternative toilet
+        type: integer
+        required: false
+        validation:
+          min: 0
+      - key: grey_waste_fields
+        label: Separate grey waste disposal fields
+        type: integer
+        required: false
+        validation:
+          min: 0
+      - key: alternative_toilets
+        label: Alternative toilets not part of a primitive system
+        type: integer
+        required: false
+        validation:
+          min: 0
+      - key: disposal_fields_engineered
+        label: Disposal fields only, engineered system
+        type: integer
+        required: false
+        validation:
+          min: 0
+      - key: disposal_fields_non_engineered
+        label: Disposal fields only, non-engineered
+        type: integer
+        required: false
+        validation:
+          min: 0
+      - key: septic_tanks_non_engineered
+        label: Septic tanks only, non-engineered
+        type: integer
+        required: false
+        validation:
+          min: 0
+      - key: septic_tanks_engineered
+        label: Septic tanks only, engineered
+        type: integer
+        required: false
+        validation:
+          min: 0
+      - key: holding_tanks
+        label: Holding tanks
+        type: integer
+        required: false
+        validation:
+          min: 0
+      - key: treatment_unit_tanks
+        label: Advanced treatment unit tanks
+        type: integer
+        required: false
+        validation:
+          min: 0
+      - key: treatment_unit_components
+        label: Advanced treatment unit components
+        type: integer
+        required: false
+        validation:
+          min: 0
+      - key: other_components
+        label: Other components (complete pump station, piping, other)
+        type: integer
+        required: false
+        validation:
+          min: 0
+      - key: first_time_variances
+        label: First-time system variances
+        type: integer
+        required: false
+        validation:
+          min: 0
+      - key: after_the_fact
+        label: Work started before permit
+        type: checkbox
+        required: false
+        fact: afterTheFact
+        staffOnly: true
+  feeSchedule:
+    key: ssw-fees
+    lines:
+      - code: non_engineered_system
+        label: Complete non-engineered system (10-144 CMR ch 241 Table 4A minimum)
+        due: at_approval
+        expr:
+          op: conditional_multiplier
+          when:
+            field: after_the_fact
+            op: is_true
+          factor: 2
+          of:
+            op: per_unit
+            source:
+              kind: field
+              field: non_engineered_systems
+            centsPerUnit: 25000
+      - code: engineered_system
+        label: Complete engineered system (10-144 CMR ch 241 Table 4A minimum)
+        due: at_approval
+        expr:
+          op: conditional_multiplier
+          when:
+            field: after_the_fact
+            op: is_true
+          factor: 2
+          of:
+            op: per_unit
+            source:
+              kind: field
+              field: engineered_systems
+            centsPerUnit: 20000
+      - code: primitive_system
+        label: Primitive system, includes one alternative toilet (10-144 CMR ch 241 Table 4A minimum)
+        due: at_approval
+        expr:
+          op: conditional_multiplier
+          when:
+            field: after_the_fact
+            op: is_true
+          factor: 2
+          of:
+            op: per_unit
+            source:
+              kind: field
+              field: primitive_systems
+            centsPerUnit: 10000
+      - code: grey_waste_field
+        label: Separate grey waste disposal field (10-144 CMR ch 241 Table 4A minimum)
+        due: at_approval
+        expr:
+          op: conditional_multiplier
+          when:
+            field: after_the_fact
+            op: is_true
+          factor: 2
+          of:
+            op: per_unit
+            source:
+              kind: field
+              field: grey_waste_fields
+            centsPerUnit: 3500
+      - code: alternative_toilet
+        label: Alternative toilet only (10-144 CMR ch 241 Table 4A minimum)
+        due: at_approval
+        expr:
+          op: conditional_multiplier
+          when:
+            field: after_the_fact
+            op: is_true
+          factor: 2
+          of:
+            op: per_unit
+            source:
+              kind: field
+              field: alternative_toilets
+            centsPerUnit: 5000
+      - code: disposal_field_engineered
+        label: Disposal field only, engineered system (10-144 CMR ch 241 Table 4A minimum)
+        due: at_approval
+        expr:
+          op: conditional_multiplier
+          when:
+            field: after_the_fact
+            op: is_true
+          factor: 2
+          of:
+            op: per_unit
+            source:
+              kind: field
+              field: disposal_fields_engineered
+            centsPerUnit: 15000
+      - code: disposal_field_non_engineered
+        label: Disposal field only, non-engineered (10-144 CMR ch 241 Table 4A minimum)
+        due: at_approval
+        expr:
+          op: conditional_multiplier
+          when:
+            field: after_the_fact
+            op: is_true
+          factor: 2
+          of:
+            op: per_unit
+            source:
+              kind: field
+              field: disposal_fields_non_engineered
+            centsPerUnit: 15000
+      - code: septic_tank_non_engineered
+        label: Septic tank only, non-engineered (10-144 CMR ch 241 Table 4A minimum)
+        due: at_approval
+        expr:
+          op: conditional_multiplier
+          when:
+            field: after_the_fact
+            op: is_true
+          factor: 2
+          of:
+            op: per_unit
+            source:
+              kind: field
+              field: septic_tanks_non_engineered
+            centsPerUnit: 15000
+      - code: septic_tank_engineered
+        label: Septic tank only, engineered (10-144 CMR ch 241 Table 4A minimum)
+        due: at_approval
+        expr:
+          op: conditional_multiplier
+          when:
+            field: after_the_fact
+            op: is_true
+          factor: 2
+          of:
+            op: per_unit
+            source:
+              kind: field
+              field: septic_tanks_engineered
+            centsPerUnit: 8000
+      - code: holding_tank
+        label: Holding tank (10-144 CMR ch 241 Table 4A minimum)
+        due: at_approval
+        expr:
+          op: conditional_multiplier
+          when:
+            field: after_the_fact
+            op: is_true
+          factor: 2
+          of:
+            op: per_unit
+            source:
+              kind: field
+              field: holding_tanks
+            centsPerUnit: 10000
+      - code: treatment_unit_tank
+        label: Advanced treatment unit, tank (10-144 CMR ch 241 Table 4A minimum)
+        due: at_approval
+        expr:
+          op: conditional_multiplier
+          when:
+            field: after_the_fact
+            op: is_true
+          factor: 2
+          of:
+            op: per_unit
+            source:
+              kind: field
+              field: treatment_unit_tanks
+            centsPerUnit: 15000
+      - code: treatment_unit_component
+        label: Advanced treatment unit, component (10-144 CMR ch 241 Table 4A minimum)
+        due: at_approval
+        expr:
+          op: conditional_multiplier
+          when:
+            field: after_the_fact
+            op: is_true
+          factor: 2
+          of:
+            op: per_unit
+            source:
+              kind: field
+              field: treatment_unit_components
+            centsPerUnit: 3000
+      - code: other_component
+        label: "Other components: complete pump station, piping, other (10-144 CMR ch 241 Table 4A minimum)"
+        due: at_approval
+        expr:
+          op: conditional_multiplier
+          when:
+            field: after_the_fact
+            op: is_true
+          factor: 2
+          of:
+            op: per_unit
+            source:
+              kind: field
+              field: other_components
+            centsPerUnit: 3000
+      - code: first_time_variance
+        label: First-time system variance (10-144 CMR ch 241 Table 4A minimum)
+        due: at_approval
+        expr:
+          op: conditional_multiplier
+          when:
+            field: after_the_fact
+            op: is_true
+          factor: 2
+          of:
+            op: per_unit
+            source:
+              kind: field
+              field: first_time_variances
+            centsPerUnit: 2000
+  conditionLibrary:
+    key: ssw-conditions
+    conditions:
+      - code: DESIGN
+        text: Application and design approved by the local plumbing inspector
+        blocksIssuance: true
+      - code: NOTICE
+        text: Notify the local plumbing inspector at least 24 hours before the system is ready for each inspection (10-144 CMR ch 241 §12.I.6)
+        blocksIssuance: false
+      - code: BACKFILL
+        text: No part of the system is backfilled until it has been inspected and approved (10-144 CMR ch 241 §12.I.8)
+        blocksIssuance: false
+  checklists:
+    - key: ssw-site-preparation
+      inspectionType: site_preparation
+      label: After site preparation (10-144 CMR ch 241 §12.I.5.a)
+      final: false
+      items:
+        - key: site_preparation-1
+          label: Vegetation cut and removed in the disposal field area
+          required: true
+        - key: site_preparation-2
+          label: Area under the disposal field and backfill extensions roughened
+          required: true
+        - key: site_preparation-3
+          label: Transitional horizon established
+          required: true
+        - key: site_preparation-4
+          label: Erosion and sedimentation control measures in place
+          required: true
+    - key: ssw-before-covering
+      inspectionType: before_covering
+      label: Before the system is covered (10-144 CMR ch 241 §12.I.5.b)
+      final: true
+      items:
+        - key: before_covering-1
+          label: Stone, pipes or proprietary devices, tanks, filter fabric, and fill beneath and beside the disposal area installed
+          required: true
+        - key: before_covering-2
+          label: No backfill placed above the disposal system components
+          required: true
+        - key: before_covering-3
+          label: Curtain drains, diversion ditches, berms and other measures on the design in place
+          required: true
+  templates:
+    - key: ssw-permit
+      label: Subsurface wastewater disposal permit
+      kind: permit
+      body: "{{town.name}} Subsurface wastewater disposal permit {{application.number}}. Parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Owner {{parcel.ownerName}}. Licensee {{permit.contractorWithLicense}}. Issued {{application.issuedOn}}, work to begin by {{application.expiresOn}}. Fees: {{fees.totalFormatted}}."
+    - key: ssw-denial
+      label: Subsurface wastewater disposal permit denial letter
+      kind: letter
+      body: |-
+        {{town.name}}
+
+        Dear {{party.applicant.name}}:
+
+        Your application {{application.number}}, subsurface wastewater disposal permit, for parcel {{parcel.displayId}}, {{parcel.siteAddress}}, is denied.
+
+        The reasons for the denial are: ____
+
+        Please ask the town office how this decision may be appealed and the time allowed to appeal.
+  applicationType:
+    key: SSW
+    label: Subsurface wastewater disposal permit
+    prefix: SSW
+    classification: me.subsurface_wastewater
+    formKey: ssw-form
+    feeScheduleKey: ssw-fees
+    conditionLibraryKey: ssw-conditions
+    checklistKeys: [ssw-site-preparation, ssw-before-covering]
+    templateKeys: [ssw-permit, ssw-denial]
+    payTiming: at_approval
+    attestationText: I attest that the information in this application is true and complete, and that I am the owner of the property or the owner’s authorized agent.
+    bindings: [me.plumbing.validity, me.ssw.completeness, me.boa.variance_recorded]
+    workflow:
+      switches:
+        me.direct_issue: false
+      reviewRequired: false
+      substeps: []
+      closesOn: final_inspection_passed
+    documents:
+      - key: hhe_200_application
+        label: Subsurface wastewater disposal application (HHE-200)
+        stage: to_file
+        waivable: false
+        help: Prepared by a licensed site evaluator for a non-engineered system, or by a professional engineer or licensed site evaluator for an engineered system. Include the site evaluation report, except for a replacement septic tank or an alternative toilet other than a pit privy (10-144 CMR ch 241 §4.A.2).

@@ -1,0 +1,36 @@
+- trade: electrical
+  label: Electrical
+  source: https://legislature.maine.gov/statutes/32/title32sec1202-B.html
+  licenses:
+    - Apprentice electrician
+    - Helper electrician
+    - Journeyman-in-training electrician
+    - Journeyman electrician
+    - Master electrician
+    - Limited electrician
+- trade: plumbing
+  label: Plumbing
+  source: https://legislature.maine.gov/statutes/32/title32sec3501.html
+  licenses:
+    - Trainee plumber
+    - Journeyman-in-training plumber
+    - Journeyman plumber
+    - Limited plumber
+    - Master plumber
+- trade: fuelGas
+  label: Propane and natural gas
+  source: https://legislature.maine.gov/statutes/32/title32ch139sec0.html
+  licenses: [Propane and natural gas technician, Propane and natural gas helper]
+- trade: oilHeating
+  label: Oil and solid fuel
+  source: https://legislature.maine.gov/statutes/32/title32ch139sec0.html
+  licenses:
+    - Master oil burner technician or solid fuel technician
+    - Journeyman oil burner technician or solid fuel technician
+    - Apprentice oil and solid fuel burning technician
+    - Tank installer
+    - Wood pellet technician
+- trade: manufacturedHousing
+  label: Manufactured housing
+  source: https://legislature.maine.gov/statutes/10/title10sec9022.html
+  licenses: [Manufactured housing mechanic, Manufactured housing installer]

@@ -1,0 +1,206 @@
+- id: me.starter.pb_site_plan
+  version: 2
+  form:
+    key: spr-form
+    label: Site plan review application
+    fields:
+      - key: project_description
+        label: Project description
+        type: textarea
+        required: true
+      - key: applicant_name
+        label: Applicant name
+        type: text
+        required: true
+      - key: applicant_mailing_address
+        label: Applicant mailing address
+        type: textarea
+        required: true
+      - key: is_owner
+        label: Are you the property owner?
+        type: select
+        required: false
+        options:
+          - value: yes
+            label: Yes
+          - value: no
+            label: No
+      - key: owner_authorization
+        label: The owner has authorized this application
+        type: checkbox
+        required: false
+        showIf:
+          field: is_owner
+          op: not_equals
+          value: yes
+        requireIf:
+          field: is_owner
+          op: not_equals
+          value: yes
+      - key: building_footprint_sq_ft
+        label: Ground area covered by buildings (square feet)
+        type: integer
+        required: true
+        significanceFact: true
+        validation:
+          min: 0
+      - key: gross_floor_area_sq_ft
+        label: Gross floor area (square feet)
+        type: integer
+        required: true
+        significanceFact: true
+        validation:
+          min: 0
+      - key: disturbed_acres
+        label: Area covered by buildings, parking, roads, paved and graded areas (acres)
+        type: decimal
+        required: false
+        significanceFact: true
+        validation:
+          min: 0
+      - key: proposed_use
+        label: Proposed use
+        type: text
+        required: true
+  feeSchedule:
+    key: spr-fees
+    lines:
+      - code: application
+        label: Application fee
+        due: at_intake
+        expr:
+          op: flat
+          cents: 0
+        townSets: true
+      - code: notice_mail
+        label: Mailed notice to abutters
+        due: at_notice
+        townSets: true
+        expr:
+          op: per_unit
+          source:
+            kind: count_of
+            what: abutters_on_issued_list
+          centsPerUnit: 0
+  conditionLibrary:
+    key: spr-conditions
+    conditions:
+      - code: CONDITIONS_MET
+        text: Conditions of approval completed
+        blocksIssuance: false
+  checklists: []
+  templates:
+    - key: spr-hearing-notice
+      label: Site plan review hearing notice
+      kind: hearing_notice
+      body: |-
+        {{town.name}}
+
+        {{notice.recipientName}}
+
+        {{notice.recipientAddress}}
+
+        Notice of {{hearing.kindPhrase}}
+
+        Date of this notice: {{notice.issuedOn}}
+
+        The {{board.name}} will hold a {{hearing.kindPhrase}} on {{meeting.date}} at {{meeting.time}}, {{meeting.location}}, on {{application.typeLabel}} {{application.number}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}.
+
+        This notice is mailed to the owners of abutting property and others entitled to notice, and is posted at the town office and on the town website. Anyone interested may speak at the hearing. The application may be reviewed at the town office.
+    - key: spr-notice-of-decision
+      label: Site plan review notice of decision
+      kind: notice_of_decision
+      body: |-
+        {{town.name}}
+
+        Notice of decision of the {{board.name}} on {{application.typeLabel}} {{application.number}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}.
+
+        Decision: {{decision.outcome}}, voted {{decision.votedOn}}.
+
+        Findings of fact: {{decision.findings}}
+
+        {{decision.conditionsSection}}
+
+        {{decision.reasonsSection}}
+
+        {{decision.appealRights}}
+
+        {{signer.planning_board_chair.name}}, {{signer.planning_board_chair.title}}
+    - key: spr-decision-letter
+      label: Site plan review decision letter
+      kind: decision_letter
+      body: |-
+        {{town.name}}
+
+        Dear {{party.applicant.name}}:
+
+        On {{decision.votedOn}} the {{board.name}} voted on {{application.typeLabel}} {{application.number}} for {{parcel.siteAddress}}. The decision is: {{decision.outcome}}.
+
+        Findings of fact: {{decision.findings}}
+
+        {{decision.conditionsSection}}
+
+        {{decision.reasonsSection}}
+
+        {{decision.appealRights}}
+
+        {{signer.planning_board_chair.name}}, {{signer.planning_board_chair.title}}
+    - key: spr-decision
+      label: Site plan review decision notice letter
+      kind: letter
+      body: "{{town.name}} notice of decision on {{application.typeLabel}} {{application.number}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}. Conditions: {{conditions.list}}."
+  applicationType:
+    key: SPR
+    label: Site plan review
+    prefix: SPR
+    classification: me.pb_site_plan
+    formKey: spr-form
+    feeScheduleKey: spr-fees
+    conditionLibraryKey: spr-conditions
+    checklistKeys: []
+    templateKeys: [spr-hearing-notice, spr-notice-of-decision, spr-decision-letter, spr-decision]
+    payTiming: at_intake
+    attestationText: I attest that the information in this application is true and complete, and that I am the owner of the property or the owner’s authorized agent.
+    bindings:
+      - town.sp.decision_days
+      - town.sp.decision
+      - town.sp.hearing_notice_days
+      - town.sp.hearing_notice
+      - me.appeal.board_court_final
+      - me.appeal.board_court_denial
+      - me.appeal.significant_final
+      - me.appeal.significant_denial
+      - me.boa.variance_recorded
+    workflow:
+      substeps:
+        - state: submitted
+          key: filed
+          label: Filed
+        - state: submitted
+          key: acceptance_scheduled
+          label: Completeness review set
+        - state: under_review
+          key: hearing
+          label: Hearing
+        - state: under_review
+          key: deliberation
+          label: Deliberation
+        - state: decided
+          key: conditions_precedent
+          label: Conditions precedent
+      closesOn: staff_closes
+    documents:
+      - key: site_plan
+        label: Site plan
+        stage: to_file
+        waivable: false
+      - key: project_narrative
+        label: Project narrative
+        stage: to_file
+        waivable: false
+      - key: state_permits
+        label: State or federal permits the project needs
+        stage: before_decision
+        waivable: false
+        stateOrFederalPermit: true
+        optional: true

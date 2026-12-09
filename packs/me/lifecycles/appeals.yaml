@@ -1,0 +1,206 @@
+- key: me.board_appeal
+  version: 1
+  caseKind: appeal
+  initial: lodged
+  states:
+    - key: lodged
+      label: Lodged
+      category: intake
+    - key: filed
+      label: Filed
+      category: open
+    - key: decided
+      label: Decided
+      category: decided
+    - key: upheld
+      label: Upheld
+      category: closed_approved
+      terminal: true
+    - key: revoked
+      label: Revoked
+      category: closed_other
+      terminal: true
+    - key: withdrawn
+      label: Withdrawn
+      category: closed_other
+      terminal: true
+  transitions:
+    - key: file
+      label: File the appeal
+      from: lodged
+      to: filed
+      action:
+        type: staff_action
+      actors: [official]
+    - key: decide
+      label: Board of Appeals decision on the appeal
+      from: filed
+      to: decided
+      action:
+        type: body_vote
+        outcomes: [granted, denied]
+        uncounted: true
+      actors: [zba]
+      citation:
+        label: 30-A MRSA §4353(1)
+        url: https://legislature.maine.gov/statutes/30-A/title30-Asec4353.html
+      effects:
+        - type: add_decision_node
+          kind: appeals_decision
+          parent: challenge_node
+          nodeOutcomes:
+            granted: approved
+        - type: emit_on_parent
+          event: board_vote
+          link: me.heard_as
+    - key: uphold_permit
+      label: Uphold the permit
+      from: [filed, decided]
+      to: upheld
+      action:
+        type: staff_action
+      actors: [official]
+      purpose: uphold
+    - key: revoke_permit
+      label: Revoke the permit
+      from: [filed, decided]
+      to: revoked
+      action:
+        type: staff_action
+      actors: [official]
+      purpose: overturn
+      effects:
+        - type: reverse_parent
+          link: me.appeal_of
+          transitions: [issue, issue_at_counter]
+          transition: revoke
+          kindInput:
+            closureReason: revoked_on_appeal
+          parentWhen:
+            fact: category
+            in: [active]
+    - key: withdraw
+      label: Withdraw
+      from: filed
+      to: withdrawn
+      action:
+        type: staff_action
+      actors: [official]
+      purpose: withdraw
+- key: me.reconsideration
+  version: 1
+  caseKind: appeal
+  initial: lodged
+  states:
+    - key: lodged
+      label: Lodged
+      category: intake
+    - key: filed
+      label: Filed
+      category: open
+    - key: reconsidered
+      label: Reconsidered
+      category: decided
+    - key: reconsideration_refused
+      label: Reconsideration refused
+      category: decided
+    - key: concluded
+      label: Closed
+      category: closed_other
+      terminal: true
+    - key: withdrawn
+      label: Withdrawn
+      category: closed_other
+      terminal: true
+  transitions:
+    - key: file
+      label: File the appeal
+      from: lodged
+      to: filed
+      action:
+        type: staff_action
+      actors: [official]
+    - key: rule
+      label: Board of Appeals vote on reconsideration
+      from: filed
+      to:
+        rehearing_granted: reconsidered
+        rehearing_denied: reconsideration_refused
+      action:
+        type: body_vote
+        outcomes: [rehearing_granted, rehearing_denied]
+        uncounted: true
+      actors: [zba]
+      citation:
+        label: 30-A MRSA §2691(3)(F)
+        url: https://legislature.maine.gov/statutes/30-A/title30-Asec2691.html
+      effects:
+        - type: add_decision_node
+          kind: rehearing_outcome
+          parent: challenge_node
+          nodeOutcomes:
+            rehearing_granted: granted
+            rehearing_denied: denied
+        - type: emit_on_parent
+          event: rehearing_vote
+    - key: close
+      label: Close the request
+      from: [reconsidered, reconsideration_refused]
+      to: concluded
+      action:
+        type: staff_action
+      actors: [official]
+    - key: withdraw
+      label: Withdraw
+      from: filed
+      to: withdrawn
+      action:
+        type: staff_action
+      actors: [official]
+      purpose: withdraw
+- key: me.court_petition
+  version: 1
+  caseKind: appeal
+  initial: lodged
+  states:
+    - key: lodged
+      label: Lodged
+      category: intake
+    - key: filed
+      label: Filed
+      category: open
+    - key: ruled
+      label: Ruled
+      category: closed_other
+      terminal: true
+    - key: withdrawn
+      label: Withdrawn
+      category: closed_other
+      terminal: true
+  transitions:
+    - key: file
+      label: File the appeal
+      from: lodged
+      to: filed
+      action:
+        type: staff_action
+      actors: [official]
+    - key: rule
+      label: Superior Court's ruling
+      from: filed
+      to: ruled
+      action:
+        type: court_ruling
+        outcomes: [affirmed, reversed, remanded, dismissed]
+      actors: [court]
+      citation:
+        label: 30-A MRSA §2691(3)(G)
+        url: https://legislature.maine.gov/statutes/30-A/title30-Asec2691.html
+    - key: withdraw
+      label: Withdraw
+      from: filed
+      to: withdrawn
+      action:
+        type: staff_action
+      actors: [official]
+      purpose: withdraw
