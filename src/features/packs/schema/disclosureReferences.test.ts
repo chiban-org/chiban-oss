@@ -71,4 +71,41 @@ describe('disclosure conditions in pack validation', () => {
     expect(issuesOf(disclosedWhen({ fact: 'switch', key: 'xx.no_switch', is: true }))).toContain(
       'disclosure enforcement_case condition names undeclared switch xx.no_switch',
     ))
+
+  it('refuses an event age read inside a linked case condition', () =>
+    expect(
+      issuesOf(
+        disclosedWhen({
+          fact: 'atLeast',
+          n: 1,
+          of: [
+            {
+              fact: 'linked',
+              link: 'xx.related',
+              quantifier: 'none',
+              match: {
+                qualifies: {
+                  fact: 'eventDate',
+                  event: PUBLISHED,
+                  onOrBefore: { daysBeforeTransition: 30 },
+                },
+              },
+            },
+          ],
+        }),
+      ),
+    ).toContain(
+      'disclosure enforcement_case condition reads eventDate inside linked.qualifies, which the daily disclosure refresh cannot follow',
+    ))
+
+  it('accepts an event age read on the case itself', () =>
+    expect(
+      issuesOf(
+        disclosedWhen({
+          fact: 'eventDate',
+          event: PUBLISHED,
+          onOrBefore: { daysBeforeTransition: 30 },
+        }),
+      ),
+    ).toEqual([]))
 })
