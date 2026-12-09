@@ -1,4 +1,4 @@
-import { NH_PACK_MANIFEST } from '@packs/nh/manifest'
+import { NH_PACK } from '@packs/nh'
 import { describe, expect, it } from 'vitest'
 import { PackManifestSchema } from '@/features/packs/schema'
 import { XX_PACK_MANIFEST } from '@/test/packs/xx/manifest'
@@ -12,7 +12,7 @@ function issuesOf(manifest: unknown): string[] {
 
 describe('pack roles', () => {
   it('accepts the nh and fictional manifests', () => {
-    expect(issuesOf(NH_PACK_MANIFEST)).toEqual([])
+    expect(issuesOf(NH_PACK.manifest)).toEqual([])
     expect(issuesOf(XX_PACK_MANIFEST)).toEqual([])
   })
 
@@ -56,7 +56,7 @@ describe('pack roles', () => {
   })
 
   it('suspends an NH permit on appeal by its appeal hold and relies on variances by case link', () =>
-    expect([NH_PACK_MANIFEST.roles.holds, NH_PACK_MANIFEST.roles.links]).toEqual([
+    expect([NH_PACK.manifest.roles.holds, NH_PACK.manifest.roles.links]).toEqual([
       { appealSuspension: 'nh.appeal_suspension', enforcementSuspension: null },
       { reliance: 'nh.relies_on_variance' },
     ]))

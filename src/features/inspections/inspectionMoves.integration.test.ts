@@ -1,6 +1,4 @@
 import { ME_PACK } from '@packs/me'
-import { ME_CLASSIFICATIONS } from '@packs/me/classifications'
-import { ME_DIRECT_ISSUE_SWITCH } from '@packs/me/lifecycles/shared'
 import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { AppError, ErrorIds } from '@/constants/errorIds'
@@ -55,8 +53,10 @@ async function publishType(typeKey: string, prefix: string, classification: stri
     label: classification,
     prefix,
     classification,
-    bindings: ME_CLASSIFICATIONS.find((c) => c.key === classification)?.mandatoryRuleKeys ?? [],
-    workflow: { ...body.workflow, switches: { [ME_DIRECT_ISSUE_SWITCH]: true } },
+    bindings:
+      ME_PACK.manifest.classifications.find((c) => c.key === classification)?.mandatoryRuleKeys ??
+      [],
+    workflow: { ...body.workflow, switches: { ['me.direct_issue']: true } },
   })
 }
 

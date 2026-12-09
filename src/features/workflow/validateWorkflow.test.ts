@@ -1,4 +1,3 @@
-import { NH_DIRECT_ISSUE_SWITCH } from '@packs/nh/lifecycles/shared'
 import { describe, expect, it } from 'vitest'
 import { lifecycleForClassification } from '@/features/lifecycle/pinnedLifecycle'
 import { loadPack } from '@/features/packs/loadPack'
@@ -11,7 +10,7 @@ const PERMIT = classificationOf('nh.building_permit')
 const lifecycleOf = (key: string) => lifecycleForClassification(loadPack(), key)
 
 const base = (substeps: { state: never; key: string; label: string }[], direct = false) => ({
-  ...(direct ? { switches: { [NH_DIRECT_ISSUE_SWITCH]: true } } : {}),
+  ...(direct ? { switches: { ['nh.direct_issue']: true } } : {}),
   substeps,
   closesOn: 'staff_closes' as const,
 })

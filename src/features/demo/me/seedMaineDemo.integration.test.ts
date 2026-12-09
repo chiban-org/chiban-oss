@@ -1,5 +1,4 @@
 import { ME_PACK } from '@packs/me'
-import { ME_STARTERS } from '@packs/me/starters'
 import { and, desc, eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { applyMigrations } from '@/db/migrate'
@@ -113,7 +112,7 @@ describe('the Fernhollow demo town', () => {
       .from(parcelAliases)
       .where(eq(parcelAliases.format, 'map_lot'))
     expect(aliases.length).toBeGreaterThanOrEqual(20)
-    for (const starter of ME_STARTERS) {
+    for (const starter of ME_PACK.starters) {
       const key = starter.applicationType.key
       expect(await getPublished(handle.db, 'application_type', key, signal), key).not.toBeNull()
     }

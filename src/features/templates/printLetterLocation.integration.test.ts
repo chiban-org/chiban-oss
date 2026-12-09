@@ -1,5 +1,4 @@
 import { ME_PACK } from '@packs/me'
-import { VARIANCE_STARTER } from '@packs/me/starters/boards/variance'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { parcels } from '@/db/schema'
 import { adoptStarter } from '@/features/config/adoptStarter'
@@ -12,6 +11,7 @@ import { saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { downloadObject } from '@/test/objectBytes'
 import { makeTestStore } from '@/test/objectStore'
+import { packStarter } from '@/test/packData'
 import { pdfText } from '@/test/pdfText'
 
 const signal = new AbortController().signal
@@ -35,7 +35,7 @@ beforeAll(async () => {
     kind: 'letter',
     body: 'Hearing sign for {{application.number}} at {{notice.propertyLocation}}.',
   })
-  const type = VARIANCE_STARTER.applicationType
+  const type = packStarter(ME_PACK, 'VAR').applicationType
   await saveAndPublish(handle.db, world.admin, 'application_type', type.key, {
     ...type,
     templateKeys: [...type.templateKeys, SIGN_KEY],

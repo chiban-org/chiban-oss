@@ -1,5 +1,4 @@
 import { ME_PACK } from '@packs/me'
-import { ME_CLASSIFICATIONS } from '@packs/me/classifications'
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { applications, clocks } from '@/db/schema'
@@ -19,7 +18,8 @@ const NOW = new Date('2027-03-02T17:00:00Z')
 const KEY = 'me.bp.decision'
 const TYPE_KEY = 'MEBP'
 const BINDINGS =
-  ME_CLASSIFICATIONS.find((c) => c.key === 'me.building_permit')?.mandatoryRuleKeys ?? []
+  ME_PACK.manifest.classifications.find((c) => c.key === 'me.building_permit')?.mandatoryRuleKeys ??
+  []
 
 type SatisfiedBy = 'decision' | 'decision_notice'
 

@@ -1,5 +1,4 @@
 import { ME_PACK } from '@packs/me'
-import { ME_PLANNING_BOARD_KEY } from '@packs/me/lifecycles/boards'
 import { eq } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
@@ -55,7 +54,7 @@ export function maineBoardPack(abutters: Omit<AbuttersSpec, 'strategyKey' | 'res
     {
       key: ME_TEST_CLASSIFICATION,
       label: 'Test board review',
-      lifecycleKey: ME_PLANNING_BOARD_KEY,
+      lifecycleKey: 'me.planning_board',
       mandatoryRuleKeys: [],
       boardKind: 'planning_board' as const,
       abutters: {

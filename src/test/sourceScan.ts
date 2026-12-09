@@ -4,22 +4,41 @@ import path from 'node:path'
 const SOURCE_FILE = /\.tsx?$/
 const TEST_FILE = /\.test\.tsx?$/
 
-async function walk(dir: string, found: string[]): Promise<void> {
+async function walk(
+  dir: string,
+  found: string[],
+  wanted: (name: string) => boolean,
+): Promise<void> {
   for (const entry of await readdir(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name)
-    if (entry.isDirectory()) await walk(full, found)
-    else if (SOURCE_FILE.test(entry.name) && !TEST_FILE.test(entry.name)) found.push(full)
+    if (entry.isDirectory()) await walk(full, found, wanted)
+    else if (wanted(entry.name)) found.push(full)
   }
 }
 
-export async function filesMatching(roots: string[], pattern: RegExp): Promise<string[]> {
+const isSourceFile = (name: string) => SOURCE_FILE.test(name) && !TEST_FILE.test(name)
+const isTestFile = (name: string) => TEST_FILE.test(name)
+
+async function matching(
+  roots: string[],
+  pattern: RegExp,
+  wanted: (name: string) => boolean,
+): Promise<string[]> {
   const files: string[] = []
-  for (const root of roots) await walk(root, files)
+  for (const root of roots) await walk(root, files, wanted)
   const hits: string[] = []
   for (const file of files) {
     if (pattern.test(await readFile(file, 'utf8'))) hits.push(file)
   }
   return hits.sort()
+}
+
+export function filesMatching(roots: string[], pattern: RegExp): Promise<string[]> {
+  return matching(roots, pattern, isSourceFile)
+}
+
+export function testFilesMatching(roots: string[], pattern: RegExp): Promise<string[]> {
+  return matching(roots, pattern, isTestFile)
 }
 
 const STATUS_IDENTIFIER = '\\b(?:status|state|stateKey|STATUSES\\w*)\\b'

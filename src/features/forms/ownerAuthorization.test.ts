@@ -1,5 +1,5 @@
-import { ME_STARTERS } from '@packs/me/starters'
-import { NH_STARTERS } from '@packs/nh/starters'
+import { ME_PACK } from '@packs/me'
+import { NH_PACK } from '@packs/nh'
 import { describe, expect, it } from 'vitest'
 import type { FormBody } from '@/features/forms/formSchema'
 import { validateSubmission } from '@/features/forms/validateSubmission'
@@ -27,8 +27,8 @@ function sharedForm(starter: StarterBundle): FormBody {
 }
 
 const BOARD_STARTERS = [
-  ...ME_STARTERS.filter((s) => ['VAR', 'AA', 'SUB', 'SPR'].includes(s.applicationType.prefix)),
-  ...NH_STARTERS.filter((s) => s.id.startsWith('nh.starter.zba_') || s.id.includes('pb_')),
+  ...ME_PACK.starters.filter((s) => ['VAR', 'AA', 'SUB', 'SPR'].includes(s.applicationType.prefix)),
+  ...NH_PACK.starters.filter((s) => s.id.startsWith('nh.starter.zba_') || s.id.includes('pb_')),
 ]
 
 describe('owner authorization on board forms', () => {

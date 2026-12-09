@@ -1,9 +1,9 @@
-import { NH_STARTERS } from '@packs/nh/starters'
+import { NH_PACK } from '@packs/nh'
 import { describe, expect, it } from 'vitest'
 import { buildExpr, parseLine } from '@/features/fees/feeEditorModel'
 import type { FeeExpr } from '@/features/fees/feeSchema'
 
-const building = NH_STARTERS.find((s) => s.id === 'nh.starter.building')
+const building = NH_PACK.starters.find((s) => s.id === 'nh.starter.building')
 
 describe('fee editor model', () => {
   it('parses the building starter line into base, minimum, and multiplier and builds the same expression back', () => {

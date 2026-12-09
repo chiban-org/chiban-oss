@@ -1,10 +1,10 @@
-import { NH_STARTERS } from '@packs/nh/starters'
+import { NH_PACK } from '@packs/nh'
 import { describe, expect, it } from 'vitest'
 import { starterDiff } from '@/features/config/starterDiff'
 
 describe('starterDiff', () => {
   it('diff reports a changed fee rate at /lines/0/expr/of/of/of/0/centsPerUnit', () => {
-    const upstream = NH_STARTERS.find((s) => s.id === 'nh.starter.building')?.feeSchedule
+    const upstream = NH_PACK.starters.find((s) => s.id === 'nh.starter.building')?.feeSchedule
     if (upstream === undefined) throw new Error('missing starter')
     const town = structuredClone(upstream)
     const sum = (town.lines[0]?.expr as { of: { of: { of: { centsPerUnit: number }[] } } }).of.of

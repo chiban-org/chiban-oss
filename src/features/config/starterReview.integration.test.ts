@@ -1,4 +1,4 @@
-import { NH_STARTERS } from '@packs/nh/starters'
+import { NH_PACK } from '@packs/nh'
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { configVersions } from '@/db/schema'
@@ -18,7 +18,7 @@ let handle: TestDb
 let admin: Actor
 
 function starter() {
-  const found = NH_STARTERS.find((s) => s.id === STARTER_ID)
+  const found = NH_PACK.starters.find((s) => s.id === STARTER_ID)
   if (found === undefined) throw new Error('missing starter')
   return found
 }

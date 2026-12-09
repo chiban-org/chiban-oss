@@ -1,7 +1,5 @@
 import { KY_PACK } from '@packs/ky'
-import { KY_KBC_EDITION_KEY, KY_KRC_EDITION_KEY } from '@packs/ky/codeEditions'
 import { ME_PACK } from '@packs/me'
-import { ME_2015_EDITION_KEY, ME_2021_EDITION_KEY } from '@packs/me/codeEditions'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Actor } from '@/features/auth/actor'
 import { loadCaseDetail } from '@/features/enforcement/caseDetail'
@@ -82,7 +80,9 @@ describe('the code edition in force on a finding', () => {
   it('names the edition in force on the inspection date of a building code finding', async () => {
     await publishProgram('me.code.mubec')
     const caseId = await caseWith('building_code', '2027-02-26')
-    const label = ME_PACK.manifest.codeEditions.find((e) => e.key === ME_2021_EDITION_KEY)?.label
+    const label = ME_PACK.manifest.codeEditions.find(
+      (e) => e.key === 'me.edition.2025_04_07',
+    )?.label
     expect(label).toBeDefined()
     expect(await editions(caseId)).toEqual([[label]])
   })
@@ -90,7 +90,9 @@ describe('the code edition in force on a finding', () => {
   it('names the earlier edition for an inspection before the later edition took effect', async () => {
     await publishProgram('me.code.mubec')
     const caseId = await caseWith('building_code', '2024-06-01')
-    const label = ME_PACK.manifest.codeEditions.find((e) => e.key === ME_2015_EDITION_KEY)?.label
+    const label = ME_PACK.manifest.codeEditions.find(
+      (e) => e.key === 'me.edition.2018_01_23',
+    )?.label
     expect(label).toBeDefined()
     expect(await editions(caseId)).toEqual([[label]])
   })
@@ -104,7 +106,7 @@ describe('the code edition in force on a finding', () => {
   it('names both Kentucky codes on a building code finding with no permit', async () => {
     setActivePackForTest(KY_PACK)
     const caseId = await caseWith('building_code', '2027-02-26')
-    const labels = [KY_KBC_EDITION_KEY, KY_KRC_EDITION_KEY].map(
+    const labels = ['ky.kbc_2018_4', 'ky.krc_2018_3'].map(
       (key) => KY_PACK.manifest.codeEditions.find((e) => e.key === key)?.label,
     )
     expect(await editions(caseId)).toEqual([labels])
@@ -112,6 +114,6 @@ describe('the code edition in force on a finding', () => {
       (
         await suggestedEditions(handle.db, { parcelId: null, today: d('2027-02-26') }, signal)
       ).sort(),
-    ).toEqual([KY_KBC_EDITION_KEY, KY_KRC_EDITION_KEY])
+    ).toEqual(['ky.kbc_2018_4', 'ky.krc_2018_3'])
   })
 })

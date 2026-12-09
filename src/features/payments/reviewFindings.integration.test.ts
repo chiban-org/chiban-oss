@@ -1,4 +1,4 @@
-import { NH_STARTERS } from '@packs/nh/starters'
+import { NH_PACK } from '@packs/nh'
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { applications, ledgerEntries, paymentAttempts, receipts, refundRequests } from '@/db/schema'
@@ -52,7 +52,7 @@ async function reconcile(attemptId: string, state: ProcessorPaymentState) {
 
 describe('finding 1: direct issue with fees due at approval', () => {
   it('collects the approval fee before issuing', async () => {
-    const starter = NH_STARTERS.find((s) => s.id === 'nh.starter.electrical')
+    const starter = NH_PACK.starters.find((s) => s.id === 'nh.starter.electrical')
     if (starter === undefined) throw new Error('starter')
     const { world } = trade
     await saveAndPublish(handle.db, world.admin, 'fee_schedule', 'el-fees', {

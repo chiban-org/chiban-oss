@@ -1,4 +1,4 @@
-import { NH_STARTERS } from '@packs/nh/starters'
+import { NH_PACK } from '@packs/nh'
 import { describe, expect, it } from 'vitest'
 import { fieldErrorsFor } from '@/features/config/publishErrors'
 import { validateBody } from '@/features/config/store'
@@ -15,7 +15,7 @@ describe('fieldErrorsFor', () => {
   })
 
   it('a workflow step with no name asks to name every step, once', () => {
-    const type = NH_STARTERS.find((s) => s.applicationType.workflow.substeps.length > 0)
+    const type = NH_PACK.starters.find((s) => s.applicationType.workflow.substeps.length > 0)
     if (type === undefined) throw new Error('no starter with steps')
     const body = {
       ...type.applicationType,

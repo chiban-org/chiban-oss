@@ -1,5 +1,4 @@
 import { NH_PACK } from '@packs/nh'
-import { NH_PERMIT_KEY } from '@packs/nh/lifecycles/permit'
 import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { AppError, ErrorIds } from '@/constants/errorIds'
@@ -16,7 +15,7 @@ const signal = new AbortController().signal
 const NOW = new Date('2027-06-01T16:00:00Z')
 
 function withReconsideration(lifecycle: Lifecycle): Lifecycle {
-  if (lifecycle.key !== NH_PERMIT_KEY) return lifecycle
+  if (lifecycle.key !== 'nh.permit') return lifecycle
   return {
     ...lifecycle,
     transitions: [

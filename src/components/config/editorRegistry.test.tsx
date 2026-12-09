@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { NH_STARTERS } from '@packs/nh/starters'
+import { NH_PACK } from '@packs/nh'
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { EditorContextProvider } from '@/components/config/EditorContextProvider'
@@ -12,7 +12,7 @@ afterEach(cleanup)
 
 vi.mock('@/features/auth/csrfRefresh', () => ({ ensureCsrfAction: () => Promise.resolve('tok') }))
 
-const STARTER = NH_STARTERS[0]
+const STARTER = NH_PACK.starters[0]
 
 function starterOrDefaultBody(kind: ConfigKind): unknown {
   if (STARTER === undefined) throw new Error('missing starter')

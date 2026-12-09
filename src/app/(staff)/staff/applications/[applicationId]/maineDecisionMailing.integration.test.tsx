@@ -1,6 +1,4 @@
 import { ME_PACK } from '@packs/me'
-import { ME_DIRECT_ISSUE_SWITCH } from '@packs/me/lifecycles/shared'
-import { ME_STARTERS } from '@packs/me/starters'
 import { and, eq } from 'drizzle-orm'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -49,7 +47,7 @@ beforeEach(async () => {
   handle = await makeTestDb()
   world = await setupPermitWorld(handle.db)
   setActivePackForTest(ME_PACK)
-  for (const starter of ME_STARTERS) {
+  for (const starter of ME_PACK.starters) {
     const adopted = await adoptStarter(handle.db, world.admin, starter.id, signal)
     expect(adopted.ok ? 'ok' : adopted.error, starter.id).toBe('ok')
   }
@@ -61,7 +59,7 @@ beforeEach(async () => {
     prefix: DIRECT_TYPE,
     workflow: {
       ...body.workflow,
-      switches: { ...body.workflow.switches, [ME_DIRECT_ISSUE_SWITCH]: true },
+      switches: { ...body.workflow.switches, ['me.direct_issue']: true },
     },
   })
 })

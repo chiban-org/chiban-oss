@@ -1,4 +1,4 @@
-import { NH_ORDER_TEXTS } from '@packs/nh/starters/enforcementTemplates'
+import { NH_PACK } from '@packs/nh'
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {

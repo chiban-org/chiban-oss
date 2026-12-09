@@ -1,5 +1,4 @@
 import { ME_PACK } from '@packs/me'
-import { ME_PENALTY_KEY } from '@packs/me/rules/enforcement'
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { violationNotices } from '@/db/schema'
@@ -129,7 +128,7 @@ describe('a notice of violation with a recipient and a correct by date', () => {
 describe('a Maine notice of violation', () => {
   it('prints the penalty authority and says the violation was found', async () => {
     setActivePackForTest(ME_PACK)
-    const penalty = ruleByKey(loadPack(), ME_PENALTY_KEY)
+    const penalty = ruleByKey(loadPack(), 'me.enf.penalty')
     h.signIn(world.staff)
     const { caseId, findingId } = await caseWithFinding(h.db, world, '44 Heron Way')
     const result = await actions.sendNoticeAction(

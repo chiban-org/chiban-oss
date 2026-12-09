@@ -1,11 +1,12 @@
-import { BUILDING_DEMOLITION_STARTER } from '@packs/nh/starters/buildingDemolition'
+import { NH_PACK } from '@packs/nh'
 import { describe, expect, it } from 'vitest'
 import type { FeeScheduleBody } from '@/features/fees/feeSchema'
 import { externalUses, feeFieldRefs, referencesTo } from '@/features/forms/formReferences'
 import type { FormBody } from '@/features/forms/formSchema'
+import { packStarter } from '@/test/packData'
 
-const FORM = BUILDING_DEMOLITION_STARTER.form
-const FEES = BUILDING_DEMOLITION_STARTER.feeSchedule
+const FORM = packStarter(NH_PACK, 'BP').form
+const FEES = packStarter(NH_PACK, 'BP').feeSchedule
 const TYPE = { key: 'BP', label: 'Building permit', formKey: 'bp-form', feeScheduleKey: 'bp-fees' }
 
 function indexOf(key: string): number {
@@ -35,7 +36,7 @@ describe('externalUses', () => {
   })
 
   it('names the required documents whose condition reads a question', () => {
-    const typed = { ...TYPE, documents: BUILDING_DEMOLITION_STARTER.applicationType.documents }
+    const typed = { ...TYPE, documents: packStarter(NH_PACK, 'BP').applicationType.documents }
     const uses = externalUses('bp-form', [typed], [])
     expect(uses).toContainEqual({
       fieldKey: 'is_owner',

@@ -1,4 +1,4 @@
-import { NH_STARTERS } from '@packs/nh/starters'
+import { NH_PACK } from '@packs/nh'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Role } from '@/constants/roles'
 import { errorCopy } from '@/server/actionRunner'
@@ -233,7 +233,7 @@ describe('startDraftAction refusals owned by a field', () => {
 describeActionCases(h, 'adoptStarterAction', {
   invoke: starterActions.adoptStarterAction,
   actor: () => h.actorFor('admin'),
-  input: () => ({ starterId: NH_STARTERS[0]?.id }),
+  input: () => ({ starterId: NH_PACK.starters[0]?.id }),
   fields: { starterId: text({ required: true, max: 100 }) },
   capability: 'config.edit',
   refusals: {

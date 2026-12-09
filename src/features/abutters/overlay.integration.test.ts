@@ -1,9 +1,10 @@
-import { NH_ABUTTER_PARAMS } from '@packs/nh/abutters/params'
+import { NH_PACK } from '@packs/nh'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { projectionOverlay } from '@/features/abutters/overlay'
 import { importScenario } from '@/test/abutterWorld'
 import { type BoardWorld, setupBoardWorld } from '@/test/boardFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { packAbutterParams } from '@/test/packData'
 
 const signal = new AbortController().signal
 let handle: TestDb
@@ -22,7 +23,13 @@ afterEach(async () => {
 describe('projectionOverlay', () => {
   it('draws the corners, projected points, connectors, capture circles, and the band for A', async () => {
     const overlay = await handle.db.transaction((tx) =>
-      projectionOverlay(tx, [ids.A ?? ''], NH_ABUTTER_PARAMS, 50, signal),
+      projectionOverlay(
+        tx,
+        [ids.A ?? ''],
+        packAbutterParams(NH_PACK, 'nh.abutters.adjacency_projection'),
+        50,
+        signal,
+      ),
     )
     const kinds = overlay.features.map((f) => f.properties.kind)
     const count = (kind: string) => kinds.filter((k) => k === kind).length
@@ -40,13 +47,25 @@ describe('projectionOverlay', () => {
 
   it('draws nothing for a parcel with no street or stream frontage', async () => {
     const overlay = await handle.db.transaction((tx) =>
-      projectionOverlay(tx, [ids.M4 ?? ''], NH_ABUTTER_PARAMS, 50, signal),
+      projectionOverlay(
+        tx,
+        [ids.M4 ?? ''],
+        packAbutterParams(NH_PACK, 'nh.abutters.adjacency_projection'),
+        50,
+        signal,
+      ),
     )
     expect(overlay.features).toEqual([])
   })
   it('labels nearby parcels by their number and the street by its name', async () => {
     const overlay = await handle.db.transaction((tx) =>
-      projectionOverlay(tx, [ids.A ?? ''], NH_ABUTTER_PARAMS, 50, signal),
+      projectionOverlay(
+        tx,
+        [ids.A ?? ''],
+        packAbutterParams(NH_PACK, 'nh.abutters.adjacency_projection'),
+        50,
+        signal,
+      ),
     )
     const labels = overlay.features
       .filter((f) => f.properties.kind === 'label')

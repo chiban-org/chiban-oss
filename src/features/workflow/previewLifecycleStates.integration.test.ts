@@ -1,5 +1,4 @@
 import { KY_PACK } from '@packs/ky'
-import { KY_MAP_AMENDMENT_STARTER } from '@packs/ky/starters/mapAmendment'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import { saveDraft } from '@/features/config/store'
@@ -7,6 +6,7 @@ import { setActivePackForTest } from '@/features/packs/registry'
 import { previewWorkflow, type WorkflowPreview } from '@/features/workflow/previewWorkflow'
 import { type PermitWorld, setupPermitWorld } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { packStarter } from '@/test/packData'
 import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
@@ -25,7 +25,7 @@ afterEach(async () => {
 })
 
 async function mapAmendmentPreview(): Promise<WorkflowPreview> {
-  const body = KY_MAP_AMENDMENT_STARTER.applicationType
+  const body = packStarter(KY_PACK, 'MA').applicationType
   const saved = await saveDraft(
     handle.db,
     world.admin,

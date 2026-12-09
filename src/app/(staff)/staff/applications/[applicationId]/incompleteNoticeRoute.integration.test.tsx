@@ -1,7 +1,5 @@
 import { KY_PACK } from '@packs/ky'
-import { KY_STARTERS } from '@packs/ky/starters'
 import { ME_PACK } from '@packs/me'
-import { ME_STARTERS } from '@packs/me/starters'
 import { eq } from 'drizzle-orm'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -56,7 +54,7 @@ afterEach(async () => {
 
 async function filedCase(
   pack: StatePack,
-  starters: StarterBundle[],
+  starters: readonly StarterBundle[],
   typeKey: string,
 ): Promise<CaseRef> {
   setActivePackForTest(pack)
@@ -106,14 +104,14 @@ const STORIES = [
   {
     story: 'a Maine subsurface wastewater application',
     pack: ME_PACK,
-    starters: ME_STARTERS,
+    starters: ME_PACK.starters,
     typeKey: 'SSW',
     actorOf: officer.plumbing,
   },
   {
     story: 'a Kentucky building permit',
     pack: KY_PACK,
-    starters: KY_STARTERS,
+    starters: KY_PACK.starters,
     typeKey: 'BP',
     actorOf: officer.staff,
   },

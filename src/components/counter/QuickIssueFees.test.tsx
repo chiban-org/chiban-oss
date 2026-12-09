@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { INTERNAL_PLUMBING_STARTER } from '@packs/me/starters/internalPlumbing'
+import { ME_PACK } from '@packs/me'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { CsrfProvider } from '@/components/CsrfProvider'
@@ -7,6 +7,7 @@ import type { CounterActions } from '@/components/counter/counterTypes'
 import { QuickIssueForm } from '@/components/counter/QuickIssueForm'
 import { LICENSE_FIELD } from '@/features/forms/formReferences'
 import { questionsOf } from '@/features/forms/formSchema'
+import { packStarter } from '@/test/packData'
 
 afterEach(cleanup)
 
@@ -27,11 +28,11 @@ function plumbingForm() {
         typeLabel="Internal plumbing permit"
         parcelLabel="014-022, 9 Vellmora Lane"
         summary={null}
-        fields={questionsOf(INTERNAL_PLUMBING_STARTER.form.fields).filter(
+        fields={questionsOf(packStarter(ME_PACK, 'IP').form.fields).filter(
           (f) => f.key !== LICENSE_FIELD,
         )}
         baseCents={4000}
-        feeSchedule={INTERNAL_PLUMBING_STARTER.feeSchedule}
+        feeSchedule={packStarter(ME_PACK, 'IP').feeSchedule}
         convenienceFee={{ basisPoints: 0, fixedCents: 0, appliesTo: [] }}
         cardAvailable={false}
         readerSimulated={false}

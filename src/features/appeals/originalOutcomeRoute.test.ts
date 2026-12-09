@@ -1,4 +1,4 @@
-import { NH_APPEAL_ROUTES } from '@packs/nh/appealRoutes'
+import { NH_PACK } from '@packs/nh'
 import { describe, expect, it } from 'vitest'
 import { mostSpecificRoute, type RouteFacts, usesOriginalOutcome } from '@/features/appeals/routes'
 import type { AppealRoute } from '@/features/packs/schema'
@@ -60,6 +60,6 @@ describe('a route conditioned on the original decision outcome', () => {
   it('is only looked up for routes that use it, and NH uses none', () => {
     expect(usesOriginalOutcome([REFUSAL])).toBe(false)
     expect(usesOriginalOutcome([REFUSAL, ORIGINAL_GRANT])).toBe(true)
-    expect(usesOriginalOutcome(NH_APPEAL_ROUTES)).toBe(false)
+    expect(usesOriginalOutcome(NH_PACK.appealRoutes)).toBe(false)
   })
 })

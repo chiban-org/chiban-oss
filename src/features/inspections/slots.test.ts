@@ -1,10 +1,12 @@
+import { NH_PACK } from '@packs/nh'
 import { nhLegalHolidays } from '@packs/nh/holidays'
-import { NH_INSPECTION_SETTINGS_DEFAULT as ALDER_POND_INSPECTION_SETTINGS } from '@packs/nh/starters'
 import { describe, expect, it } from 'vitest'
 import { makeHolidayCalendar } from '@/features/clocks/holidayCalendar'
 import { InspectionSettingsBodySchema } from '@/features/inspections/settingsSchema'
 import { isPhoneRequestTime, schedulingDates, slotStarts } from '@/features/inspections/slots'
 import type { CivilDate } from '@/types/civilDate'
+
+const ALDER_POND_INSPECTION_SETTINGS = NH_PACK.inspectionSettingsDefault
 
 const holidays = makeHolidayCalendar((year) => nhLegalHolidays(year))
 const d = (s: string) => s as CivilDate

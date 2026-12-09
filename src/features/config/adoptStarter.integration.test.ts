@@ -1,4 +1,4 @@
-import { NH_STARTERS } from '@packs/nh/starters'
+import { NH_PACK } from '@packs/nh'
 import { and, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { applications, clocks, configVersions, recordEvents } from '@/db/schema'
@@ -66,7 +66,7 @@ describe('adoptStarter', () => {
 
   it('every starter passes publish checks', async () => {
     const admin = await staffActor(handle.db, 'admin')
-    for (const s of NH_STARTERS) {
+    for (const s of NH_PACK.starters) {
       const r = await adoptStarter(handle.db, admin, s.id, signal)
       if (!r.ok) throw new Error(`${s.id}: ${JSON.stringify(r.error)}`)
       expect((await pinCurrent(handle.db, s.applicationType.key, signal)).ok).toBe(true)

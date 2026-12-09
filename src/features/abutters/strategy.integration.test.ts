@@ -1,4 +1,4 @@
-import { NH_ABUTTER_PARAMS } from '@packs/nh/abutters/params'
+import { NH_PACK } from '@packs/nh'
 import { createNhStrategy } from '@packs/nh/abutters/strategy'
 import { sql } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -11,6 +11,7 @@ import {
 import { importScenario, type ScenarioOptions } from '@/test/abutterWorld'
 import { type BoardWorld, setupBoardWorld } from '@/test/boardFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { packAbutterParams } from '@/test/packData'
 import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
@@ -93,7 +94,10 @@ describe('nh strategy with projection', () => {
   })
 
   it('adjacent and across reasons merge on one candidate', async () => {
-    const wider = createNhStrategy({ ...NH_ABUTTER_PARAMS, captureRadiusFt: 51 })
+    const wider = createNhStrategy({
+      ...packAbutterParams(NH_PACK, 'nh.abutters.adjacency_projection'),
+      captureRadiusFt: 51,
+    })
     const selection = await handle.db.transaction((tx) =>
       wider.select(
         tx,

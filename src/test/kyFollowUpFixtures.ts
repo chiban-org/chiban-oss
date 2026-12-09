@@ -1,5 +1,5 @@
+import { KY_PACK } from '@packs/ky'
 import { KY_MAP_AMENDMENT_PLAN } from '@packs/ky/scenarios/mapAmendmentCases'
-import { KY_MAP_AMENDMENT_STARTER } from '@packs/ky/starters/mapAmendment'
 import { asc, eq } from 'drizzle-orm'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
@@ -10,6 +10,7 @@ import { recordCounterPayment } from '@/features/counter/counterPayment'
 import { loadCaseRow } from '@/features/lifecycle/store/caseRow'
 import { saveAndPublish } from '@/test/configFixtures'
 import { conditionLines, moveCase } from '@/test/mapAmendmentMoves'
+import { packStarter } from '@/test/packData'
 import { atSuiteTime } from '@/test/packSuite/clock'
 import type { MapAmendmentPlan } from '@/test/packSuite/mapAmendmentCases'
 import {
@@ -142,7 +143,7 @@ export async function adoptRecommendedCase(
 
 async function setClerkFees(): Promise<void> {
   const { db, world } = context()
-  const schedule = KY_MAP_AMENDMENT_STARTER.feeSchedule
+  const schedule = packStarter(KY_PACK, 'MA').feeSchedule
   await saveAndPublish(db, world.admin, 'fee_schedule', schedule.key, {
     ...schedule,
     lines: schedule.lines.map((line) => {

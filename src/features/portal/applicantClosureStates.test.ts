@@ -1,12 +1,11 @@
 import { KY_PACK } from '@packs/ky'
-import { KY_MA_LIFECYCLE_KEY } from '@packs/ky/lifecycles/mapAmendment'
 import { ME_PACK } from '@packs/me'
 import { NH_PACK } from '@packs/nh'
 import { describe, expect, it } from 'vitest'
 import type { StatePack } from '@/features/packs/schema'
 
 const CORE_PORTAL_CATEGORIES = ['intake', 'open']
-const RUNNER_CASES_AT_CORE = [KY_MA_LIFECYCLE_KEY]
+const RUNNER_CASES_AT_CORE = ['ky.map_amendment']
 
 function laterApplicantClosures(pack: StatePack): string[] {
   return (pack.manifest.lifecycles ?? [])

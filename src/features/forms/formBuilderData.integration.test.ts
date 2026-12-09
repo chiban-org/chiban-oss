@@ -1,4 +1,4 @@
-import { BUILDING_DEMOLITION_STARTER } from '@packs/nh/starters/buildingDemolition'
+import { NH_PACK } from '@packs/nh'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { adoptStarter } from '@/features/config/adoptStarter'
 import { saveDraft } from '@/features/config/store'
@@ -6,10 +6,11 @@ import { loadFormBuilderData } from '@/features/forms/formBuilderData'
 import type { FormBody } from '@/features/forms/formSchema'
 import { saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { packStarter } from '@/test/packData'
 import { seedParcelWorld, staffActor } from '@/test/parcels'
 
 const signal = new AbortController().signal
-const FORM = BUILDING_DEMOLITION_STARTER.form
+const FORM = packStarter(NH_PACK, 'BP').form
 let handle: TestDb
 
 beforeEach(async () => {
@@ -23,7 +24,7 @@ afterEach(async () => {
 describe('loadFormBuilderData', () => {
   it('freezes every key a published version used and leaves draft-only keys free', async () => {
     const admin = await staffActor(handle.db, 'admin')
-    const adopted = await adoptStarter(handle.db, admin, BUILDING_DEMOLITION_STARTER.id, signal)
+    const adopted = await adoptStarter(handle.db, admin, packStarter(NH_PACK, 'BP').id, signal)
     expect(adopted.ok).toBe(true)
     const withoutCost = { ...FORM, fields: FORM.fields.filter((f) => f.key !== 'estimated_cost') }
     await saveAndPublish(handle.db, admin, 'form', 'bp-form', withoutCost)
@@ -51,7 +52,7 @@ describe('loadFormBuilderData', () => {
 
   it('names the fee lines and document conditions of the published types that use the form', async () => {
     const admin = await staffActor(handle.db, 'admin')
-    await adoptStarter(handle.db, admin, BUILDING_DEMOLITION_STARTER.id, signal)
+    await adoptStarter(handle.db, admin, packStarter(NH_PACK, 'BP').id, signal)
     const data = await loadFormBuilderData(handle.db, 'bp-form', signal)
     const feeKeys = new Set(
       data.externalUses.filter((u) => u.source.startsWith('Fee')).map((u) => u.fieldKey),

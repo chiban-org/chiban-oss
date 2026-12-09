@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { NH_PACK_MANIFEST } from '@packs/nh/manifest'
+import { NH_PACK } from '@packs/nh'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { applyMigrations } from '@/db/migrate'
 import { healthResponse } from '@/features/health/health'
@@ -38,7 +38,7 @@ describe('/api/version', () => {
       imageRef: 'registry.example/chiban@sha256:abc',
       pack: {
         id: 'nh',
-        version: NH_PACK_MANIFEST.version,
+        version: NH_PACK.manifest.version,
         hash: expect.stringMatching(/^[0-9a-f]{64}$/),
       },
       migrationHead: lastJournalTag(),

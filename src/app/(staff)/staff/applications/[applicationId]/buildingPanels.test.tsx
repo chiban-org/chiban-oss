@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { NH_CODE_EDITIONS } from '@packs/nh/codeEditions'
+import { NH_PACK } from '@packs/nh'
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CsrfProvider } from '@/components/CsrfProvider'
@@ -20,7 +20,9 @@ const { CodeEditionPanel, RegionalImpactPanel } = await import('./buildingPanels
 
 afterEach(cleanup)
 
-const verified = NH_CODE_EDITIONS.find((e) => e.status === 'verified' && e.components.length > 0)
+const verified = NH_PACK.manifest.codeEditions.find(
+  (e) => e.status === 'verified' && e.components.length > 0,
+)
 
 function view(amendments: unknown[] = []): StaffApplicationView {
   if (verified === undefined) throw new Error('fixture edition missing')

@@ -1,5 +1,4 @@
 import { ME_PACK } from '@packs/me'
-import { ME_CLASSIFICATIONS } from '@packs/me/classifications'
 import { asc, inArray, sql } from 'drizzle-orm'
 import { afterAll, afterEach, describe, expect, it } from 'vitest'
 import { applyMigrations } from '@/db/migrate'
@@ -52,7 +51,9 @@ const ME_TYPE = appTypeBody({
   key: 'MEBP',
   prefix: 'MB',
   classification: 'me.building_permit',
-  bindings: ME_CLASSIFICATIONS.find((c) => c.key === 'me.building_permit')?.mandatoryRuleKeys ?? [],
+  bindings:
+    ME_PACK.manifest.classifications.find((c) => c.key === 'me.building_permit')
+      ?.mandatoryRuleKeys ?? [],
   workflow: { substeps: [], closesOn: 'certificate_of_occupancy' },
 })
 const PROGRAM_V1: ConfigSeed = {

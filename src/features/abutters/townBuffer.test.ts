@@ -1,21 +1,26 @@
-import { NH_ABUTTER_PARAMS } from '@packs/nh/abutters/params'
+import { NH_PACK } from '@packs/nh'
 import { describe, expect, it } from 'vitest'
 import { bufferWithinMax, effectiveBufferFt } from '@/features/abutters/townBuffer'
 import type { AbutterParams } from '@/features/packs/schema'
+import { packAbutterParams } from '@/test/packData'
 
 const WITH_BUFFER: AbutterParams = {
-  ...NH_ABUTTER_PARAMS,
+  ...packAbutterParams(NH_PACK, 'nh.abutters.adjacency_projection'),
   townBuffer: { defaultFt: 300, maxFt: 500 },
 }
 const WITHOUT_DEFAULT: AbutterParams = {
-  ...NH_ABUTTER_PARAMS,
+  ...packAbutterParams(NH_PACK, 'nh.abutters.adjacency_projection'),
   townBuffer: { defaultFt: null, maxFt: 500 },
 }
 
 describe('effectiveBufferFt', () => {
   it('is null when the pack has no town buffer, whatever the town set', () => {
-    expect(effectiveBufferFt(250, NH_ABUTTER_PARAMS)).toBeNull()
-    expect(effectiveBufferFt(undefined, NH_ABUTTER_PARAMS)).toBeNull()
+    expect(
+      effectiveBufferFt(250, packAbutterParams(NH_PACK, 'nh.abutters.adjacency_projection')),
+    ).toBeNull()
+    expect(
+      effectiveBufferFt(undefined, packAbutterParams(NH_PACK, 'nh.abutters.adjacency_projection')),
+    ).toBeNull()
   })
 
   it('uses the town value, then the pack default, then null', () => {
@@ -33,6 +38,8 @@ describe('bufferWithinMax', () => {
   })
 
   it('refuses any value when the pack has no town buffer', () => {
-    expect(bufferWithinMax(1, NH_ABUTTER_PARAMS)).toBe(false)
+    expect(bufferWithinMax(1, packAbutterParams(NH_PACK, 'nh.abutters.adjacency_projection'))).toBe(
+      false,
+    )
   })
 })

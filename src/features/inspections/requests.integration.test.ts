@@ -1,4 +1,4 @@
-import { NH_INSPECTION_SETTINGS_DEFAULT } from '@packs/nh/starters'
+import { NH_PACK } from '@packs/nh'
 import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { inspections } from '@/db/schema'
@@ -164,7 +164,7 @@ describe('inspection requests', () => {
       {
         kind: 'inspection_settings',
         key: 'default',
-        body: { ...NH_INSPECTION_SETTINGS_DEFAULT, portalRequestsEnabled: false },
+        body: { ...NH_PACK.inspectionSettingsDefault, portalRequestsEnabled: false },
       },
       signal,
     )
@@ -176,7 +176,7 @@ describe('inspection requests', () => {
     const reenable = await saveDraft(
       handle.db,
       admin,
-      { kind: 'inspection_settings', key: 'default', body: NH_INSPECTION_SETTINGS_DEFAULT },
+      { kind: 'inspection_settings', key: 'default', body: NH_PACK.inspectionSettingsDefault },
       signal,
     )
     if (!reenable.ok) throw new Error('draft failed')

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { NH_STARTERS } from '@packs/nh/starters'
+import { NH_PACK } from '@packs/nh'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { EditorContextProvider } from '@/components/config/EditorContextProvider'
@@ -10,7 +10,7 @@ import type { FeeScheduleBody } from '@/features/fees/feeSchema'
 
 afterEach(cleanup)
 
-const building = NH_STARTERS.find((s) => s.id === 'nh.starter.building')?.feeSchedule
+const building = NH_PACK.starters.find((s) => s.id === 'nh.starter.building')?.feeSchedule
 if (building === undefined) throw new Error('missing starter')
 const line = building.lines[0]
 if (line === undefined) throw new Error('missing line')

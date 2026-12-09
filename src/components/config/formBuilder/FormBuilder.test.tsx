@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { NH_STARTERS } from '@packs/nh/starters'
+import { NH_PACK } from '@packs/nh'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -57,7 +57,7 @@ function settings() {
 
 describe('FormBuilder', () => {
   it.each(
-    NH_STARTERS.map((s) => [s.id, s.form] as const),
+    NH_PACK.starters.map((s) => [s.id, s.form] as const),
   )('opens the %s starter form without changing it', (_id, form) => {
     const onChange = vi.fn()
     render(

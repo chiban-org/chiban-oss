@@ -1,5 +1,4 @@
 import { ME_PACK } from '@packs/me'
-import { BUILDING_STARTER } from '@packs/me/starters/building'
 import { afterEach, describe, expect, it } from 'vitest'
 import { loadApplicationContext } from '@/features/applications/context'
 import { adoptStarter } from '@/features/config/adoptStarter'
@@ -8,6 +7,7 @@ import { setActivePackForTest } from '@/features/packs/registry'
 import { assignReviewer } from '@/features/reviews/assignments'
 import { makeApplication, setupPermitWorld } from '@/test/applicationFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
+import { packStarter } from '@/test/packData'
 import type { CivilDate } from '@/types/civilDate'
 
 const signal = new AbortController().signal
@@ -70,15 +70,20 @@ describe('review required flag', () => {
     handle = await makeTestDb()
     const world = await setupPermitWorld(handle.db)
     setActivePackForTest(ME_PACK)
-    expect(BUILDING_STARTER.applicationType.workflow.reviewRequired).toBe(false)
-    const adopted = await adoptStarter(handle.db, world.admin, BUILDING_STARTER.id, signal)
+    expect(packStarter(ME_PACK, 'BP').applicationType.workflow.reviewRequired).toBe(false)
+    const adopted = await adoptStarter(
+      handle.db,
+      world.admin,
+      packStarter(ME_PACK, 'BP').id,
+      signal,
+    )
     expect(adopted.ok ? 'ok' : adopted.error).toBe('ok')
     const app = await makeApplication(
       handle.db,
       world,
       { state: 'under_review' },
       undefined,
-      BUILDING_STARTER.applicationType.key,
+      packStarter(ME_PACK, 'BP').applicationType.key,
     )
     expect((await reviewsGate(app.applicationId))?.effective).toBe('pass')
   })

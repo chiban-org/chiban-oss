@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import { NH_DIRECT_ISSUE_SWITCH } from '@packs/nh/lifecycles/shared'
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { WorkflowSummary } from '@/components/config/ApplicationTypeParts'
@@ -15,7 +14,7 @@ const COUNTER_TEXT = /Staff may issue it at the counter\./
 
 const SWITCHED = NH.starters
   .map((s) => s.applicationType)
-  .filter((body) => body.workflow.switches?.[NH_DIRECT_ISSUE_SWITCH] !== undefined)
+  .filter((body) => body.workflow.switches?.['nh.direct_issue'] !== undefined)
 
 function renderSummary(body: ApplicationTypeBody) {
   const context = withPackForTest(NH, () => editorContext())
@@ -29,7 +28,7 @@ function renderSummary(body: ApplicationTypeBody) {
 function withCounterSwitch(body: ApplicationTypeBody, on: boolean): ApplicationTypeBody {
   return {
     ...body,
-    workflow: { ...body.workflow, switches: { [NH_DIRECT_ISSUE_SWITCH]: on } },
+    workflow: { ...body.workflow, switches: { ['nh.direct_issue']: on } },
   }
 }
 

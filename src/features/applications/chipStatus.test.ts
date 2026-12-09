@@ -1,4 +1,3 @@
-import { NH_BUILDING_PERMIT_KEY } from '@packs/nh/lifecycles/permit'
 import { describe, expect, it } from 'vitest'
 import { type ApplicationStatus, applicationStatusOf } from '@/features/lifecycle/caseStatus'
 import type { MovePurpose } from '@/features/lifecycle/purposes'
@@ -35,7 +34,7 @@ describe('applicationChipStatus', () => {
 
   it('reads a pinned suspended permit as overdue and a pinned expired one as failed', () => {
     const pinned = {
-      lifecycleKey: NH_BUILDING_PERMIT_KEY,
+      lifecycleKey: 'nh.building_permit',
       lifecycleVersion: 1,
       recordedEntry: null,
       suspended: false,

@@ -1,4 +1,3 @@
-import { NH_DIRECT_ISSUE_SWITCH } from '@packs/nh/lifecycles/shared'
 import { describe, expect, it } from 'vitest'
 import { lifecycleForClassification } from '@/features/lifecycle/pinnedLifecycle'
 import { loadPack } from '@/features/packs/loadPack'
@@ -41,7 +40,7 @@ function workflow(switches: Record<string, boolean>) {
 
 function directIssueRefusals(lifecycle: Lifecycle, switches: Record<string, boolean>) {
   return validateWorkflow(workflow(switches), REFUSING, lifecycle, {
-    [NH_DIRECT_ISSUE_SWITCH]: false,
+    ['nh.direct_issue']: false,
   }).filter((i) => i.code === 'direct_issue_not_allowed')
 }
 
@@ -52,7 +51,7 @@ describe('direct issue where the classification forbids it', () => {
   })
 
   it('is refused when a second switched issue move from intake is on', () => {
-    const switches = { [NH_DIRECT_ISSUE_SWITCH]: false, [SECOND_SWITCH]: true }
+    const switches = { ['nh.direct_issue']: false, [SECOND_SWITCH]: true }
     expect(directIssueRefusals(secondSwitched, switches)).toEqual([
       { code: 'direct_issue_not_allowed' },
     ])
@@ -67,7 +66,7 @@ describe('direct issue where the classification forbids it', () => {
   })
 
   it('is not refused for the shipped lifecycle with its switch off', () => {
-    expect(directIssueRefusals(shippedPermit(), { [NH_DIRECT_ISSUE_SWITCH]: false })).toEqual([])
-    expect(issuesDirectlyOn({ [NH_DIRECT_ISSUE_SWITCH]: false }, shippedPermit(), {})).toBe(false)
+    expect(directIssueRefusals(shippedPermit(), { ['nh.direct_issue']: false })).toEqual([])
+    expect(issuesDirectlyOn({ ['nh.direct_issue']: false }, shippedPermit(), {})).toBe(false)
   })
 })

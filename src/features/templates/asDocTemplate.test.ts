@@ -1,4 +1,4 @@
-import { NH_STARTERS } from '@packs/nh/starters'
+import { NH_PACK } from '@packs/nh'
 import { describe, expect, it } from 'vitest'
 import { asDocTemplate } from '@/features/templates/asDocTemplate'
 import { docToBlocks } from '@/features/templates/doc/docToBlocks'
@@ -13,7 +13,7 @@ const VALUES = {
   'decision.appealRights': 'Appeal within 30 days under RSA 677:4.',
 }
 
-const starterTemplates = NH_STARTERS.flatMap((s) => s.templates)
+const starterTemplates = NH_PACK.starters.flatMap((s) => s.templates)
 
 describe('asDocTemplate', () => {
   it.each(

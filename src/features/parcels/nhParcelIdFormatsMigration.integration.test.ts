@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { NH_PARCEL_ID_FORMATS } from '@packs/nh/parcelIdFormats'
+import { NH_PACK } from '@packs/nh'
 import { sql } from 'drizzle-orm'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { makeTestDb, type TestDb } from '@/test/db'
@@ -42,7 +42,7 @@ describe('NH parcel ID format defaults on a fresh install', () => {
   it('seeds the CAMA and GIS formats the pack declares, with the map-lot ID displayed', async () => {
     await applyMigration()
     expect(await formats()).toEqual(
-      [...NH_PARCEL_ID_FORMATS]
+      [...NH_PACK.parcelIdFormats]
         .sort((a, b) => a.key.localeCompare(b.key))
         .map((f) => ({
           key: f.key,
@@ -55,7 +55,7 @@ describe('NH parcel ID format defaults on a fresh install', () => {
   })
 
   it('declares examples that fit their own widths', () => {
-    for (const f of NH_PARCEL_ID_FORMATS) {
+    for (const f of NH_PACK.parcelIdFormats) {
       expect(f.example).toHaveLength(Number(f.width))
       expect(f.example).toMatch(/^\d+$/)
     }

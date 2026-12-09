@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { NH_CODE_EDITIONS } from '@packs/nh/codeEditions'
+import { NH_PACK } from '@packs/nh'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { CodeEditionTable } from '@/components/config/CodeEditionTable'
@@ -10,7 +10,7 @@ afterEach(cleanup)
 
 describe('CodeEditionTable', () => {
   it('says plainly that the period before July 1, 2024 is not verified', () => {
-    render(<CodeEditionTable editions={NH_CODE_EDITIONS} />)
+    render(<CodeEditionTable editions={NH_PACK.manifest.codeEditions} />)
     const row = screen
       .getByText('Edition not verified (before July 1, 2024)')
       .closest('tr') as HTMLElement
@@ -19,7 +19,7 @@ describe('CodeEditionTable', () => {
   })
 
   it('lists the adopted codes, enforcement date, and amendment packages for the verified edition', () => {
-    render(<CodeEditionTable editions={NH_CODE_EDITIONS} />)
+    render(<CodeEditionTable editions={NH_PACK.manifest.codeEditions} />)
     const row = screen.getByText(/NEC 2023 \(effective July 1, 2024\)/).closest('tr') as HTMLElement
     expect(within(row).getByText('Verified')).toBeTruthy()
     expect(within(row).getByText(/Enforced from January 1, 2025/)).toBeTruthy()
@@ -36,13 +36,13 @@ describe('CodeEditionTable', () => {
   })
 
   it('shows the epoch sentinel as the start of records', () => {
-    render(<CodeEditionTable editions={NH_CODE_EDITIONS} />)
+    render(<CodeEditionTable editions={NH_PACK.manifest.codeEditions} />)
     expect(screen.getByText('Start of records')).toBeTruthy()
     expect(screen.queryByText(/1970/)).toBeNull()
   })
 
   it('prints no ISO date anywhere in the table', () => {
-    const { container } = render(<CodeEditionTable editions={NH_CODE_EDITIONS} />)
+    const { container } = render(<CodeEditionTable editions={NH_PACK.manifest.codeEditions} />)
     expect(findIsoDates(container.textContent)).toEqual([])
   })
 })

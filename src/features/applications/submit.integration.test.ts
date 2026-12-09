@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { NH_STARTERS } from '@packs/nh/starters'
+import { NH_PACK } from '@packs/nh'
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { applications, attestations, feeAssessments } from '@/db/schema'
@@ -184,7 +184,7 @@ describe('submission side effects', () => {
   it('submitting a trade permit assesses the intake fee', async () => {
     await adoptStarter(handle.db, world.admin, 'nh.starter.electrical', signal)
     const app = await makeApplication(handle.db, world, {}, undefined, 'EL')
-    const type = NH_STARTERS.find((s) => s.id === 'nh.starter.electrical')
+    const type = NH_PACK.starters.find((s) => s.id === 'nh.starter.electrical')
     const hash = createHash('sha256')
       .update(type?.applicationType.attestationText ?? '')
       .digest('hex')

@@ -1,4 +1,4 @@
-import { NH_STARTERS } from '@packs/nh/starters'
+import { NH_PACK } from '@packs/nh'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Db } from '@/db/client'
 import { recordCompletenessVote } from '@/features/boards/acceptance'
@@ -174,7 +174,7 @@ export async function heldPbHearing(
 }
 
 export async function publishBoardTemplates(db: Db, world: BoardWorld): Promise<void> {
-  const starter = NH_STARTERS.find((s) => s.id === 'nh.starter.zba_variance')
+  const starter = NH_PACK.starters.find((s) => s.id === 'nh.starter.zba_variance')
   if (starter === undefined) throw new AppError(ErrorIds.DB_INVARIANT, 'no variance starter')
   for (const template of starter.templates) {
     await saveAndPublish(db, world.admin, 'template', template.key, template)

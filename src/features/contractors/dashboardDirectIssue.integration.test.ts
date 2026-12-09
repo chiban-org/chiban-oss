@@ -1,4 +1,3 @@
-import { NH_DIRECT_ISSUE_SWITCH } from '@packs/nh/lifecycles/shared'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { projectParties } from '@/db/schema'
 import { type Actor, loadActor } from '@/features/auth/actor'
@@ -29,7 +28,7 @@ beforeAll(async () => {
       workflow: {
         substeps: [],
         closesOn: 'certificate_of_occupancy',
-        switches: { [NH_DIRECT_ISSUE_SWITCH]: true },
+        switches: { ['nh.direct_issue']: true },
       },
     },
   })

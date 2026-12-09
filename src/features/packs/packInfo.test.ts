@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { NH_PACK_MANIFEST } from '@packs/nh/manifest'
+import { NH_PACK } from '@packs/nh'
 import { describe, expect, it } from 'vitest'
 import { canonicalJson, packInfo } from '@/features/packs/packInfo'
 
@@ -7,12 +7,12 @@ describe('packInfo', () => {
   it('reports the nh manifest identity', () => {
     const info = packInfo()
     expect(info.id).toBe('nh')
-    expect(info.version).toBe(NH_PACK_MANIFEST.version)
-    expect(NH_PACK_MANIFEST.rules.length).toBeGreaterThan(0)
+    expect(info.version).toBe(NH_PACK.manifest.version)
+    expect(NH_PACK.manifest.rules.length).toBeGreaterThan(0)
   })
 
   it('hashes the canonical JSON with SHA-256', () => {
-    const expected = createHash('sha256').update(canonicalJson(NH_PACK_MANIFEST)).digest('hex')
+    const expected = createHash('sha256').update(canonicalJson(NH_PACK.manifest)).digest('hex')
     expect(packInfo().hash).toBe(expected)
     expect(packInfo().hash).toMatch(/^[0-9a-f]{64}$/)
   })
@@ -27,7 +27,7 @@ describe('packInfo', () => {
 describe('packInfo hash', () => {
   it('packInfo hash changes when a rule label changes', () => {
     const before = packInfo().hash
-    const rule = NH_PACK_MANIFEST.rules[0]
+    const rule = NH_PACK.manifest.rules[0]
     if (rule === undefined) throw new Error('no rules')
     const originalLabel = rule.label
     ;(rule as { label: string }).label = `${originalLabel} edited`

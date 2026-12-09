@@ -1,5 +1,5 @@
-import { ADMIN_APPEAL_STARTER } from '@packs/me/starters/boards/adminAppeal'
-import { ADMINISTRATIVE_APPEAL_STARTER } from '@packs/nh/starters/boards/zba'
+import { ME_PACK } from '@packs/me'
+import { NH_PACK } from '@packs/nh'
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { applications, configVersions } from '@/db/schema'
@@ -13,6 +13,7 @@ import { CORRECTED_AT, type IssuedPermit, issuedTradePermit } from '@/test/corre
 import { makeTestDb, type TestDb } from '@/test/db'
 import { setupTradeWorld } from '@/test/ledgerFixtures'
 import { makeTestStore } from '@/test/objectStore'
+import { packStarter } from '@/test/packData'
 
 const signal = new AbortController().signal
 let handle: TestDb
@@ -55,7 +56,7 @@ async function withAppealDate(field: FormField): Promise<Record<string, unknown>
 }
 
 describe('correcting the date of an appealed decision on an issued permit', () => {
-  for (const starter of [ADMINISTRATIVE_APPEAL_STARTER, ADMIN_APPEAL_STARTER]) {
+  for (const starter of [packStarter(NH_PACK, 'AAD'), packStarter(ME_PACK, 'AA')]) {
     it(`goes through for the ${starter.id} decision date`, async () => {
       const values = await withAppealDate(decisionDateOf(starter))
       const done = await correctPermit(

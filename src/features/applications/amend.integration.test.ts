@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { NH_STARTERS } from '@packs/nh/starters'
+import { NH_PACK } from '@packs/nh'
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { applications, attestations, feeAssessments } from '@/db/schema'
