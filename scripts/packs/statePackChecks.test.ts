@@ -142,4 +142,9 @@ describe('the state packs as the generator loads them', () => {
         /^packs\/nh\/rules\/building\.yaml:22:\d+ manifest\.rules\.0\.length\.otherwise: /,
       ),
     ]))
+
+  it('names an emptied file, not pack.yaml', async () =>
+    expect(issuesOf(await loadStatePack('nh', { 'counting.yaml': () => '' }))).toEqual([
+      'packs/nh/counting.yaml:1:1 counting: Invalid input: expected object, received null',
+    ]))
 })
