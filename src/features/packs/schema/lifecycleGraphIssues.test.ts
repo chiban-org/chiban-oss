@@ -34,7 +34,7 @@ describe('lifecycle graph checks', () => {
     ],
     [
       mapState('lodged', { key: 'draft' }),
-      `${L} state key draft is reserved for applications before filing`,
+      `${L} state key draft is reserved for a case before it opens`,
     ],
     [
       mapState('abandoned', { category: 'open' }),
@@ -98,6 +98,23 @@ describe('lifecycle graph checks', () => {
     }))
     expect(issuesOf(pack.manifest)).toContain(
       `${L} state lodged is not terminal and has no way out`,
+    )
+  })
+
+  it('refuses a draft state on an inspection lifecycle', () => {
+    const renamed = (key: string) => (key === 'requested' ? 'draft' : key)
+    const lifecycles = (XX_LIFECYCLE.manifest.lifecycles ?? []).map((l) =>
+      l.caseKind !== 'inspection'
+        ? l
+        : {
+            ...l,
+            initial: renamed(l.initial),
+            states: l.states.map((st) => ({ ...st, key: renamed(st.key) })),
+            transitions: l.transitions.map((t) => ({ ...t, from: [t.from].flat().map(renamed) })),
+          },
+    )
+    expect(issuesOf({ ...XX_LIFECYCLE.manifest, lifecycles })).toContain(
+      'lifecycle xx.inspection@1: state key draft is reserved for a case before it opens',
     )
   })
 

@@ -1,4 +1,4 @@
-import { and, eq, isNull, sql } from 'drizzle-orm'
+import { and, eq, getTableName, isNull, sql } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
 import { caseLinks } from '@/db/schema'
 import {
@@ -11,23 +11,16 @@ import type { PendingMove } from '@/features/lifecycle/kinds/registry'
 import { linkCases } from '@/features/lifecycle/links/caseLinks'
 import { memberFits, memberViewOf } from '@/features/lifecycle/links/memberFilter'
 import type { MoveError } from '@/features/lifecycle/runner/types'
-import { lockCaseRow } from '@/features/lifecycle/store/caseRow'
+import { caseTableOf, hasCaseTable, lockCaseRow } from '@/features/lifecycle/store/caseRow'
 import type { LinkKind } from '@/features/packs/schema'
 import type { MemberFilter } from '@/features/packs/schema/linkKindFields'
 import type { CivilDate } from '@/types/civilDate'
 import { ok, type Result } from '@/types/result'
 import { reachesOf, type TownReach } from './townReach'
 
-const CASE_TABLES = new Map<CaseKind, string>([
-  ['application', 'applications'],
-  ['appeal', 'appeals'],
-  ['project_case', 'project_cases'],
-  ['town_case', 'town_cases'],
-])
-
 async function filedCaseIds(tx: Tx, kind: CaseKind, filter: MemberFilter): Promise<string[]> {
-  const table = CASE_TABLES.get(kind)
-  if (table === undefined) return []
+  if (!hasCaseTable(kind)) return []
+  const table = getTableName(caseTableOf(kind))
   const categories = filter.inCategory
   const inCategory =
     categories === undefined

@@ -11,8 +11,6 @@ import { bindingInForce, type SlotBindingRow } from './caseBindings'
 import { authoritySlotOf } from './declaredSlots'
 import { thirdPartyIssues } from './thirdParty'
 
-export type NonReservedDecider = Exclude<DeciderRef, { kind: 'reserved' }>
-
 interface Held {
   slot: AuthoritySlot
   binding: SlotBindingRow
@@ -41,7 +39,7 @@ async function heldByParties(
 export async function slotDeciderCheck(
   tx: Tx,
   move: PendingMove,
-  decider: NonReservedDecider,
+  decider: DeciderRef,
   _signal: AbortSignal,
 ): Promise<Result<void, 'forbidden'>> {
   if (decider.kind !== 'slot') {

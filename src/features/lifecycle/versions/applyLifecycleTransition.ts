@@ -1,12 +1,14 @@
-import { and, asc, eq } from 'drizzle-orm'
-import type { Db } from '@/db/client'
+import { and, asc, eq, sql } from 'drizzle-orm'
+import { AppError, ErrorIds } from '@/constants/errorIds'
+import type { Db, Tx } from '@/db/client'
 import { applications, lifecycleTransitionsApplied } from '@/db/schema'
 import { transactionResult } from '@/db/transactionResult'
 import { type AnyActor, actorLabel, toAuditActor } from '@/features/audit/actorRef'
 import { writeAudit } from '@/features/audit/writeAudit'
 import { hasCapability } from '@/features/authz/capabilities'
-import { isDiscardedDraft, PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
+import { type CaseKind, isDiscardedDraft, PRE_FILING_STATE } from '@/features/lifecycle/caseRef'
 import { pinnedLifecycle, stateOf } from '@/features/lifecycle/pinnedLifecycle'
+import { caseTableOf, writeCaseState } from '@/features/lifecycle/store/caseRow'
 import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadPack, type Pack } from '@/features/packs/loadPack'
 import type { Lifecycle } from '@/features/packs/schema/lifecycle'
@@ -28,13 +30,18 @@ function stateMap(target: Lifecycle, fromVersion: number): Record<string, string
 
 interface CaseState {
   state: string
-  receivedDate: string | null
+  discardedDraft: boolean
+}
+
+interface PinnedCase extends CaseState {
+  id: string
+  rowVersion: number
 }
 
 function engineCategory(target: Lifecycle, row: CaseState): StateCategory | null {
   if (row.state === PRE_FILING_STATE) return 'intake'
   const declared = target.states.some((s) => s.key === row.state)
-  return isDiscardedDraft(row) && !declared ? 'closed_other' : null
+  return row.discardedDraft && !declared ? 'closed_other' : null
 }
 
 function mappedState(map: Record<string, string>, state: string): string {
@@ -43,6 +50,52 @@ function mappedState(map: Record<string, string>, state: string): string {
 
 function categoryIn(target: Lifecycle, row: CaseState): StateCategory {
   return engineCategory(target, row) ?? stateOf(target, row.state).category
+}
+
+async function pinnedApplications(tx: Tx, t: LifecycleVersionTransition): Promise<PinnedCase[]> {
+  const rows = await tx
+    .select({
+      id: applications.id,
+      state: applications.state,
+      receivedDate: applications.receivedDate,
+      rowVersion: applications.rowVersion,
+    })
+    .from(applications)
+    .where(
+      and(
+        eq(applications.lifecycleKey, t.lifecycleKey),
+        eq(applications.lifecycleVersion, t.fromVersion),
+      ),
+    )
+    .orderBy(asc(applications.id))
+    .for('update')
+  return rows.map((r) => ({
+    id: r.id,
+    state: r.state,
+    rowVersion: r.rowVersion,
+    discardedDraft: isDiscardedDraft(r),
+  }))
+}
+
+async function pinnedCases(
+  tx: Tx,
+  kind: CaseKind,
+  t: LifecycleVersionTransition,
+): Promise<PinnedCase[]> {
+  if (kind === 'application') return await pinnedApplications(tx, t)
+  const table = caseTableOf(kind)
+  const rows = await tx
+    .select({ id: table.id, state: table.state, rowVersion: table.rowVersion })
+    .from(table)
+    .where(and(eq(table.lifecycleKey, t.lifecycleKey), eq(table.lifecycleVersion, t.fromVersion)))
+    .orderBy(asc(table.id))
+    .for('update')
+  return rows.map((r) => {
+    if (r.state === null) {
+      throw new AppError(ErrorIds.DB_INVARIANT, 'A pinned case has no state', { kind, id: r.id })
+    }
+    return { id: r.id, state: r.state, rowVersion: r.rowVersion, discardedDraft: false }
+  })
 }
 
 export async function applyLifecycleTransition(
@@ -67,22 +120,7 @@ export async function applyLifecycleTransition(
       .onConflictDoNothing()
       .returning({ id: lifecycleTransitionsApplied.id })
     if (claimed.length === 0) return err('already_applied')
-    const cases = await tx
-      .select({
-        id: applications.id,
-        state: applications.state,
-        receivedDate: applications.receivedDate,
-        rowVersion: applications.rowVersion,
-      })
-      .from(applications)
-      .where(
-        and(
-          eq(applications.lifecycleKey, t.lifecycleKey),
-          eq(applications.lifecycleVersion, t.fromVersion),
-        ),
-      )
-      .orderBy(asc(applications.id))
-      .for('update')
+    const cases = await pinnedCases(tx, target.caseKind, t)
     const next = (c: CaseState) => ({ ...c, state: mappedState(map, c.state) })
     const unmapped = [
       ...new Set(
@@ -95,22 +133,21 @@ export async function applyLifecycleTransition(
     if (unmapped.length > 0) return err({ unmappedStates: unmapped.sort() })
     for (const row of cases) {
       const moved = next(row)
-      await tx
-        .update(applications)
-        .set({
-          state: moved.state,
-          stateCategory: categoryIn(target, moved),
-          lifecycleVersion: t.toVersion,
-          rowVersion: row.rowVersion + 1,
-          updatedAt: new Date(),
-        })
-        .where(eq(applications.id, row.id))
+      const ref = { kind: target.caseKind, id: row.id }
+      await writeCaseState(tx, ref, {
+        state: moved.state,
+        stateCategory: categoryIn(target, moved),
+        rowVersion: row.rowVersion + 1,
+      })
+      await tx.execute(
+        sql`update ${caseTableOf(ref.kind)} set lifecycle_version = ${t.toVersion} where id = ${row.id}`,
+      )
       await writeAudit(
         tx,
         {
           actor: toAuditActor(actor),
           action: 'lifecycle.version_applied',
-          entityType: 'application',
+          entityType: ref.kind,
           entityId: row.id,
           before: { lifecycleVersion: t.fromVersion, state: row.state },
           after: { lifecycleVersion: t.toVersion, state: moved.state, transition: t.id },
