@@ -1,0 +1,145 @@
+manifest:
+  id: nh
+  version: 0.19.0
+docsSlug: new-hampshire
+classificationKeys:
+  - nh.building_permit
+  - nh.trade_permit
+  - nh.pb_site_plan
+  - nh.pb_subdivision
+  - nh.pb_conditional_use
+  - nh.pb_design_review
+  - nh.zba_variance
+  - nh.zba_special_exception
+  - nh.zba_administrative_appeal
+  - nh.zba_equitable_waiver
+  - nh.zba_rehearing_motion
+  - nh.enforcement_zoning
+  - nh.enforcement_building_code
+  - nh.local_zoning_permit
+  - nh.local_permit_other
+holidays: nh.legal_holidays
+licenseLookup:
+  label: NH license verification search
+  url: https://forms.nh.gov/licenseverification/Search.aspx
+ruleTransitions: []
+labels:
+  stateLicenseNumber: NH license number
+  recordsLaw: Right-to-Know
+  recordsRequest:
+    singular: Right-to-Know request
+    plural: Right-to-Know requests
+    article: a
+  governingBody: selectmen
+  rehearing:
+    noun: rehearing
+    capitalised: Rehearing
+    article: a
+  significantDecisionQuestion: null
+  significantDecisionHelp: null
+  administrativeOfficials: [building inspector, zoning administrator]
+  recordsRequestPrefix: RK
+  timeStatementDateLabel: Response by
+  citations:
+    exerciseFloorAuthority: RSA 674:33 I-a(a) and IV(b)
+    abutterListIssued:
+      label: RSA 676:4 I(d) and RSA 676:7 I
+      url: https://gc.nh.gov/rsa/html/LXIV/676/676-4.htm
+  localOptions:
+    title: Building permits and code
+    description: Whether the town issues building permits and which building code it enforces.
+recordsRequests:
+  acknowledgement: false
+  residency: null
+  delayInspection: null
+spatial:
+  projectedSrid: 3437
+  label: NAD83 / New Hampshire (ftUS)
+portal:
+  commonJobs:
+    - key: BP
+      title: Build, add on or tear down
+      description: A new building, an addition, a deck, garage, shed or fence, or a demolition.
+    - key: EL
+      title: Electrical work
+      description: Wiring, a new service or panel, or a generator.
+    - key: PL
+      title: Plumbing
+      description: New or moved fixtures, a water heater, or water and drain piping.
+    - key: MG
+      title: Gas or heating equipment
+      description: Gas piping, a furnace or boiler, or other fuel-burning equipment.
+    - key: DW
+      title: Driveway
+      description: A new driveway, or a change where one meets the road.
+    - key: SG
+      title: Sign
+      description: A new sign, or a change to an existing one.
+  officeClassifications: [nh.building_permit, nh.trade_permit]
+restrictionFee: null
+files:
+  manifest.rules:
+    - rules/building.yaml
+    - rules/appeals.yaml
+    - rules/code.yaml
+    - rules/planningBoard.yaml
+    - rules/zba.yaml
+    - rules/regionalImpact.yaml
+    - rules/decisions.yaml
+    - rules/noticeRequirements.yaml
+    - rules/localPermits.yaml
+    - rules/enforcement.yaml
+    - rules/rightToKnow.yaml
+  manifest.classifications: classifications.yaml
+  manifest.codeEditions: codeEditions.yaml
+  manifest.recordSeries: recordSeries.yaml
+  manifest.recordSeriesDefaults: recordSeriesDefaults.yaml
+  manifest.abutterParams: abutters/params.yaml
+  manifest.roles: roles.yaml
+  manifest.localOptions: localOptions.yaml
+  manifest.determinations: determinations.yaml
+  manifest.agencyRecipients: agencyRecipients.yaml
+  manifest.boardTypes: boardTypes.yaml
+  manifest.lifecycles:
+    - lifecycles/permit.yaml
+    - lifecycles/boards.yaml
+    - lifecycles/appeals.yaml
+    - lifecycles/enforcement.yaml
+    - lifecycles/orders.yaml
+    - lifecycles/enforcementAppeals.yaml
+    - lifecycles/inspections.yaml
+    - lifecycles/records.yaml
+  manifest.switches: switches.yaml
+  manifest.clockGroups: clockGroups.yaml
+  manifest.holdKinds: holdKinds.yaml
+  manifest.linkKinds: [linkKinds/holdKinds.yaml, linkKinds/caseLinkKinds.yaml]
+  starters:
+    - starters/buildingDemolition.yaml
+    - starters/electrical.yaml
+    - starters/plumbing.yaml
+    - starters/mechanicalGas.yaml
+    - starters/boards/planningBoard.yaml
+    - starters/boards/zba.yaml
+    - starters/driveway.yaml
+    - starters/sign.yaml
+    - starters/homeOccupation.yaml
+    - starters/alarmRegistration.yaml
+    - starters/streetAddress.yaml
+    - starters/occupancyRequest.yaml
+    - starters/septicCapOff.yaml
+    - starters/temporaryStructure.yaml
+    - starters/shortTermRental.yaml
+    - starters/voluntaryMerger.yaml
+    - starters/involuntaryMerger.yaml
+    - starters/energyCode.yaml
+    - starters/temporaryUse.yaml
+  inspectionSettingsDefault: starters/inspectionSettings.yaml
+  counting: counting.yaml
+  licenseTypes: licenseTypes.yaml
+  defaultLicenseTypes: defaultLicenseTypes.yaml
+  rtkExemptions: rtkExemptions.yaml
+  appealRoutes: appealRoutes.yaml
+  parcelIdFormats: parcelIdFormats.yaml
+  stateCodeSections: stateCodeSections.yaml
+  ruleAreas: ruleAreas.yaml
+  orderTexts: starters/orderTexts.yaml

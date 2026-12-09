@@ -1,0 +1,89 @@
+- id: nh.starter.septic_cap_off
+  version: 2
+  form:
+    key: sc-form
+    label: Septic or sewer cap-off permit application
+    fields:
+      - key: description
+        label: Description
+        type: textarea
+        required: true
+      - key: contractor_license_number
+        label: Contractor license number
+        type: text
+        required: true
+      - key: system_type
+        label: System being capped off
+        type: select
+        required: true
+        options:
+          - value: septic
+            label: Septic
+          - value: sewer
+            label: Sewer
+      - key: after_the_fact
+        label: Work started before permit
+        type: checkbox
+        required: false
+        fact: afterTheFact
+        staffOnly: true
+  feeSchedule:
+    key: sc-fees
+    lines:
+      - code: sc
+        label: Septic or sewer cap-off permit fee
+        due: at_intake
+        expr:
+          op: conditional_multiplier
+          when:
+            field: after_the_fact
+            op: is_true
+          factor: 2
+          of:
+            op: flat
+            cents: 4500
+  conditionLibrary:
+    key: sc-conditions
+    conditions:
+      - code: CONFIRMED
+        text: Licensed plumber of record confirmed
+        blocksIssuance: true
+  checklists:
+    - key: cap_off_final
+      inspectionType: final
+      label: Cap-off final inspection
+      final: true
+      items:
+        - key: final-1
+          label: Line capped and inspected before backfill
+          required: true
+  templates:
+    - key: sc-permit
+      label: Septic or sewer cap-off permit
+      kind: permit
+      body: "{{town.name}} Septic or sewer cap-off permit {{application.number}}. Parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}. Issued {{application.issuedOn}}. Conditions: {{conditions.list}}. Fees: {{fees.totalFormatted}}."
+  applicationType:
+    key: SC
+    label: Septic or sewer cap-off permit
+    prefix: SC
+    classification: nh.trade_permit
+    formKey: sc-form
+    feeScheduleKey: sc-fees
+    conditionLibraryKey: sc-conditions
+    checklistKeys: [cap_off_final]
+    templateKeys: [sc-permit]
+    payTiming: at_intake
+    attestationText: I attest that the information in this application is true and complete, and that I am the owner of the property or the owner’s authorized agent.
+    bindings: [nh.appeal.suspension]
+    workflow:
+      switches:
+        nh.direct_issue: true
+      substeps: []
+      closesOn: final_inspection_passed
+    documents:
+      - key: utility_disconnect
+        label: Utility disconnect confirmation
+        stage: to_file
+        waivable: false
+        help: A letter or email from the utility confirming the service is disconnected.
+        optional: true

@@ -1,0 +1,108 @@
+- id: nh.starter.occupancy_request
+  version: 2
+  form:
+    key: co-form
+    label: Certificate of occupancy request application
+    fields:
+      - key: description
+        label: Description
+        type: textarea
+        required: true
+      - key: mode
+        label: Request type
+        type: select
+        required: true
+        options:
+          - value: existing_structure
+            label: Existing structure
+          - value: change_of_use
+            label: Change of use
+      - key: intended_use
+        label: Intended use
+        type: text
+        required: true
+      - key: septic_system
+        label: The building uses a septic system
+        type: checkbox
+        required: false
+      - key: private_well
+        label: The building uses a private well
+        type: checkbox
+        required: false
+      - key: new_dwelling
+        label: This creates a new dwelling
+        type: checkbox
+        required: false
+  feeSchedule:
+    key: co-fees
+    lines:
+      - code: co
+        label: Certificate of occupancy request fee
+        due: at_approval
+        expr:
+          op: flat
+          cents: 5000
+  conditionLibrary:
+    key: co-conditions
+    conditions:
+      - code: CONFIRMED
+        text: Occupancy walkthrough completed
+        blocksIssuance: true
+  checklists:
+    - key: occupancy_walkthrough
+      inspectionType: final
+      label: Occupancy walkthrough
+      final: true
+      items:
+        - key: walk-1
+          label: Life-safety items verified
+          required: true
+  templates:
+    - key: co-permit
+      label: Certificate of occupancy request
+      kind: permit
+      body: "{{town.name}} Certificate of occupancy request {{application.number}}. Parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}. Issued {{application.issuedOn}}. Conditions: {{conditions.list}}. Fees: {{fees.totalFormatted}}."
+  applicationType:
+    key: CO
+    label: Certificate of occupancy request
+    prefix: CO
+    classification: nh.local_zoning_permit
+    formKey: co-form
+    feeScheduleKey: co-fees
+    conditionLibraryKey: co-conditions
+    checklistKeys: [occupancy_walkthrough]
+    templateKeys: [co-permit]
+    payTiming: at_approval
+    attestationText: I attest that the information in this application is true and complete, and that I am the owner of the property or the owner’s authorized agent.
+    bindings: []
+    workflow:
+      switches:
+        nh.direct_issue: false
+      substeps: []
+      closesOn: issuance
+    documents:
+      - key: septic_operation_approval
+        label: State septic approval to operate
+        stage: before_issue
+        waivable: false
+        requiredIf:
+          field: septic_system
+          op: is_true
+      - key: water_test
+        label: Potable water test results
+        stage: before_issue
+        waivable: false
+        requiredIf:
+          field: private_well
+          op: is_true
+      - key: e911_address
+        label: E-911 address assignment
+        stage: before_issue
+        waivable: false
+      - key: blower_door_test
+        label: Blower door test result
+        stage: before_issue
+        waivable: false
+        requiredIf:
+          field: new_dwelling
+          op: is_true

@@ -1,0 +1,7 @@
+- key: nh.exercise
+  label: Time to exercise an approval
+  rules:
+    - nh.zba.exercise
+    - town.bp.expiration
+    - town.registration.expiration
+    - town.temporary.expiration

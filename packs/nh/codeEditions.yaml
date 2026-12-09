@@ -1,0 +1,73 @@
+- key: nh.edition.unverified_before_2024_07_01
+  label: Edition not verified (before 2024-07-01)
+  status: unverified
+  effectiveFrom: 1970-01-01
+  enforcementFrom: null
+  components: []
+  amendmentPackages: []
+  electionWindow: null
+  citation:
+    label: RSA 155-A:1 IV
+    url: https://gc.nh.gov/rsa/html/XII/155-A/155-A-1.htm
+- key: nh.edition.2024_07_01
+  label: IBC 2021, IEBC 2021, IPC 2021, IMC 2021, IECC 2018, IRC 2021, ISPSC 2021, NEC 2023 (effective 2024-07-01)
+  status: verified
+  effectiveFrom: 2024-07-01
+  enforcementFrom: 2025-01-01
+  components:
+    - code: IBC
+      edition: "2021"
+    - code: IEBC
+      edition: "2021"
+    - code: IPC
+      edition: "2021"
+    - code: IMC
+      edition: "2021"
+    - code: IECC
+      edition: "2018"
+    - code: IRC
+      edition: "2021"
+    - code: ISPSC
+      edition: "2021"
+    - code: NEC
+      edition: "2023"
+  amendmentPackages:
+    - effectiveFrom: 2025-07-01
+      label: State amendments effective 2025-07-01
+    - effectiveFrom: 2025-10-15
+      label: State amendments effective 2025-10-15
+  electionWindow:
+    until: 2024-12-31
+    mayElect: [nh.edition.unverified_before_2024_07_01]
+  citation:
+    label: RSA 155-A:1 IV
+    url: https://gc.nh.gov/rsa/html/XII/155-A/155-A-1.htm
+- key: nh.edition.2026_07_01
+  label: IBC 2024, IEBC 2024, IPC 2024, IMC 2024, IECC 2018, ISPSC 2024, IRC 2024, NEC 2023 (effective 2026-07-01)
+  status: verified
+  effectiveFrom: 2026-07-01
+  enforcementFrom: null
+  components:
+    - code: IBC
+      edition: "2024"
+    - code: IEBC
+      edition: "2024"
+    - code: IPC
+      edition: "2024"
+    - code: IMC
+      edition: "2024"
+    - code: IECC
+      edition: "2018"
+    - code: ISPSC
+      edition: "2024"
+    - code: IRC
+      edition: "2024"
+    - code: NEC
+      edition: "2023"
+  amendmentPackages:
+    - effectiveFrom: 2026-07-01
+      label: State amendments approved by the board as of 2025-10-10
+  electionWindow: null
+  citation:
+    label: RSA 155-A:1 IV
+    url: https://gc.nh.gov/rsa/html/XII/155-A/155-A-1.htm

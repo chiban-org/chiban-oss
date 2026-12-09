@@ -1,0 +1,156 @@
+- kind: effect
+  key: nh.appeal.suspension
+  version: 1
+  label: Suspended by appeal (RSA 676:6)
+  citation:
+    label: RSA 676:6
+    url: https://gc.nh.gov/rsa/html/LXIV/676/676-6.htm
+  overridePolicy:
+    policy: fixed
+- kind: clock
+  key: nh.appeal.admin_to_zba
+  version: 1
+  label: Appeal of an administrative decision to the ZBA
+  citation:
+    label: RSA 676:5 I
+    url: https://gc.nh.gov/rsa/html/LXIV/676/676-5.htm
+  clockType: filing_window
+  whose: third_party
+  startEvent: administrative_decision
+  length:
+    unit: days
+    value: 30
+  direction: after
+  consequence:
+    kind: appeal_untimely
+    text: An appeal filed after this date is untimely (RSA 676:5 I).
+  extension:
+    allowed: false
+    note: RSA 676:5 I provides no extension.
+  waivable: false
+  overridePolicy:
+    policy: fixed
+- kind: clock
+  key: nh.appeal.zba_rehearing
+  version: 1
+  label: Motion for rehearing of a ZBA decision
+  citation:
+    label: RSA 677:2
+    url: https://gc.nh.gov/rsa/html/LXIV/677/677-2.htm
+  clockType: filing_window
+  whose: third_party
+  startEvent: board_vote
+  length:
+    unit: days
+    value: 30
+  direction: after
+  onlyWhen:
+    fact: outcome
+    in: [approved, approved_with_conditions, denied]
+  consequence:
+    kind: appeal_untimely
+    text: An appeal filed after this date is untimely (RSA 677:2).
+  extension:
+    allowed: false
+    note: RSA 677:2 provides no extension.
+  waivable: false
+  overridePolicy:
+    policy: fixed
+- kind: clock
+  key: nh.appeal.zba_court
+  version: 1
+  label: Court appeal after a denied ZBA rehearing
+  citation:
+    label: RSA 677:4
+    url: https://gc.nh.gov/rsa/html/LXIV/677/677-4.htm
+  clockType: filing_window
+  whose: third_party
+  startEvent: rehearing_vote
+  length:
+    unit: days
+    value: 30
+  direction: after
+  onlyWhen:
+    fact: outcome
+    in: [rehearing_denied]
+  consequence:
+    kind: appeal_untimely
+    text: An appeal filed after this date is untimely (RSA 677:4).
+  extension:
+    allowed: false
+    note: RSA 677:4 provides no extension.
+  waivable: false
+  overridePolicy:
+    policy: fixed
+- kind: clock
+  key: nh.appeal.pb_court
+  version: 1
+  label: Court appeal of a Planning Board decision
+  citation:
+    label: RSA 677:15 I
+    url: https://gc.nh.gov/rsa/html/LXIV/677/677-15.htm
+  clockType: filing_window
+  whose: third_party
+  startEvent: board_vote
+  length:
+    unit: days
+    value: 30
+  direction: after
+  consequence:
+    kind: appeal_untimely
+    text: An appeal filed after this date is untimely (RSA 677:15 I).
+  extension:
+    allowed: false
+    note: RSA 677:15 I provides no extension.
+  waivable: false
+  overridePolicy:
+    policy: fixed
+- kind: clock
+  key: nh.appeal.pb_court_after_zba
+  version: 1
+  label: Court appeal of a Planning Board decision after the ZBA component
+  citation:
+    label: RSA 677:15 I-a
+    url: https://gc.nh.gov/rsa/html/LXIV/677/677-15.htm
+  clockType: filing_window
+  whose: third_party
+  startEvent: rehearing_vote
+  length:
+    unit: days
+    value: 30
+  direction: after
+  consequence:
+    kind: appeal_untimely
+    text: An appeal filed after this date is untimely (RSA 677:15 I-a).
+  extension:
+    allowed: false
+    note: RSA 677:15 I-a provides no extension.
+  waivable: false
+  overridePolicy:
+    policy: fixed
+- kind: clock
+  key: nh.appeal.amendment_window
+  version: 1
+  label: Amendment window after a late filing
+  citation:
+    label: RSA 677:2, 677:4, 677:15 I
+    url: https://gc.nh.gov/rsa/html/LXIV/677/677-2.htm
+  clockType: filing_window
+  whose: third_party
+  startEvent: decision_filed
+  length:
+    unit: days
+    value: 30
+  direction: after
+  onlyWhen:
+    fact: decisionFiledLate
+    is: true
+  consequence:
+    kind: appeal_untimely
+    text: An amended rehearing motion or court petition filed after this date is untimely (RSA 677:2, 677:4, 677:15 I).
+  extension:
+    allowed: false
+    note: RSA 677:2, 677:4, 677:15 I provides no extension.
+  waivable: false
+  overridePolicy:
+    policy: fixed

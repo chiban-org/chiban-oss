@@ -1,0 +1,383 @@
+- id: nh.starter.building
+  version: 3
+  form:
+    key: bp-form
+    label: Building or demolition permit application
+    fields:
+      - key: work_type
+        label: Type of work
+        type: select
+        required: true
+        options:
+          - value: building
+            label: Building
+          - value: demolition
+            label: Demolition
+      - key: description
+        label: Description of work
+        type: textarea
+        required: true
+      - key: classification
+        label: Use classification
+        type: select
+        required: true
+        fact: classification
+        options:
+          - value: residential
+            label: Residential
+          - value: nonresidential
+            label: Nonresidential
+      - key: dwelling_units
+        label: Number of dwelling units
+        type: integer
+        required: false
+        fact: dwellingUnits
+        validation:
+          min: 1
+        showIf:
+          field: classification
+          op: equals
+          value: residential
+        requireIf:
+          field: classification
+          op: equals
+          value: residential
+      - key: finished_sq_ft
+        label: Finished area (sq ft)
+        type: decimal
+        required: false
+        validation:
+          min: 0
+          max: 10000000
+      - key: unfinished_sq_ft
+        label: Unfinished area (sq ft)
+        type: decimal
+        required: false
+        validation:
+          min: 0
+          max: 10000000
+      - key: commercial_sq_ft
+        label: Commercial area (sq ft)
+        type: decimal
+        required: false
+        validation:
+          min: 0
+          max: 10000000
+        showIf:
+          field: classification
+          op: equals
+          value: nonresidential
+      - key: estimated_cost
+        label: Estimated cost of work
+        type: money
+        required: false
+      - key: is_owner
+        label: Are you the property owner?
+        type: select
+        required: false
+        options:
+          - value: yes
+            label: Yes
+          - value: no
+            label: No
+      - key: town_sewer
+        label: Is the lot served by town sewer?
+        type: select
+        required: false
+        options:
+          - value: yes
+            label: Yes
+          - value: no
+            label: No
+      - key: adds_bedrooms_or_footprint
+        label: The work adds bedrooms or changes the building footprint
+        type: checkbox
+        required: false
+      - key: new_conditioned_space
+        label: The work adds heated or cooled space
+        type: checkbox
+        required: false
+      - key: near_water
+        label: The work is within 250 feet of a lake, pond or river
+        type: checkbox
+        required: false
+      - key: wetlands_work
+        label: The work is in or next to wetlands
+        type: checkbox
+        required: false
+      - key: new_driveway
+        label: This is a new driveway or curb cut
+        type: checkbox
+        required: false
+      - key: new_dwelling
+        label: This creates a new dwelling
+        type: checkbox
+        required: false
+      - key: prior_board_approvals
+        label: The project has Zoning Board or Planning Board approvals
+        type: checkbox
+        required: false
+      - key: after_the_fact
+        label: Work started before permit
+        type: checkbox
+        required: false
+        fact: afterTheFact
+        staffOnly: true
+  feeSchedule:
+    key: bp-fees
+    lines:
+      - code: building
+        label: Building permit fee
+        due: at_approval
+        expr:
+          op: conditional_multiplier
+          when:
+            field: after_the_fact
+            op: is_true
+          factor: 2
+          of:
+            op: minimum
+            cents: 4000
+            of:
+              op: sum
+              of:
+                - op: per_unit
+                  source:
+                    kind: field
+                    field: finished_sq_ft
+                  centsPerUnit: 35
+                - op: per_unit
+                  source:
+                    kind: field
+                    field: unfinished_sq_ft
+                  centsPerUnit: 20
+                - op: per_unit
+                  source:
+                    kind: field
+                    field: commercial_sq_ft
+                  centsPerUnit: 40
+      - code: renewal
+        label: Permit renewal fee
+        due: at_renewal
+        expr:
+          op: flat
+          cents: 4500
+  conditionLibrary:
+    key: bp-conditions
+    conditions:
+      - code: ZONING
+        text: Zoning compliance confirmed in writing
+        blocksIssuance: true
+      - code: SILT
+        text: Erosion and sediment controls in place before excavation
+        blocksIssuance: false
+  checklists:
+    - key: bp-footing
+      inspectionType: footing
+      label: Footing inspection
+      final: false
+      items:
+        - key: footing-1
+          label: Excavation depth and width
+          required: true
+        - key: footing-2
+          label: Reinforcement placed
+          required: true
+    - key: bp-foundation
+      inspectionType: foundation
+      label: Foundation inspection
+      final: false
+      items:
+        - key: foundation-1
+          label: Walls and anchor bolts
+          required: true
+        - key: foundation-2
+          label: Drainage and damp-proofing
+          required: true
+    - key: bp-framing
+      inspectionType: framing
+      label: Framing inspection
+      final: false
+      items:
+        - key: framing-1
+          label: Structural framing
+          required: true
+        - key: framing-2
+          label: Fire blocking
+          required: true
+        - key: framing-3
+          label: Rough mechanical
+          required: true
+    - key: bp-insulation
+      inspectionType: insulation
+      label: Insulation inspection
+      final: false
+      items:
+        - key: insulation-1
+          label: Insulation installed
+          required: true
+        - key: insulation-2
+          label: Air sealing
+          required: true
+    - key: bp-final
+      inspectionType: final
+      label: Final inspection
+      final: true
+      items:
+        - key: final-1
+          label: Work matches approved plans
+          required: true
+        - key: final-2
+          label: Life-safety items complete
+          required: true
+  templates:
+    - key: bp-permit
+      label: Building permit
+      kind: permit
+      body: "{{town.name}} Building Permit {{application.number}}. Parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Owner {{parcel.ownerName}}. Project {{project.title}}. Issued {{application.issuedOn}}, exercise by {{application.expiresOn}}. State building code: {{codeEdition.label}}. Conditions: {{conditions.list}}. Fees: {{fees.totalFormatted}}."
+  applicationType:
+    key: BP
+    label: Building or demolition permit
+    prefix: BP
+    classification: nh.building_permit
+    formKey: bp-form
+    feeScheduleKey: bp-fees
+    conditionLibraryKey: bp-conditions
+    checklistKeys: [bp-footing, bp-foundation, bp-framing, bp-insulation, bp-final]
+    templateKeys: [bp-permit]
+    payTiming: at_approval
+    attestationText: I attest that the information in this application is true and complete, and that I am the owner of the property or the owner’s authorized agent.
+    bindings:
+      - nh.bp.decision
+      - nh.bp.code_edition
+      - nh.bp.code_edition_recorded
+      - nh.bp.regional_impact
+      - nh.bp.regional_impact_comment
+      - nh.appeal.suspension
+      - town.bp.validity
+      - town.bp.expiration
+    workflow:
+      switches:
+        nh.direct_issue: false
+      substeps:
+        - state: under_review
+          key: plan_review
+          label: Plan review
+        - state: under_review
+          key: zoning_review
+          label: Zoning review
+        - state: issued
+          key: inspections
+          label: Inspections
+        - state: issued
+          key: co_pending
+          label: Certificate of occupancy pending
+      closesOn: certificate_of_occupancy
+    documents:
+      - key: plot_plan
+        label: Plot plan
+        stage: to_file
+        waivable: false
+        help: Show lot lines, buildings, setbacks, wetlands within 100 feet, and any shoreline.
+      - key: construction_drawings
+        label: Construction drawings to scale
+        stage: to_file
+        waivable: false
+        help: Foundation, framing, and each floor.
+        requiredIf:
+          field: work_type
+          op: equals
+          value: building
+      - key: engineered_lumber
+        label: Truss or engineered lumber data, or an engineer’s stamp
+        stage: to_file
+        waivable: false
+        help: Needed when the design is not prescriptive. Staff will ask if it applies.
+        optional: true
+      - key: energy_code_form
+        label: Energy code compliance form
+        stage: to_file
+        waivable: false
+        requiredIf:
+          all:
+            - field: work_type
+              op: equals
+              value: building
+            - field: new_conditioned_space
+              op: is_true
+      - key: owner_authorization_letter
+        label: Owner authorization
+        stage: to_file
+        waivable: false
+        help: A signed letter from the owner allowing you to apply.
+        requiredIf:
+          field: is_owner
+          op: equals
+          value: no
+      - key: septic_approval
+        label: State septic approval
+        stage: before_issue
+        waivable: false
+        requiredIf:
+          all:
+            - field: town_sewer
+              op: equals
+              value: no
+            - field: adds_bedrooms_or_footprint
+              op: is_true
+      - key: shoreland_permit
+        label: Shoreland permit or exemption letter
+        stage: before_issue
+        waivable: false
+        requiredIf:
+          field: near_water
+          op: is_true
+      - key: wetlands_permit
+        label: Wetlands permit or exemption letter
+        stage: before_issue
+        waivable: false
+        requiredIf:
+          field: wetlands_work
+          op: is_true
+      - key: driveway_permit
+        label: Driveway permit and E-911 address
+        stage: before_issue
+        waivable: false
+        requiredIf:
+          any:
+            - field: new_driveway
+              op: is_true
+            - field: new_dwelling
+              op: is_true
+      - key: prior_board_approvals
+        label: Prior Zoning Board or Planning Board approvals
+        stage: before_issue
+        waivable: false
+        requiredIf:
+          field: prior_board_approvals
+          op: is_true
+      - key: asbestos_notification
+        label: NHDES asbestos notification
+        stage: before_issue
+        waivable: false
+        help: File it with NHDES at least 10 working days before demolition.
+        requiredIf:
+          field: work_type
+          op: equals
+          value: demolition
+      - key: utility_disconnects
+        label: Utility disconnect confirmations
+        stage: before_issue
+        waivable: false
+        requiredIf:
+          field: work_type
+          op: equals
+          value: demolition
+      - key: disposal_destination
+        label: Where the demolition debris will go
+        stage: before_issue
+        waivable: false
+        requiredIf:
+          field: work_type
+          op: equals
+          value: demolition

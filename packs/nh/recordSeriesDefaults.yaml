@@ -1,0 +1,15 @@
+byClassification:
+  nh.building_permit: nh.rs.building_permits
+  nh.trade_permit: nh.rs.building_permits
+byApplicationType:
+  DW: nh.rs.driveway_permits
+  AR: nh.rs.licenses_other
+  STR: nh.rs.licenses_other
+  SC: nh.rs.septic_plans
+  SG: nh.rs.unscheduled_permanent
+  HO: nh.rs.unscheduled_permanent
+  SA: nh.rs.unscheduled_permanent
+  CO: nh.rs.unscheduled_permanent
+  TS: nh.rs.unscheduled_permanent
+  EC: nh.rs.unscheduled_permanent
+  TUP: nh.rs.unscheduled_permanent

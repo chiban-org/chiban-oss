@@ -1,0 +1,474 @@
+- key: nh.building_permit
+  lifecycleKey: nh.building_permit
+  label: Building permit
+  mandatoryRuleKeys:
+    - nh.bp.decision
+    - nh.bp.code_edition
+    - nh.bp.code_edition_recorded
+    - nh.bp.regional_impact
+    - nh.bp.regional_impact_comment
+    - nh.appeal.suspension
+    - town.bp.validity
+    - town.bp.expiration
+  boardKind: null
+  abutters: null
+  noticeRequirementKeys: []
+  requiredSubsteps: []
+  directIssueAllowed: true
+  hearing: required
+  recordingRequired: false
+  appealRights: ""
+- key: nh.trade_permit
+  lifecycleKey: nh.permit
+  label: Trade permit
+  mandatoryRuleKeys: [nh.appeal.suspension]
+  boardKind: null
+  abutters: null
+  noticeRequirementKeys: []
+  requiredSubsteps: []
+  directIssueAllowed: true
+  hearing: required
+  recordingRequired: false
+  appealRights: ""
+- lifecycleKey: nh.planning_board
+  key: nh.pb_site_plan
+  label: Site plan review
+  mandatoryRuleKeys:
+    - nh.pb.filing_lead
+    - nh.pb.abutter_list_age
+    - nh.pb.completeness
+    - nh.pb.decision
+    - nh.pb.notice.mail
+    - nh.pb.des_500ft
+    - nh.ri.determination
+    - nh.ri.notice.certified
+    - nh.board.written_decision
+    - nh.board.decision_filing
+    - nh.ri.transmittal
+    - nh.appeal.pb_court
+    - nh.appeal.pb_court_after_zba
+    - nh.appeal.amendment_window
+    - nh.appeal.suspension
+  boardKind: planning_board
+  abutters:
+    strategyKey: nh.abutters.adjacency_projection
+    resolverKey: nh.recipients.v1
+    roles:
+      - applicant
+      - abutter_owner
+      - condo_association_officer
+      - mhp_owner
+      - mhp_tenant
+      - restriction_holder
+      - sealed_professional
+    conditionalRoles:
+      - role: regional_planning_commission
+        when: nh.regional_impact
+      - role: affected_municipality
+        when: nh.regional_impact
+      - role: nh_des
+        when: nh.des_proximity
+  noticeRequirementKeys:
+    - nh.pb.notice_req.mail
+    - nh.pb.notice_req.des
+    - nh.pb.notice_req.public
+    - nh.ri.notice_req.certified
+  requiredSubsteps:
+    - state: submitted
+      key: filed
+    - state: under_review
+      key: hearing
+  directIssueAllowed: false
+  hearing: required
+  recordingRequired: false
+  appealRights: An aggrieved party may petition the superior court within 30 days after the vote (RSA 677:15).
+- lifecycleKey: nh.planning_board
+  key: nh.pb_subdivision
+  label: Subdivision or lot line adjustment
+  mandatoryRuleKeys:
+    - nh.pb.filing_lead
+    - nh.pb.abutter_list_age
+    - nh.pb.completeness
+    - nh.pb.decision
+    - nh.pb.notice.mail
+    - nh.pb.des_500ft
+    - nh.ri.determination
+    - nh.ri.notice.certified
+    - nh.board.written_decision
+    - nh.board.decision_filing
+    - nh.ri.transmittal
+    - nh.appeal.pb_court
+    - nh.appeal.pb_court_after_zba
+    - nh.appeal.amendment_window
+    - nh.appeal.suspension
+  boardKind: planning_board
+  abutters:
+    strategyKey: nh.abutters.adjacency_projection
+    resolverKey: nh.recipients.v1
+    roles:
+      - applicant
+      - abutter_owner
+      - condo_association_officer
+      - mhp_owner
+      - mhp_tenant
+      - restriction_holder
+      - sealed_professional
+    conditionalRoles:
+      - role: regional_planning_commission
+        when: nh.regional_impact
+      - role: affected_municipality
+        when: nh.regional_impact
+      - role: nh_des
+        when: nh.des_proximity
+  noticeRequirementKeys:
+    - nh.pb.notice_req.mail
+    - nh.pb.notice_req.des
+    - nh.pb.notice_req.public
+    - nh.ri.notice_req.certified
+  requiredSubsteps:
+    - state: submitted
+      key: filed
+    - state: under_review
+      key: hearing
+  directIssueAllowed: false
+  hearing: required
+  recordingRequired: false
+  appealRights: An aggrieved party may petition the superior court within 30 days after the vote (RSA 677:15).
+- lifecycleKey: nh.planning_board
+  key: nh.pb_conditional_use
+  label: Conditional use permit
+  mandatoryRuleKeys:
+    - nh.pb.filing_lead
+    - nh.pb.abutter_list_age
+    - nh.pb.completeness
+    - nh.pb.decision
+    - nh.pb.notice.mail
+    - nh.pb.des_500ft
+    - nh.ri.determination
+    - nh.ri.notice.certified
+    - nh.board.written_decision
+    - nh.board.decision_filing
+    - nh.ri.transmittal
+    - nh.appeal.pb_court
+    - nh.appeal.pb_court_after_zba
+    - nh.appeal.amendment_window
+    - nh.appeal.suspension
+  boardKind: planning_board
+  abutters:
+    strategyKey: nh.abutters.adjacency_projection
+    resolverKey: nh.recipients.v1
+    roles:
+      - applicant
+      - abutter_owner
+      - condo_association_officer
+      - mhp_owner
+      - mhp_tenant
+      - restriction_holder
+      - sealed_professional
+    conditionalRoles:
+      - role: regional_planning_commission
+        when: nh.regional_impact
+      - role: affected_municipality
+        when: nh.regional_impact
+      - role: nh_des
+        when: nh.des_proximity
+  noticeRequirementKeys:
+    - nh.pb.notice_req.mail
+    - nh.pb.notice_req.des
+    - nh.pb.notice_req.public
+    - nh.ri.notice_req.certified
+  requiredSubsteps:
+    - state: submitted
+      key: filed
+    - state: under_review
+      key: hearing
+  directIssueAllowed: false
+  hearing: required
+  recordingRequired: false
+  appealRights: An aggrieved party may petition the superior court within 30 days after the vote (RSA 677:15).
+- lifecycleKey: nh.design_review
+  key: nh.pb_design_review
+  label: Design review
+  mandatoryRuleKeys:
+    - nh.pb.notice.mail
+    - nh.pb.des_500ft
+    - nh.ri.determination
+    - nh.ri.notice.certified
+  boardKind: planning_board
+  abutters:
+    strategyKey: nh.abutters.adjacency_projection
+    resolverKey: nh.recipients.v1
+    roles:
+      - applicant
+      - abutter_owner
+      - condo_association_officer
+      - mhp_owner
+      - mhp_tenant
+      - restriction_holder
+      - sealed_professional
+    conditionalRoles:
+      - role: regional_planning_commission
+        when: nh.regional_impact
+      - role: affected_municipality
+        when: nh.regional_impact
+      - role: nh_des
+        when: nh.des_proximity
+  noticeRequirementKeys:
+    - nh.pb.notice_req.mail
+    - nh.pb.notice_req.des
+    - nh.pb.notice_req.public
+    - nh.ri.notice_req.certified
+  requiredSubsteps:
+    - state: submitted
+      key: filed
+    - state: under_review
+      key: hearing
+  directIssueAllowed: false
+  hearing: required
+  recordingRequired: false
+  appealRights: An aggrieved party may petition the superior court within 30 days after the vote (RSA 677:15).
+- lifecycleKey: nh.zba
+  key: nh.zba_variance
+  label: Variance
+  mandatoryRuleKeys:
+    - nh.zba.hearing
+    - nh.zba.decision
+    - nh.zba.notice.mail
+    - nh.zba.notice.newspaper
+    - nh.ri.determination
+    - nh.ri.notice.certified
+    - nh.board.written_decision
+    - nh.board.decision_filing
+    - nh.ri.transmittal
+    - nh.appeal.zba_rehearing
+    - nh.appeal.zba_court
+    - nh.appeal.amendment_window
+    - nh.zba.exercise
+  boardKind: zba
+  abutters:
+    strategyKey: nh.abutters.adjacency_projection
+    resolverKey: nh.recipients.v1
+    roles:
+      - applicant
+      - abutter_owner
+      - condo_association_officer
+      - mhp_owner
+      - mhp_tenant
+      - restriction_holder
+    conditionalRoles:
+      - role: regional_planning_commission
+        when: nh.regional_impact
+      - role: affected_municipality
+        when: nh.regional_impact
+  noticeRequirementKeys:
+    - nh.zba.notice_req.mail
+    - nh.zba.notice_req.newspaper
+    - nh.ri.notice_req.certified
+  requiredSubsteps:
+    - state: under_review
+      key: hearing
+  directIssueAllowed: false
+  hearing: required
+  recordingRequired: false
+  appealRights: A party or person directly affected may move for rehearing within 30 days after the vote (RSA 677:2).
+- lifecycleKey: nh.zba
+  key: nh.zba_special_exception
+  label: Special exception
+  mandatoryRuleKeys:
+    - nh.zba.hearing
+    - nh.zba.decision
+    - nh.zba.notice.mail
+    - nh.zba.notice.newspaper
+    - nh.ri.determination
+    - nh.ri.notice.certified
+    - nh.board.written_decision
+    - nh.board.decision_filing
+    - nh.ri.transmittal
+    - nh.appeal.zba_rehearing
+    - nh.appeal.zba_court
+    - nh.appeal.amendment_window
+    - nh.zba.exercise
+  boardKind: zba
+  abutters:
+    strategyKey: nh.abutters.adjacency_projection
+    resolverKey: nh.recipients.v1
+    roles:
+      - applicant
+      - abutter_owner
+      - condo_association_officer
+      - mhp_owner
+      - mhp_tenant
+      - restriction_holder
+    conditionalRoles:
+      - role: regional_planning_commission
+        when: nh.regional_impact
+      - role: affected_municipality
+        when: nh.regional_impact
+  noticeRequirementKeys:
+    - nh.zba.notice_req.mail
+    - nh.zba.notice_req.newspaper
+    - nh.ri.notice_req.certified
+  requiredSubsteps:
+    - state: under_review
+      key: hearing
+  directIssueAllowed: false
+  hearing: required
+  recordingRequired: false
+  appealRights: A party or person directly affected may move for rehearing within 30 days after the vote (RSA 677:2).
+- lifecycleKey: nh.zba
+  key: nh.zba_administrative_appeal
+  label: Appeal of administrative decision
+  mandatoryRuleKeys:
+    - nh.zba.hearing
+    - nh.zba.decision
+    - nh.zba.notice.mail
+    - nh.zba.notice.newspaper
+    - nh.ri.determination
+    - nh.ri.notice.certified
+    - nh.board.written_decision
+    - nh.board.decision_filing
+    - nh.ri.transmittal
+    - nh.appeal.zba_rehearing
+    - nh.appeal.zba_court
+    - nh.appeal.amendment_window
+  boardKind: zba
+  abutters:
+    strategyKey: nh.abutters.adjacency_projection
+    resolverKey: nh.recipients.v1
+    roles:
+      - applicant
+      - abutter_owner
+      - condo_association_officer
+      - mhp_owner
+      - mhp_tenant
+      - restriction_holder
+    conditionalRoles:
+      - role: regional_planning_commission
+        when: nh.regional_impact
+      - role: affected_municipality
+        when: nh.regional_impact
+  noticeRequirementKeys:
+    - nh.zba.notice_req.mail
+    - nh.zba.notice_req.newspaper
+    - nh.ri.notice_req.certified
+  requiredSubsteps:
+    - state: under_review
+      key: hearing
+  directIssueAllowed: false
+  hearing: required
+  recordingRequired: false
+  appealRights: A party or person directly affected may move for rehearing within 30 days after the vote (RSA 677:2).
+- lifecycleKey: nh.zba
+  key: nh.zba_equitable_waiver
+  label: Equitable waiver of dimensional requirement
+  mandatoryRuleKeys:
+    - nh.zba.hearing
+    - nh.zba.notice.mail
+    - nh.zba.notice.newspaper
+    - nh.ri.determination
+    - nh.ri.notice.certified
+    - nh.board.written_decision
+    - nh.board.decision_filing
+    - nh.ri.transmittal
+    - nh.appeal.zba_rehearing
+    - nh.appeal.zba_court
+    - nh.appeal.amendment_window
+  boardKind: zba
+  abutters:
+    strategyKey: nh.abutters.adjacency_projection
+    resolverKey: nh.recipients.v1
+    roles:
+      - applicant
+      - abutter_owner
+      - condo_association_officer
+      - mhp_owner
+      - mhp_tenant
+      - restriction_holder
+    conditionalRoles:
+      - role: regional_planning_commission
+        when: nh.regional_impact
+      - role: affected_municipality
+        when: nh.regional_impact
+  noticeRequirementKeys:
+    - nh.zba.notice_req.mail
+    - nh.zba.notice_req.newspaper
+    - nh.ri.notice_req.certified
+  requiredSubsteps:
+    - state: under_review
+      key: hearing
+  directIssueAllowed: false
+  hearing: required
+  recordingRequired: false
+  appealRights: A party or person directly affected may move for rehearing within 30 days after the vote (RSA 677:2).
+- key: nh.zba_rehearing_motion
+  lifecycleKey: nh.zba
+  label: Motion for rehearing
+  mandatoryRuleKeys:
+    - nh.board.written_decision
+    - nh.board.decision_filing
+    - nh.ri.transmittal
+    - nh.appeal.zba_court
+  boardKind: zba
+  abutters: null
+  noticeRequirementKeys: []
+  requiredSubsteps: []
+  directIssueAllowed: false
+  hearing: required
+  recordingRequired: false
+  appealRights: A party or person directly affected may move for rehearing within 30 days after the vote (RSA 677:2).
+- key: nh.local_zoning_permit
+  lifecycleKey: nh.permit
+  label: Local zoning permit
+  mandatoryRuleKeys: []
+  boardKind: null
+  abutters: null
+  noticeRequirementKeys: []
+  requiredSubsteps: []
+  directIssueAllowed: true
+  hearing: required
+  recordingRequired: false
+  appealRights: ""
+- key: nh.local_permit_other
+  lifecycleKey: nh.permit
+  label: Local permit or registration
+  mandatoryRuleKeys: []
+  boardKind: null
+  abutters: null
+  noticeRequirementKeys: []
+  requiredSubsteps: []
+  directIssueAllowed: true
+  hearing: required
+  recordingRequired: false
+  appealRights: ""
+- key: nh.enforcement_zoning
+  label: Land use enforcement
+  mandatoryRuleKeys:
+    - nh.enf.cd_zoning
+    - nh.enf.answer_zoning
+    - nh.enf.judgment_appeal_zoning
+    - nh.enf.penalty_zoning
+    - nh.appeal.enforcement_stay
+  boardKind: null
+  abutters: null
+  noticeRequirementKeys: []
+  requiredSubsteps: []
+  directIssueAllowed: false
+  hearing: required
+  recordingRequired: false
+  appealRights: ""
+- key: nh.enforcement_building_code
+  label: Building code enforcement
+  mandatoryRuleKeys:
+    - nh.enf.cd_building
+    - nh.enf.answer_building
+    - nh.enf.judgment_appeal_building
+    - nh.enf.penalty_building
+    - nh.appeal.building_enforcement_stay
+  boardKind: null
+  abutters: null
+  noticeRequirementKeys: []
+  requiredSubsteps: []
+  directIssueAllowed: false
+  hearing: required
+  recordingRequired: false
+  appealRights: ""

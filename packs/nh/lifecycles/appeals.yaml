@@ -1,0 +1,397 @@
+- key: nh.board_appeal
+  version: 1
+  caseKind: appeal
+  initial: lodged
+  states:
+    - key: lodged
+      label: Lodged
+      category: intake
+    - key: filed
+      label: Filed
+      category: open
+    - key: decided
+      label: Decided by the board
+      category: decided
+    - key: upheld
+      label: Permit upheld
+      category: closed_approved
+      terminal: true
+    - key: revoked
+      label: Permit revoked
+      category: closed_other
+      terminal: true
+    - key: withdrawn
+      label: Withdrawn
+      category: closed_other
+      terminal: true
+  transitions:
+    - key: file
+      label: File the appeal
+      from: lodged
+      to: filed
+      action:
+        type: staff_action
+      actors: [official]
+      effects:
+        - type: suspend_parent
+          holdKind: nh.appeal_suspension
+          link: nh.appeal_of
+          parentWhen:
+            - fact: bound
+              rule: nh.appeal.suspension
+            - fact: hold
+              kind: nh.appeal_suspension
+              active: false
+            - fact: category
+              in: [active]
+    - key: decide
+      label: Board decision on the appeal
+      from: filed
+      to: decided
+      action:
+        type: body_vote
+        outcomes: [approved, denied]
+        uncounted: true
+      actors: [zba]
+      citation:
+        label: RSA 676:5
+        url: https://gc.nh.gov/rsa/html/LXIV/676/676-5.htm
+      effects:
+        - type: add_decision_node
+          kind: appeals_decision
+          parent: challenge_node
+        - type: emit_on_parent
+          event: board_vote
+          link: nh.heard_as
+    - key: uphold_permit
+      label: Uphold the permit
+      from: [filed, decided]
+      to: upheld
+      action:
+        type: staff_action
+      actors: [official]
+      purpose: uphold
+      effects:
+        - type: resume_parent
+          holdKind: nh.appeal_suspension
+          link: nh.appeal_of
+          ifActive: true
+    - key: revoke_permit
+      label: Revoke the permit
+      from: [filed, decided]
+      to: revoked
+      action:
+        type: staff_action
+      actors: [official]
+      purpose: overturn
+      effects:
+        - type: reverse_parent
+          link: nh.appeal_of
+          transitions: [issue, issue_at_counter]
+          transition: revoke
+          kindInput:
+            closureReason: revoked_on_appeal
+          parentWhen:
+            fact: category
+            in: [active]
+    - key: withdraw
+      label: Withdraw
+      from: filed
+      to: withdrawn
+      action:
+        type: staff_action
+      actors: [official]
+      purpose: withdraw
+      effects:
+        - type: resume_parent
+          holdKind: nh.appeal_suspension
+          link: nh.appeal_of
+          ifActive: true
+- key: nh.component_appeal
+  version: 1
+  caseKind: appeal
+  initial: lodged
+  states:
+    - key: lodged
+      label: Lodged
+      category: intake
+    - key: component_filed
+      label: Filed
+      category: open
+    - key: component_decided
+      label: Decided by the board
+      category: decided
+    - key: component_closed
+      label: Closed
+      category: closed_other
+      terminal: true
+    - key: withdrawn
+      label: Withdrawn
+      category: closed_other
+      terminal: true
+  transitions:
+    - key: file
+      label: File the appeal
+      from: lodged
+      to: component_filed
+      action:
+        type: staff_action
+      actors: [official]
+    - key: decide
+      label: Board decision on the zoning component
+      from: component_filed
+      to: component_decided
+      action:
+        type: body_vote
+        outcomes: [granted, denied]
+        uncounted: true
+      actors: [zba]
+      citation:
+        label: RSA 676:5
+        url: https://gc.nh.gov/rsa/html/LXIV/676/676-5.htm
+      effects:
+        - type: add_decision_node
+          kind: appeals_decision
+          parent: challenge_node
+          nodeOutcomes:
+            granted: approved
+    - key: close
+      label: Close the appeal
+      from: component_decided
+      to: component_closed
+      action:
+        type: staff_action
+      actors: [official]
+    - key: withdraw
+      label: Withdraw
+      from: component_filed
+      to: withdrawn
+      action:
+        type: staff_action
+      actors: [official]
+      purpose: withdraw
+- key: nh.rehearing
+  version: 1
+  caseKind: appeal
+  initial: lodged
+  states:
+    - key: lodged
+      label: Lodged
+      category: intake
+    - key: motion_filed
+      label: Filed
+      category: open
+    - key: granted
+      label: Rehearing granted
+      category: open
+    - key: rehearing_denied
+      label: Rehearing denied
+      category: decided
+    - key: redecided
+      label: Decided after rehearing
+      category: decided
+    - key: motion_closed
+      label: Closed
+      category: closed_other
+      terminal: true
+    - key: withdrawn
+      label: Withdrawn
+      category: closed_other
+      terminal: true
+  transitions:
+    - key: file
+      label: File the appeal
+      from: lodged
+      to: motion_filed
+      action:
+        type: staff_action
+      actors: [official]
+    - key: rule
+      label: Board vote on the motion for rehearing
+      from: motion_filed
+      to:
+        rehearing_granted: granted
+        rehearing_denied: rehearing_denied
+      action:
+        type: body_vote
+        outcomes: [rehearing_granted, rehearing_denied]
+        uncounted: true
+      actors: [zba]
+      citation:
+        label: RSA 677:2
+        url: https://gc.nh.gov/rsa/html/LXIV/677/677-2.htm
+      effects:
+        - type: add_decision_node
+          kind: rehearing_outcome
+          parent: challenge_node
+          nodeOutcomes:
+            rehearing_granted: granted
+            rehearing_denied: denied
+        - type: emit_on_parent
+          event: rehearing_vote
+          outcomes: [rehearing_denied]
+    - key: redecide
+      label: Board decision after rehearing
+      from: granted
+      to: redecided
+      action:
+        type: body_vote
+        outcomes: [approved, approved_with_conditions, denied]
+        uncounted: true
+      actors: [zba]
+      citation:
+        label: RSA 677:2
+        url: https://gc.nh.gov/rsa/html/LXIV/677/677-2.htm
+      effects:
+        - type: add_decision_node
+          kind: appeals_decision
+        - type: emit_on_parent
+          event: board_vote
+    - key: close
+      label: Close the motion
+      from: [rehearing_denied, redecided]
+      to: motion_closed
+      action:
+        type: staff_action
+      actors: [official]
+    - key: withdraw
+      label: Withdraw
+      from: motion_filed
+      to: withdrawn
+      action:
+        type: staff_action
+      actors: [official]
+      purpose: withdraw
+- key: nh.component_rehearing
+  version: 1
+  caseKind: appeal
+  initial: lodged
+  states:
+    - key: lodged
+      label: Lodged
+      category: intake
+    - key: motion_filed
+      label: Filed
+      category: open
+    - key: granted
+      label: Rehearing granted
+      category: open
+    - key: rehearing_denied
+      label: Rehearing denied
+      category: decided
+    - key: redecided
+      label: Decided after rehearing
+      category: decided
+    - key: motion_closed
+      label: Closed
+      category: closed_other
+      terminal: true
+    - key: withdrawn
+      label: Withdrawn
+      category: closed_other
+      terminal: true
+  transitions:
+    - key: file
+      label: File the appeal
+      from: lodged
+      to: motion_filed
+      action:
+        type: staff_action
+      actors: [official]
+    - key: rule
+      label: Board vote on the motion for rehearing
+      from: motion_filed
+      to:
+        rehearing_granted: granted
+        rehearing_denied: rehearing_denied
+      action:
+        type: body_vote
+        outcomes: [rehearing_granted, rehearing_denied]
+        uncounted: true
+      actors: [zba]
+      citation:
+        label: RSA 677:2
+        url: https://gc.nh.gov/rsa/html/LXIV/677/677-2.htm
+      effects:
+        - type: add_decision_node
+          kind: rehearing_outcome
+          parent: challenge_node
+          nodeOutcomes:
+            rehearing_granted: granted
+            rehearing_denied: denied
+        - type: emit_on_parent
+          event: rehearing_vote
+          outcomes: [rehearing_denied]
+    - key: redecide
+      label: Board decision after rehearing
+      from: granted
+      to: redecided
+      action:
+        type: body_vote
+        outcomes: [approved, approved_with_conditions, denied]
+        uncounted: true
+      actors: [zba]
+      citation:
+        label: RSA 677:2
+        url: https://gc.nh.gov/rsa/html/LXIV/677/677-2.htm
+      effects:
+        - type: add_decision_node
+          kind: appeals_decision
+    - key: close
+      label: Close the motion
+      from: [rehearing_denied, redecided]
+      to: motion_closed
+      action:
+        type: staff_action
+      actors: [official]
+    - key: withdraw
+      label: Withdraw
+      from: motion_filed
+      to: withdrawn
+      action:
+        type: staff_action
+      actors: [official]
+      purpose: withdraw
+- key: nh.court_petition
+  version: 1
+  caseKind: appeal
+  initial: lodged
+  states:
+    - key: lodged
+      label: Lodged
+      category: intake
+    - key: petition_filed
+      label: Filed
+      category: open
+    - key: ruled
+      label: Ruled
+      category: closed_other
+      terminal: true
+    - key: withdrawn
+      label: Withdrawn
+      category: closed_other
+      terminal: true
+  transitions:
+    - key: file
+      label: File the appeal
+      from: lodged
+      to: petition_filed
+      action:
+        type: staff_action
+      actors: [official]
+    - key: rule
+      label: Court's ruling
+      from: petition_filed
+      to: ruled
+      action:
+        type: court_ruling
+        outcomes: [affirmed, reversed, remanded, dismissed]
+      actors: [court]
+    - key: withdraw
+      label: Withdraw
+      from: petition_filed
+      to: withdrawn
+      action:
+        type: staff_action
+      actors: [official]
+      purpose: withdraw

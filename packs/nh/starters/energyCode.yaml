@@ -1,0 +1,131 @@
+- id: nh.starter.energy_code
+  version: 1
+  form:
+    key: ec-form
+    label: Residential energy code certificate application
+    fields:
+      - key: description
+        label: Description
+        type: textarea
+        required: true
+      - key: building_permit_number
+        label: Building permit number
+        type: text
+        required: false
+        help: The building permit this certificate belongs with, such as BP-2027-0001.
+      - key: work_kind
+        label: What the certificate covers
+        type: select
+        required: true
+        options:
+          - value: new_home
+            label: A new home
+          - value: addition
+            label: An addition
+      - key: compliance_path
+        label: How the work meets the energy code
+        type: select
+        required: true
+        options:
+          - value: prescriptive
+            label: Prescriptive path
+          - value: ua_tradeoff
+            label: UA trade-off
+          - value: performance
+            label: Performance path
+      - key: wall_r_value
+        label: Wall insulation R-value
+        type: decimal
+        required: false
+        validation:
+          min: 0
+      - key: ceiling_r_value
+        label: Ceiling or attic insulation R-value
+        type: decimal
+        required: false
+        validation:
+          min: 0
+      - key: window_u_factor
+        label: Window U-factor
+        type: decimal
+        required: false
+        validation:
+          min: 0
+      - key: air_sealing_test
+        label: A blower door air sealing test is planned
+        type: checkbox
+        required: false
+      - key: duct_testing
+        label: A duct leakage test is planned
+        type: checkbox
+        required: false
+      - key: is_owner
+        label: Are you the property owner?
+        type: select
+        required: false
+        options:
+          - value: yes
+            label: Yes
+          - value: no
+            label: No
+  feeSchedule:
+    key: ec-fees
+    lines:
+      - code: ec
+        label: Residential energy code certificate fee
+        due: at_approval
+        expr:
+          op: flat
+          cents: 0
+  conditionLibrary:
+    key: ec-conditions
+    conditions:
+      - code: CONFIRMED
+        text: Certificate matches the building permit plans
+        blocksIssuance: true
+  checklists: []
+  templates:
+    - key: ec-permit
+      label: Residential energy code certificate
+      kind: permit
+      body: "{{town.name}} Residential energy code certificate {{application.number}}. Parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}. Issued {{application.issuedOn}}. Conditions: {{conditions.list}}. Fees: {{fees.totalFormatted}}."
+  applicationType:
+    key: EC
+    label: Residential energy code certificate
+    prefix: EC
+    classification: nh.local_permit_other
+    formKey: ec-form
+    feeScheduleKey: ec-fees
+    conditionLibraryKey: ec-conditions
+    checklistKeys: []
+    templateKeys: [ec-permit]
+    payTiming: at_approval
+    attestationText: I attest that the information in this application is true and complete, and that I am the owner of the property or the owner’s authorized agent.
+    bindings: []
+    workflow:
+      switches:
+        nh.direct_issue: false
+      substeps: []
+      closesOn: issuance
+    documents:
+      - key: ec1_form
+        label: Completed EC-1 certificate of compliance
+        stage: to_file
+        waivable: false
+        help: The state energy code certificate. The state building code adopts the IECC (RSA 155-A:1).
+      - key: energy_compliance_report
+        label: REScheck or performance report
+        stage: to_file
+        waivable: false
+        requiredIf:
+          field: compliance_path
+          op: in
+          value: [ua_tradeoff, performance]
+      - key: owner_authorization
+        label: Owner authorization
+        stage: to_file
+        waivable: false
+        requiredIf:
+          field: is_owner
+          op: equals
+          value: no

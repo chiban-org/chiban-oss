@@ -1,0 +1,997 @@
+- id: nh.starter.zba_variance
+  version: 3
+  form:
+    key: var-form
+    label: Variance application
+    fields:
+      - key: project_description
+        label: Project description
+        type: textarea
+        required: true
+      - key: applicant_name
+        label: Applicant name
+        type: text
+        required: true
+      - key: applicant_mailing_address
+        label: Applicant mailing address
+        type: textarea
+        required: true
+      - key: is_owner
+        label: Are you the property owner?
+        type: select
+        required: false
+        options:
+          - value: yes
+            label: Yes
+          - value: no
+            label: No
+      - key: owner_authorization
+        label: The owner has authorized this application
+        type: checkbox
+        required: false
+        showIf:
+          field: is_owner
+          op: not_equals
+          value: yes
+        requireIf:
+          field: is_owner
+          op: not_equals
+          value: yes
+      - key: ordinance_section
+        label: Ordinance section
+        type: text
+        required: true
+      - key: relief_requested
+        label: Relief requested
+        type: textarea
+        required: true
+      - key: criterion_public_interest
+        label: The variance will not be contrary to the public interest
+        type: textarea
+        required: true
+      - key: criterion_spirit_of_ordinance
+        label: The spirit of the ordinance is observed
+        type: textarea
+        required: true
+      - key: criterion_substantial_justice
+        label: Substantial justice is done
+        type: textarea
+        required: true
+      - key: criterion_surrounding_values
+        label: The values of surrounding properties are not diminished
+        type: textarea
+        required: true
+      - key: criterion_hardship
+        label: Denial would result in unnecessary hardship
+        type: textarea
+        required: true
+  feeSchedule:
+    key: var-fees
+    lines:
+      - code: application
+        label: Application fee
+        due: at_intake
+        expr:
+          op: flat
+          cents: 15000
+      - code: notice_mail
+        label: Mailed notice to abutters
+        due: at_notice
+        expr:
+          op: per_unit
+          source:
+            kind: count_of
+            what: abutters_on_issued_list
+          centsPerUnit: 1000
+      - code: notice_newspaper
+        label: Published notice
+        due: at_notice
+        expr:
+          op: flat
+          cents: 7500
+  conditionLibrary:
+    key: var-conditions
+    conditions:
+      - code: CONDITIONS_MET
+        text: Conditions of approval completed
+        blocksIssuance: false
+  checklists: []
+  templates:
+    - key: var-hearing-notice
+      label: Variance hearing notice
+      kind: hearing_notice
+      body: |-
+        {{town.name}}
+
+        {{notice.recipientName}}
+
+        {{notice.recipientAddress}}
+
+        Notice of {{hearing.kind}} to {{notice.recipientName}}.
+
+        The {{board.name}} will hold a {{hearing.kind}} on {{meeting.date}} at {{meeting.time}}, {{meeting.location}}, on {{application.typeLabel}} {{application.number}}, {{project.title}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}.
+
+        This notice is mailed to abutters and other parties entitled to notice, and is posted on the Town website and bulletin boards. The application is available for inspection at the town offices.
+    - key: var-notice-of-decision
+      label: Variance notice of decision
+      kind: notice_of_decision
+      body: |-
+        {{town.name}}
+
+        Notice of decision of the {{board.name}} on {{application.typeLabel}} {{application.number}}, {{project.title}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}.
+
+        Decision: {{decision.outcome}}, voted {{decision.votedOn}}.
+
+        Findings of fact: {{decision.findings}}
+
+        {{decision.conditionsSection}}
+
+        {{decision.reasonsSection}}
+
+        {{decision.appealRights}}
+    - key: var-decision-letter
+      label: Variance decision letter
+      kind: decision_letter
+      body: |-
+        {{town.name}}
+
+        Dear {{party.applicant.name}}:
+
+        On {{decision.votedOn}} the {{board.name}} voted on {{application.typeLabel}} {{application.number}} for {{parcel.siteAddress}}. The decision is: {{decision.outcome}}.
+
+        Findings of fact: {{decision.findings}}
+
+        {{decision.conditionsSection}}
+
+        {{decision.reasonsSection}}
+
+        {{decision.appealRights}}
+    - key: var-decision
+      label: Variance decision notice letter
+      kind: letter
+      body: "{{town.name}} notice of decision on {{application.typeLabel}} {{application.number}}, {{project.title}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}. Conditions: {{conditions.list}}."
+  applicationType:
+    key: VAR
+    label: Variance
+    prefix: VAR
+    classification: nh.zba_variance
+    formKey: var-form
+    feeScheduleKey: var-fees
+    conditionLibraryKey: var-conditions
+    checklistKeys: []
+    templateKeys: [var-hearing-notice, var-notice-of-decision, var-decision-letter, var-decision]
+    payTiming: at_intake
+    attestationText: I attest that the information in this application is true and complete, and that I am the owner of the property or the owner’s authorized agent.
+    bindings:
+      - nh.zba.hearing
+      - nh.zba.decision
+      - nh.zba.notice.mail
+      - nh.zba.notice.newspaper
+      - nh.ri.determination
+      - nh.ri.notice.certified
+      - nh.board.written_decision
+      - nh.board.decision_filing
+      - nh.ri.transmittal
+      - nh.appeal.zba_rehearing
+      - nh.appeal.zba_court
+      - nh.appeal.amendment_window
+      - nh.zba.exercise
+    workflow:
+      substeps:
+        - state: submitted
+          key: filed
+          label: Filed
+        - state: submitted
+          key: hearing_scheduled
+          label: Hearing set
+        - state: under_review
+          key: hearing
+          label: Hearing
+        - state: under_review
+          key: deliberation
+          label: Deliberation
+        - state: decided
+          key: conditions_precedent
+          label: Conditions precedent
+      closesOn: staff_closes
+    documents:
+      - key: plot_plan
+        label: Plot plan
+        stage: to_file
+        waivable: false
+        help: Show lot lines, buildings, setbacks, wetlands within 100 feet, and any shoreline.
+      - key: owner_authorization_letter
+        label: Owner authorization
+        stage: to_file
+        waivable: false
+        help: A signed letter from the owner allowing you to apply.
+        requiredIf:
+          field: is_owner
+          op: equals
+          value: no
+      - key: zoning_letter
+        label: Zoning officer’s letter or decision
+        stage: to_file
+        waivable: false
+        help: The letter or decision that sent this application to the ZBA.
+- id: nh.starter.zba_special_exception
+  version: 3
+  form:
+    key: se-form
+    label: Special exception application
+    fields:
+      - key: project_description
+        label: Project description
+        type: textarea
+        required: true
+      - key: applicant_name
+        label: Applicant name
+        type: text
+        required: true
+      - key: applicant_mailing_address
+        label: Applicant mailing address
+        type: textarea
+        required: true
+      - key: is_owner
+        label: Are you the property owner?
+        type: select
+        required: false
+        options:
+          - value: yes
+            label: Yes
+          - value: no
+            label: No
+      - key: owner_authorization
+        label: The owner has authorized this application
+        type: checkbox
+        required: false
+        showIf:
+          field: is_owner
+          op: not_equals
+          value: yes
+        requireIf:
+          field: is_owner
+          op: not_equals
+          value: yes
+      - key: ordinance_section
+        label: Ordinance section
+        type: text
+        required: true
+      - key: criteria_response
+        label: How the application meets the ordinance criteria
+        type: textarea
+        required: true
+  feeSchedule:
+    key: se-fees
+    lines:
+      - code: application
+        label: Application fee
+        due: at_intake
+        expr:
+          op: flat
+          cents: 15000
+      - code: notice_mail
+        label: Mailed notice to abutters
+        due: at_notice
+        expr:
+          op: per_unit
+          source:
+            kind: count_of
+            what: abutters_on_issued_list
+          centsPerUnit: 1000
+      - code: notice_newspaper
+        label: Published notice
+        due: at_notice
+        expr:
+          op: flat
+          cents: 7500
+  conditionLibrary:
+    key: se-conditions
+    conditions:
+      - code: CONDITIONS_MET
+        text: Conditions of approval completed
+        blocksIssuance: false
+  checklists: []
+  templates:
+    - key: se-hearing-notice
+      label: Special exception hearing notice
+      kind: hearing_notice
+      body: |-
+        {{town.name}}
+
+        {{notice.recipientName}}
+
+        {{notice.recipientAddress}}
+
+        Notice of {{hearing.kind}} to {{notice.recipientName}}.
+
+        The {{board.name}} will hold a {{hearing.kind}} on {{meeting.date}} at {{meeting.time}}, {{meeting.location}}, on {{application.typeLabel}} {{application.number}}, {{project.title}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}.
+
+        This notice is mailed to abutters and other parties entitled to notice, and is posted on the Town website and bulletin boards. The application is available for inspection at the town offices.
+    - key: se-notice-of-decision
+      label: Special exception notice of decision
+      kind: notice_of_decision
+      body: |-
+        {{town.name}}
+
+        Notice of decision of the {{board.name}} on {{application.typeLabel}} {{application.number}}, {{project.title}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}.
+
+        Decision: {{decision.outcome}}, voted {{decision.votedOn}}.
+
+        Findings of fact: {{decision.findings}}
+
+        {{decision.conditionsSection}}
+
+        {{decision.reasonsSection}}
+
+        {{decision.appealRights}}
+    - key: se-decision-letter
+      label: Special exception decision letter
+      kind: decision_letter
+      body: |-
+        {{town.name}}
+
+        Dear {{party.applicant.name}}:
+
+        On {{decision.votedOn}} the {{board.name}} voted on {{application.typeLabel}} {{application.number}} for {{parcel.siteAddress}}. The decision is: {{decision.outcome}}.
+
+        Findings of fact: {{decision.findings}}
+
+        {{decision.conditionsSection}}
+
+        {{decision.reasonsSection}}
+
+        {{decision.appealRights}}
+    - key: se-decision
+      label: Special exception decision notice letter
+      kind: letter
+      body: "{{town.name}} notice of decision on {{application.typeLabel}} {{application.number}}, {{project.title}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}. Conditions: {{conditions.list}}."
+  applicationType:
+    key: SE
+    label: Special exception
+    prefix: SE
+    classification: nh.zba_special_exception
+    formKey: se-form
+    feeScheduleKey: se-fees
+    conditionLibraryKey: se-conditions
+    checklistKeys: []
+    templateKeys: [se-hearing-notice, se-notice-of-decision, se-decision-letter, se-decision]
+    payTiming: at_intake
+    attestationText: I attest that the information in this application is true and complete, and that I am the owner of the property or the owner’s authorized agent.
+    bindings:
+      - nh.zba.hearing
+      - nh.zba.decision
+      - nh.zba.notice.mail
+      - nh.zba.notice.newspaper
+      - nh.ri.determination
+      - nh.ri.notice.certified
+      - nh.board.written_decision
+      - nh.board.decision_filing
+      - nh.ri.transmittal
+      - nh.appeal.zba_rehearing
+      - nh.appeal.zba_court
+      - nh.appeal.amendment_window
+      - nh.zba.exercise
+    workflow:
+      substeps:
+        - state: submitted
+          key: filed
+          label: Filed
+        - state: submitted
+          key: hearing_scheduled
+          label: Hearing set
+        - state: under_review
+          key: hearing
+          label: Hearing
+        - state: under_review
+          key: deliberation
+          label: Deliberation
+        - state: decided
+          key: conditions_precedent
+          label: Conditions precedent
+      closesOn: staff_closes
+    documents:
+      - key: plot_plan
+        label: Plot plan
+        stage: to_file
+        waivable: false
+        help: Show lot lines, buildings, setbacks, wetlands within 100 feet, and any shoreline.
+      - key: owner_authorization_letter
+        label: Owner authorization
+        stage: to_file
+        waivable: false
+        help: A signed letter from the owner allowing you to apply.
+        requiredIf:
+          field: is_owner
+          op: equals
+          value: no
+      - key: zoning_letter
+        label: Zoning officer’s letter or decision
+        stage: to_file
+        waivable: false
+        help: The letter or decision that sent this application to the ZBA.
+- id: nh.starter.zba_equitable_waiver
+  version: 3
+  form:
+    key: ew-form
+    label: Equitable waiver of dimensional requirement application
+    fields:
+      - key: project_description
+        label: Project description
+        type: textarea
+        required: true
+      - key: applicant_name
+        label: Applicant name
+        type: text
+        required: true
+      - key: applicant_mailing_address
+        label: Applicant mailing address
+        type: textarea
+        required: true
+      - key: is_owner
+        label: Are you the property owner?
+        type: select
+        required: false
+        options:
+          - value: yes
+            label: Yes
+          - value: no
+            label: No
+      - key: owner_authorization
+        label: The owner has authorized this application
+        type: checkbox
+        required: false
+        showIf:
+          field: is_owner
+          op: not_equals
+          value: yes
+        requireIf:
+          field: is_owner
+          op: not_equals
+          value: yes
+      - key: violation_discovered_on
+        label: Date the violation was discovered
+        type: date
+        required: true
+      - key: dimension_in_violation
+        label: Dimensional requirement in violation
+        type: text
+        required: true
+      - key: ten_year_route
+        label: The violation has existed for 10 years or more
+        type: checkbox
+        required: false
+  feeSchedule:
+    key: ew-fees
+    lines:
+      - code: application
+        label: Application fee
+        due: at_intake
+        expr:
+          op: flat
+          cents: 15000
+      - code: notice_mail
+        label: Mailed notice to abutters
+        due: at_notice
+        expr:
+          op: per_unit
+          source:
+            kind: count_of
+            what: abutters_on_issued_list
+          centsPerUnit: 1000
+      - code: notice_newspaper
+        label: Published notice
+        due: at_notice
+        expr:
+          op: flat
+          cents: 7500
+  conditionLibrary:
+    key: ew-conditions
+    conditions:
+      - code: CONDITIONS_MET
+        text: Conditions of approval completed
+        blocksIssuance: false
+  checklists: []
+  templates:
+    - key: ew-hearing-notice
+      label: Equitable waiver of dimensional requirement hearing notice
+      kind: hearing_notice
+      body: |-
+        {{town.name}}
+
+        {{notice.recipientName}}
+
+        {{notice.recipientAddress}}
+
+        Notice of {{hearing.kind}} to {{notice.recipientName}}.
+
+        The {{board.name}} will hold a {{hearing.kind}} on {{meeting.date}} at {{meeting.time}}, {{meeting.location}}, on {{application.typeLabel}} {{application.number}}, {{project.title}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}.
+
+        This notice is mailed to abutters and other parties entitled to notice, and is posted on the Town website and bulletin boards. The application is available for inspection at the town offices.
+    - key: ew-notice-of-decision
+      label: Equitable waiver of dimensional requirement notice of decision
+      kind: notice_of_decision
+      body: |-
+        {{town.name}}
+
+        Notice of decision of the {{board.name}} on {{application.typeLabel}} {{application.number}}, {{project.title}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}.
+
+        Decision: {{decision.outcome}}, voted {{decision.votedOn}}.
+
+        Findings of fact: {{decision.findings}}
+
+        {{decision.conditionsSection}}
+
+        {{decision.reasonsSection}}
+
+        {{decision.appealRights}}
+    - key: ew-decision-letter
+      label: Equitable waiver of dimensional requirement decision letter
+      kind: decision_letter
+      body: |-
+        {{town.name}}
+
+        Dear {{party.applicant.name}}:
+
+        On {{decision.votedOn}} the {{board.name}} voted on {{application.typeLabel}} {{application.number}} for {{parcel.siteAddress}}. The decision is: {{decision.outcome}}.
+
+        Findings of fact: {{decision.findings}}
+
+        {{decision.conditionsSection}}
+
+        {{decision.reasonsSection}}
+
+        {{decision.appealRights}}
+    - key: ew-decision
+      label: Equitable waiver of dimensional requirement decision notice letter
+      kind: letter
+      body: "{{town.name}} notice of decision on {{application.typeLabel}} {{application.number}}, {{project.title}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}. Conditions: {{conditions.list}}."
+  applicationType:
+    key: EW
+    label: Equitable waiver of dimensional requirement
+    prefix: EW
+    classification: nh.zba_equitable_waiver
+    formKey: ew-form
+    feeScheduleKey: ew-fees
+    conditionLibraryKey: ew-conditions
+    checklistKeys: []
+    templateKeys: [ew-hearing-notice, ew-notice-of-decision, ew-decision-letter, ew-decision]
+    payTiming: at_intake
+    attestationText: I attest that the information in this application is true and complete, and that I am the owner of the property or the owner’s authorized agent.
+    bindings:
+      - nh.zba.hearing
+      - nh.zba.notice.mail
+      - nh.zba.notice.newspaper
+      - nh.ri.determination
+      - nh.ri.notice.certified
+      - nh.board.written_decision
+      - nh.board.decision_filing
+      - nh.ri.transmittal
+      - nh.appeal.zba_rehearing
+      - nh.appeal.zba_court
+      - nh.appeal.amendment_window
+    workflow:
+      substeps:
+        - state: submitted
+          key: filed
+          label: Filed
+        - state: submitted
+          key: hearing_scheduled
+          label: Hearing set
+        - state: under_review
+          key: hearing
+          label: Hearing
+        - state: under_review
+          key: deliberation
+          label: Deliberation
+        - state: decided
+          key: conditions_precedent
+          label: Conditions precedent
+      closesOn: staff_closes
+    documents:
+      - key: plot_plan
+        label: Plot plan
+        stage: to_file
+        waivable: false
+        help: Show lot lines, buildings, setbacks, wetlands within 100 feet, and any shoreline.
+      - key: owner_authorization_letter
+        label: Owner authorization
+        stage: to_file
+        waivable: false
+        help: A signed letter from the owner allowing you to apply.
+        requiredIf:
+          field: is_owner
+          op: equals
+          value: no
+      - key: zoning_letter
+        label: Zoning officer’s letter or decision
+        stage: to_file
+        waivable: false
+        help: The letter or decision that sent this application to the ZBA.
+      - key: as_built_survey
+        label: As-built survey
+        stage: to_file
+        waivable: false
+      - key: permit_history
+        label: Permit history
+        stage: to_file
+        waivable: false
+        help: Permits and approvals on file for the structure.
+        optional: true
+      - key: proof_of_age
+        label: Proof of how long the violation has existed
+        stage: to_file
+        waivable: false
+        requiredIf:
+          field: ten_year_route
+          op: is_true
+- id: nh.starter.zba_administrative_appeal
+  version: 3
+  form:
+    key: aad-form
+    label: Appeal of administrative decision application
+    fields:
+      - key: project_description
+        label: Project description
+        type: textarea
+        required: true
+      - key: applicant_name
+        label: Applicant name
+        type: text
+        required: true
+      - key: applicant_mailing_address
+        label: Applicant mailing address
+        type: textarea
+        required: true
+      - key: is_owner
+        label: Are you the property owner?
+        type: select
+        required: false
+        options:
+          - value: yes
+            label: Yes
+          - value: no
+            label: No
+      - key: owner_authorization
+        label: The owner has authorized this application
+        type: checkbox
+        required: false
+        showIf:
+          field: is_owner
+          op: not_equals
+          value: yes
+        requireIf:
+          field: is_owner
+          op: not_equals
+          value: yes
+      - key: decision_appealed
+        label: Decision appealed
+        type: text
+        required: true
+      - key: decision_date
+        label: Date of the decision
+        type: date
+        required: true
+        fact: appealedDecisionDate
+      - key: grounds
+        label: Grounds for the appeal
+        type: textarea
+        required: true
+  feeSchedule:
+    key: aad-fees
+    lines:
+      - code: application
+        label: Application fee
+        due: at_intake
+        expr:
+          op: flat
+          cents: 10000
+      - code: notice_mail
+        label: Mailed notice to abutters
+        due: at_notice
+        expr:
+          op: per_unit
+          source:
+            kind: count_of
+            what: abutters_on_issued_list
+          centsPerUnit: 1000
+      - code: notice_newspaper
+        label: Published notice
+        due: at_notice
+        expr:
+          op: flat
+          cents: 7500
+  conditionLibrary:
+    key: aad-conditions
+    conditions:
+      - code: CONDITIONS_MET
+        text: Conditions of approval completed
+        blocksIssuance: false
+  checklists: []
+  templates:
+    - key: aad-hearing-notice
+      label: Appeal of administrative decision hearing notice
+      kind: hearing_notice
+      body: |-
+        {{town.name}}
+
+        {{notice.recipientName}}
+
+        {{notice.recipientAddress}}
+
+        Notice of {{hearing.kind}} to {{notice.recipientName}}.
+
+        The {{board.name}} will hold a {{hearing.kind}} on {{meeting.date}} at {{meeting.time}}, {{meeting.location}}, on {{application.typeLabel}} {{application.number}}, {{project.title}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}.
+
+        This notice is mailed to abutters and other parties entitled to notice, and is posted on the Town website and bulletin boards. The application is available for inspection at the town offices.
+    - key: aad-notice-of-decision
+      label: Appeal of administrative decision notice of decision
+      kind: notice_of_decision
+      body: |-
+        {{town.name}}
+
+        Notice of decision of the {{board.name}} on {{application.typeLabel}} {{application.number}}, {{project.title}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}.
+
+        Decision: {{decision.outcome}}, voted {{decision.votedOn}}.
+
+        Findings of fact: {{decision.findings}}
+
+        {{decision.conditionsSection}}
+
+        {{decision.reasonsSection}}
+
+        {{decision.appealRights}}
+    - key: aad-decision-letter
+      label: Appeal of administrative decision decision letter
+      kind: decision_letter
+      body: |-
+        {{town.name}}
+
+        Dear {{party.applicant.name}}:
+
+        On {{decision.votedOn}} the {{board.name}} voted on {{application.typeLabel}} {{application.number}} for {{parcel.siteAddress}}. The decision is: {{decision.outcome}}.
+
+        Findings of fact: {{decision.findings}}
+
+        {{decision.conditionsSection}}
+
+        {{decision.reasonsSection}}
+
+        {{decision.appealRights}}
+    - key: aad-decision
+      label: Appeal of administrative decision decision notice letter
+      kind: letter
+      body: "{{town.name}} notice of decision on {{application.typeLabel}} {{application.number}}, {{project.title}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}. Conditions: {{conditions.list}}."
+  applicationType:
+    key: AAD
+    label: Appeal of administrative decision
+    prefix: AAD
+    classification: nh.zba_administrative_appeal
+    formKey: aad-form
+    feeScheduleKey: aad-fees
+    conditionLibraryKey: aad-conditions
+    checklistKeys: []
+    templateKeys: [aad-hearing-notice, aad-notice-of-decision, aad-decision-letter, aad-decision]
+    payTiming: at_intake
+    attestationText: I attest that the information in this application is true and complete, and that I am the owner of the property or the owner’s authorized agent.
+    bindings:
+      - nh.zba.hearing
+      - nh.zba.decision
+      - nh.zba.notice.mail
+      - nh.zba.notice.newspaper
+      - nh.ri.determination
+      - nh.ri.notice.certified
+      - nh.board.written_decision
+      - nh.board.decision_filing
+      - nh.ri.transmittal
+      - nh.appeal.zba_rehearing
+      - nh.appeal.zba_court
+      - nh.appeal.amendment_window
+    workflow:
+      substeps:
+        - state: submitted
+          key: filed
+          label: Filed
+        - state: submitted
+          key: hearing_scheduled
+          label: Hearing set
+        - state: under_review
+          key: hearing
+          label: Hearing
+        - state: under_review
+          key: deliberation
+          label: Deliberation
+        - state: decided
+          key: conditions_precedent
+          label: Conditions precedent
+      closesOn: staff_closes
+    documents:
+      - key: plot_plan
+        label: Plot plan
+        stage: to_file
+        waivable: false
+        help: Show lot lines, buildings, setbacks, wetlands within 100 feet, and any shoreline.
+      - key: owner_authorization_letter
+        label: Owner authorization
+        stage: to_file
+        waivable: false
+        help: A signed letter from the owner allowing you to apply.
+        requiredIf:
+          field: is_owner
+          op: equals
+          value: no
+      - key: decision_appealed
+        label: Copy of the decision appealed
+        stage: to_file
+        waivable: false
+- id: nh.starter.zba_rehearing_motion
+  version: 3
+  form:
+    key: rh-form
+    label: Motion for rehearing application
+    fields:
+      - key: project_description
+        label: Project description
+        type: textarea
+        required: true
+      - key: applicant_name
+        label: Applicant name
+        type: text
+        required: true
+      - key: applicant_mailing_address
+        label: Applicant mailing address
+        type: textarea
+        required: true
+      - key: is_owner
+        label: Are you the property owner?
+        type: select
+        required: false
+        options:
+          - value: yes
+            label: Yes
+          - value: no
+            label: No
+      - key: owner_authorization
+        label: The owner has authorized this application
+        type: checkbox
+        required: false
+        showIf:
+          field: is_owner
+          op: not_equals
+          value: yes
+        requireIf:
+          field: is_owner
+          op: not_equals
+          value: yes
+      - key: decision_application_number
+        label: Number of the application decided
+        type: text
+        required: true
+      - key: vote_date
+        label: Date of the vote
+        type: date
+        required: true
+      - key: grounds
+        label: Grounds for rehearing
+        type: textarea
+        required: true
+  feeSchedule:
+    key: rh-fees
+    lines:
+      - code: application
+        label: Application fee
+        due: at_intake
+        expr:
+          op: flat
+          cents: 0
+      - code: notice_mail
+        label: Mailed notice to abutters
+        due: at_notice
+        expr:
+          op: per_unit
+          source:
+            kind: count_of
+            what: abutters_on_issued_list
+          centsPerUnit: 1000
+  conditionLibrary:
+    key: rh-conditions
+    conditions:
+      - code: CONDITIONS_MET
+        text: Conditions of approval completed
+        blocksIssuance: false
+  checklists: []
+  templates:
+    - key: rh-hearing-notice
+      label: Motion for rehearing hearing notice
+      kind: hearing_notice
+      body: |-
+        {{town.name}}
+
+        {{notice.recipientName}}
+
+        {{notice.recipientAddress}}
+
+        Notice of {{hearing.kind}} to {{notice.recipientName}}.
+
+        The {{board.name}} will hold a {{hearing.kind}} on {{meeting.date}} at {{meeting.time}}, {{meeting.location}}, on {{application.typeLabel}} {{application.number}}, {{project.title}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}.
+
+        This notice is mailed to abutters and other parties entitled to notice, and is posted on the Town website and bulletin boards. The application is available for inspection at the town offices.
+    - key: rh-notice-of-decision
+      label: Motion for rehearing notice of decision
+      kind: notice_of_decision
+      body: |-
+        {{town.name}}
+
+        Notice of decision of the {{board.name}} on {{application.typeLabel}} {{application.number}}, {{project.title}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}.
+
+        Decision: {{decision.outcome}}, voted {{decision.votedOn}}.
+
+        Findings of fact: {{decision.findings}}
+
+        {{decision.conditionsSection}}
+
+        {{decision.reasonsSection}}
+
+        {{decision.appealRights}}
+    - key: rh-decision-letter
+      label: Motion for rehearing decision letter
+      kind: decision_letter
+      body: |-
+        {{town.name}}
+
+        Dear {{party.applicant.name}}:
+
+        On {{decision.votedOn}} the {{board.name}} voted on {{application.typeLabel}} {{application.number}} for {{parcel.siteAddress}}. The decision is: {{decision.outcome}}.
+
+        Findings of fact: {{decision.findings}}
+
+        {{decision.conditionsSection}}
+
+        {{decision.reasonsSection}}
+
+        {{decision.appealRights}}
+    - key: rh-decision
+      label: Motion for rehearing decision notice letter
+      kind: letter
+      body: "{{town.name}} notice of decision on {{application.typeLabel}} {{application.number}}, {{project.title}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}. Conditions: {{conditions.list}}."
+  applicationType:
+    key: RH
+    label: Motion for rehearing
+    prefix: RH
+    classification: nh.zba_rehearing_motion
+    formKey: rh-form
+    feeScheduleKey: rh-fees
+    conditionLibraryKey: rh-conditions
+    checklistKeys: []
+    templateKeys: [rh-hearing-notice, rh-notice-of-decision, rh-decision-letter, rh-decision]
+    payTiming: at_intake
+    attestationText: I attest that the information in this application is true and complete, and that I am the owner of the property or the owner’s authorized agent.
+    bindings:
+      - nh.board.written_decision
+      - nh.board.decision_filing
+      - nh.ri.transmittal
+      - nh.appeal.zba_court
+    workflow:
+      substeps:
+        - state: submitted
+          key: filed
+          label: Filed
+        - state: submitted
+          key: hearing_scheduled
+          label: Hearing set
+        - state: under_review
+          key: hearing
+          label: Hearing
+        - state: under_review
+          key: deliberation
+          label: Deliberation
+        - state: decided
+          key: conditions_precedent
+          label: Conditions precedent
+      closesOn: staff_closes
+    documents:
+      - key: rehearing_motion
+        label: Motion for rehearing
+        stage: to_file
+        waivable: false
+        help: State every ground you want the board to reconsider (RSA 677:3).

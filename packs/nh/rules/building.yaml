@@ -1,0 +1,132 @@
+- kind: clock
+  key: nh.bp.decision
+  version: 1
+  label: Building permit decision deadline
+  citation:
+    label: RSA 155-A:4 IX
+    url: https://gc.nh.gov/rsa/html/XII/155-A/155-A-4.htm
+  clockType: action_due
+  whose: official
+  startEvent: application_completed
+  length:
+    unit: days
+    cases:
+      - when:
+          fact: classification
+          in: [nonresidential]
+        value: 60
+      - when:
+          fact: dwellingUnits
+          gt: 10
+        value: 60
+    otherwise: 30
+  direction: after
+  consequence:
+    kind: none_stated
+    text: RSA 155-A:4 IX states no consequence for a missed deadline. The application shows as overdue.
+  satisfiedBy: [decided, issued]
+  extension:
+    allowed: false
+    note: RSA 155-A:4 IX provides no extension.
+  waivable: false
+  overridePolicy:
+    policy: fixed
+- kind: required_record
+  key: nh.bp.code_edition
+  version: 1
+  label: State building code edition record
+  citation:
+    label: RSA 155-A:2
+    url: https://gc.nh.gov/rsa/html/XII/155-A/155-A-2.htm
+  fields:
+    - receiptDate
+    - completedDate
+    - classification
+    - dwellingUnits
+    - editionKey
+    - applicantElection
+    - localAmendmentsInForce
+  overridePolicy:
+    policy: fixed
+- kind: gate
+  key: nh.bp.code_edition_recorded
+  version: 1
+  label: Code edition recorded before issuance
+  citation:
+    label: RSA 155-A:2
+    url: https://gc.nh.gov/rsa/html/XII/155-A/155-A-2.htm
+  gateKind: statutory
+  appliesTo: [active]
+  overridePolicy:
+    policy: fixed
+  appliesWhen:
+    option: building_code_choice
+    in: [state_code]
+- kind: gate
+  key: nh.bp.regional_impact
+  version: 1
+  label: Regional impact determination and comment period
+  citation:
+    label: RSA 36:57 IV
+    url: https://gc.nh.gov/rsa/html/III/36/36-57.htm
+  gateKind: statutory
+  appliesTo: [active]
+  overridePolicy:
+    policy: fixed
+- kind: clock
+  key: nh.bp.regional_impact_comment
+  version: 1
+  label: Regional impact comment period
+  citation:
+    label: RSA 36:57 IV
+    url: https://gc.nh.gov/rsa/html/III/36/36-57.htm
+  clockType: filing_window
+  whose: third_party
+  startEvent: regional_impact_notice_mailed
+  length:
+    unit: days
+    value: 30
+  direction: after
+  consequence:
+    kind: issuance_blocked
+    text: The permit may not issue until the comment period ends.
+  extension:
+    allowed: false
+    note: RSA 36:57 IV provides no extension.
+  waivable: false
+  overridePolicy:
+    policy: fixed
+- kind: town_setting
+  key: town.bp.validity
+  version: 1
+  label: Building permit validity period
+  citation:
+    label: Town rule
+    url: null
+  unit: months
+  overridePolicy:
+    policy: delegated_choice
+    default: 12
+- kind: clock
+  key: town.bp.expiration
+  version: 1
+  label: Building permit exercise-by date
+  citation:
+    label: Town rule
+    url: null
+  clockType: exercise_by
+  whose: applicant
+  startEvent: permit_issued
+  length:
+    unit: months
+    fromSetting: town.bp.validity
+  direction: after
+  consequence:
+    kind: lapse
+    text: The permit expires unless renewed.
+  extension:
+    allowed: true
+    by: town_renewal
+  waivable: false
+  overridePolicy:
+    policy: fixed

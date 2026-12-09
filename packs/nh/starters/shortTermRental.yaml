@@ -1,0 +1,75 @@
+- id: nh.starter.short_term_rental
+  version: 2
+  form:
+    key: str-form
+    label: Short-term rental registration application
+    fields:
+      - key: description
+        label: Description
+        type: textarea
+        required: true
+      - key: bedrooms
+        label: Bedrooms offered
+        type: integer
+        required: true
+        validation:
+          min: 1
+      - key: emergency_contact
+        label: Local emergency contact name and phone
+        type: text
+        required: true
+      - key: meals_rooms_license
+        label: Meals and rooms license number
+        type: text
+        required: false
+      - key: septic_system
+        label: The building uses a septic system
+        type: checkbox
+        required: false
+  feeSchedule:
+    key: str-fees
+    lines:
+      - code: str
+        label: Short-term rental registration fee
+        due: at_intake
+        expr:
+          op: flat
+          cents: 10000
+  conditionLibrary:
+    key: str-conditions
+    conditions:
+      - code: CONFIRMED
+        text: Smoke and carbon monoxide alarms confirmed
+        blocksIssuance: true
+  checklists: []
+  templates:
+    - key: str-permit
+      label: Short-term rental registration
+      kind: permit
+      body: "{{town.name}} Short-term rental registration {{application.number}}. Parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}. Issued {{application.issuedOn}}, expires {{application.expiresOn}}. Conditions: {{conditions.list}}. Fees: {{fees.totalFormatted}}."
+  applicationType:
+    key: STR
+    label: Short-term rental registration
+    prefix: STR
+    classification: nh.local_permit_other
+    formKey: str-form
+    feeScheduleKey: str-fees
+    conditionLibraryKey: str-conditions
+    checklistKeys: []
+    templateKeys: [str-permit]
+    payTiming: at_intake
+    attestationText: I attest that the information in this application is true and complete, and that I am the owner of the property or the owner’s authorized agent.
+    bindings: [town.registration.validity, town.registration.expiration]
+    workflow:
+      switches:
+        nh.direct_issue: true
+      substeps: []
+      closesOn: expiration
+    documents:
+      - key: rental_septic_approval
+        label: Septic approval that matches the bedrooms offered
+        stage: to_file
+        waivable: false
+        requiredIf:
+          field: septic_system
+          op: is_true

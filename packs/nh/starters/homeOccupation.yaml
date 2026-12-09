@@ -1,0 +1,68 @@
+- id: nh.starter.home_occupation
+  version: 2
+  form:
+    key: ho-form
+    label: Home occupation permit application
+    fields:
+      - key: description
+        label: Description
+        type: textarea
+        required: true
+      - key: business_name
+        label: Business name
+        type: text
+        required: true
+      - key: employees
+        label: Employees who do not live at the property
+        type: integer
+        required: false
+        validation:
+          min: 0
+  feeSchedule:
+    key: ho-fees
+    lines:
+      - code: ho
+        label: Home occupation permit fee
+        due: at_approval
+        expr:
+          op: flat
+          cents: 7500
+  conditionLibrary:
+    key: ho-conditions
+    conditions:
+      - code: CONFIRMED
+        text: Home occupation conditions of the zoning ordinance accepted
+        blocksIssuance: true
+  checklists: []
+  templates:
+    - key: ho-permit
+      label: Home occupation permit
+      kind: permit
+      body: "{{town.name}} Home occupation permit {{application.number}}. Parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}. Issued {{application.issuedOn}}. Conditions: {{conditions.list}}. Fees: {{fees.totalFormatted}}."
+  applicationType:
+    key: HO
+    label: Home occupation permit
+    prefix: HO
+    classification: nh.local_zoning_permit
+    formKey: ho-form
+    feeScheduleKey: ho-fees
+    conditionLibraryKey: ho-conditions
+    checklistKeys: []
+    templateKeys: [ho-permit]
+    payTiming: at_approval
+    attestationText: I attest that the information in this application is true and complete, and that I am the owner of the property or the owner’s authorized agent.
+    bindings: []
+    workflow:
+      switches:
+        nh.direct_issue: false
+      substeps: []
+      closesOn: issuance
+    documents:
+      - key: occupation_floor_plan
+        label: Floor plan of the area used for the business
+        stage: to_file
+        waivable: false
+      - key: parking_sketch
+        label: Parking sketch
+        stage: to_file
+        waivable: false

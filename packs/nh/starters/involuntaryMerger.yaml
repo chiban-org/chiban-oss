@@ -1,0 +1,105 @@
+- id: nh.starter.involuntary_merger_restoration
+  version: 1
+  form:
+    key: iml-form
+    label: Restoration of involuntarily merged lots application
+    fields:
+      - key: description
+        label: Description
+        type: textarea
+        required: true
+      - key: lots_involved
+        label: Lots involved (map and lot number of each)
+        type: textarea
+        required: true
+      - key: merger_statement
+        label: How, why and when the town merged the lots
+        type: textarea
+        required: true
+      - key: merger_purpose
+        label: The merger was made for
+        type: select
+        required: true
+        options:
+          - value: zoning
+            label: Zoning purposes
+          - value: assessing
+            label: Assessing purposes
+          - value: taxation
+            label: Taxation purposes
+      - key: supporting_information
+        label: Describe any supporting information you attach
+        type: textarea
+        required: false
+      - key: holds_legal_title
+        label: I hold legal title to every lot listed
+        type: checkbox
+        required: true
+      - key: merged_before_cutoff
+        label: The town merged these lots without my consent before September 18, 2010
+        type: checkbox
+        required: true
+  feeSchedule:
+    key: iml-fees
+    lines:
+      - code: iml
+        label: Restoration of involuntarily merged lots fee
+        due: at_intake
+        expr:
+          op: flat
+          cents: 5000
+  conditionLibrary:
+    key: iml-conditions
+    conditions:
+      - code: CONFIRMED
+        text: Town records updated to show the premerger lots
+        blocksIssuance: true
+  checklists: []
+  templates:
+    - key: iml-permit
+      label: Restoration of involuntarily merged lots
+      kind: permit
+      body: "{{town.name}} Restoration of involuntarily merged lots {{application.number}}. Parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}. Decided {{application.issuedOn}}. The decision may be appealed in accordance with RSA 676. Conditions: {{conditions.list}}. Fees: {{fees.totalFormatted}}."
+  applicationType:
+    key: IML
+    label: Restoration of involuntarily merged lots
+    prefix: IML
+    classification: nh.local_permit_other
+    formKey: iml-form
+    feeScheduleKey: iml-fees
+    conditionLibraryKey: iml-conditions
+    checklistKeys: []
+    templateKeys: [iml-permit]
+    payTiming: at_intake
+    attestationText: I attest that the information in this application is true and complete, and that I am the owner of the property or the owner’s authorized agent.
+    bindings: []
+    workflow:
+      switches:
+        nh.direct_issue: false
+      substeps:
+        - state: submitted
+          key: filed
+          label: Filed
+        - state: under_review
+          key: records_research
+          label: Town records research
+        - state: under_review
+          key: governing_body_review
+          label: Governing body review
+        - state: decided
+          key: records_updated
+          label: Town records updated
+      closesOn: staff_closes
+    documents:
+      - key: supporting_records
+        label: Supporting records
+        stage: to_file
+        waivable: false
+        help: Anything that shows how, why and when the town merged the lots. Describe each item in the application.
+        optional: true
+      - key: proof_of_ownership
+        label: Proof of legal title
+        stage: to_file
+        waivable: false
+        help: A recorded deed showing you hold title to every lot.
+        optional: true

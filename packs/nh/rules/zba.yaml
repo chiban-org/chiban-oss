@@ -1,0 +1,120 @@
+- kind: clock
+  key: nh.zba.hearing
+  version: 1
+  label: ZBA hearing deadline
+  citation:
+    label: RSA 676:7 II
+    url: https://gc.nh.gov/rsa/html/LXIV/676/676-7.htm
+  clockType: action_due
+  whose: board
+  startEvent: application_received
+  length:
+    unit: days
+    value: 45
+  direction: after
+  consequence:
+    kind: none_stated
+    text: RSA 676:7 II states no consequence for a late hearing. The application shows as overdue.
+  extension:
+    allowed: false
+    note: RSA 676:7 provides no extension.
+  waivable: false
+  overridePolicy:
+    policy: fixed
+- kind: clock
+  key: nh.zba.decision
+  version: 1
+  label: ZBA decision deadline
+  citation:
+    label: RSA 674:33 VIII
+    url: https://gc.nh.gov/rsa/html/LXIV/674/674-33.htm
+  clockType: action_due
+  whose: board
+  startEvent: application_received
+  length:
+    unit: days
+    value: 90
+  direction: after
+  consequence:
+    kind: none_stated
+    text: RSA 674:33 VIII states no consequence for a late decision. The application shows as overdue.
+  satisfiedBy: [decided, issued]
+  extension:
+    allowed: true
+    by: applicant_consent
+  waivable: true
+  overridePolicy:
+    policy: fixed
+- kind: clock
+  key: nh.zba.notice.mail
+  version: 1
+  label: ZBA mailed notice
+  citation:
+    label: RSA 676:7 I(a)
+    url: https://gc.nh.gov/rsa/html/LXIV/676/676-7.htm
+  clockType: notice_lead
+  whose: board
+  startEvent: acceptance_meeting_set
+  length:
+    unit: days
+    value: 5
+  direction: before
+  consequence:
+    kind: notice_defective
+    text: Notice later than this does not meet RSA 676:7 I(a).
+  extension:
+    allowed: false
+    note: RSA 676:7 I(a) sets the minimum notice period.
+  waivable: false
+  overridePolicy:
+    policy: minimum
+    floor: 5
+- kind: clock
+  key: nh.zba.notice.newspaper
+  version: 1
+  label: ZBA published notice
+  citation:
+    label: RSA 676:7 I(b)
+    url: https://gc.nh.gov/rsa/html/LXIV/676/676-7.htm
+  clockType: notice_lead
+  whose: board
+  startEvent: acceptance_meeting_set
+  length:
+    unit: days
+    value: 5
+  direction: before
+  consequence:
+    kind: notice_defective
+    text: Notice later than this does not meet RSA 676:7 I(b).
+  extension:
+    allowed: false
+    note: RSA 676:7 I(b) sets the minimum notice period.
+  waivable: false
+  overridePolicy:
+    policy: minimum
+    floor: 5
+- kind: clock
+  key: nh.zba.exercise
+  version: 1
+  label: Variance or special exception exercise deadline
+  citation:
+    label: RSA 674:33 I-a(a)
+    url: https://gc.nh.gov/rsa/html/LXIV/674/674-33.htm
+  clockType: exercise_by
+  whose: applicant
+  startEvent: final_approval
+  length:
+    unit: months
+    value: 24
+  direction: after
+  consequence:
+    kind: lapse
+    text: The variance or special exception expires unless exercised within 2 years of final approval or as extended (RSA 674:33 I-a, IV(b)).
+  extension:
+    allowed: true
+    by: board_good_cause
+  waivable: false
+  relianceFloorMonths: 6
+  overridePolicy:
+    policy: minimum
+    floor: 24

@@ -1,0 +1,125 @@
+- key: nh.enforcement
+  version: 1
+  label: Enforcement case
+  caseKind: enforcement_case
+  initial: intake
+  states:
+    - key: intake
+      label: Received
+      category: intake
+    - key: investigating
+      label: Under investigation
+      category: open
+    - key: violation_found
+      label: Violation found
+      category: open
+    - key: no_violation
+      label: No violation found
+      category: decided
+    - key: order_issued
+      label: Order issued
+      category: active
+    - key: in_court
+      label: In court
+      category: active
+    - key: resolved
+      label: Resolved
+      category: decided
+    - key: closed
+      label: Closed
+      category: closed_other
+      terminal: true
+  transitions:
+    - key: investigate
+      label: Start the investigation
+      from: intake
+      to: investigating
+      purpose: investigate
+      action:
+        type: staff_action
+      actors: [official]
+    - key: find_violation
+      label: Record a violation
+      from: investigating
+      to: violation_found
+      purpose: find_violation
+      action:
+        type: staff_action
+      actors: [official]
+    - key: return_to_investigation
+      label: Return to investigation
+      from: violation_found
+      to: investigating
+      purpose: return_to_investigation
+      action:
+        type: staff_action
+      actors: [official]
+    - key: clear
+      label: Find no violation
+      from: [investigating, violation_found]
+      to: no_violation
+      purpose: clear
+      citation:
+        label: Town rule
+        url: null
+      action:
+        type: staff_action
+      actors: [official]
+    - key: record_order
+      label: Record the issued order
+      from: [violation_found, order_issued]
+      to: order_issued
+      purpose: record_order
+      action:
+        type: staff_action
+      actors: [operation_of_law]
+    - key: court_by_order
+      label: Take the order to court
+      from: order_issued
+      to: in_court
+      purpose: court_by_order
+      action:
+        type: staff_action
+      actors: [operation_of_law]
+    - key: enter_court
+      label: Refer to court
+      from: violation_found
+      to: in_court
+      purpose: enter_court
+      action:
+        type: staff_action
+      actors: [official]
+    - key: resolve
+      label: Resolve
+      from: [violation_found, order_issued, in_court]
+      to: resolved
+      purpose: resolve
+      citation:
+        label: Town rule
+        url: null
+      action:
+        type: staff_action
+      actors: [official]
+    - key: close
+      label: Close
+      from: [no_violation, resolved]
+      to: closed
+      purpose: close
+      action:
+        type: staff_action
+      actors: [official]
+    - key: close_shell
+      label: Close the complaint shell
+      from: intake
+      to: closed
+      purpose: close_shell
+      action:
+        type: staff_action
+      actors: [official]
+    - key: send_notice
+      label: Send a notice of violation
+      from: [violation_found, order_issued, in_court, resolved]
+      purpose: send_notice
+      action:
+        type: letter
+      actors: [official]

@@ -1,0 +1,57 @@
+- id: nh.starter.alarm_registration
+  version: 1
+  form:
+    key: ar-form
+    label: Alarm system registration application
+    fields:
+      - key: description
+        label: Description
+        type: textarea
+        required: true
+      - key: alarm_company
+        label: Alarm company
+        type: text
+        required: false
+      - key: emergency_contact
+        label: Emergency contact name and phone
+        type: text
+        required: true
+  feeSchedule:
+    key: ar-fees
+    lines:
+      - code: ar
+        label: Alarm system registration fee
+        due: at_intake
+        expr:
+          op: flat
+          cents: 1500
+  conditionLibrary:
+    key: ar-conditions
+    conditions:
+      - code: CONFIRMED
+        text: Emergency contact on file
+        blocksIssuance: true
+  checklists: []
+  templates:
+    - key: ar-permit
+      label: Alarm system registration
+      kind: permit
+      body: "{{town.name}} Alarm system registration {{application.number}}. Parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}. Issued {{application.issuedOn}}, expires {{application.expiresOn}}. Conditions: {{conditions.list}}. Fees: {{fees.totalFormatted}}."
+  applicationType:
+    key: AR
+    label: Alarm system registration
+    prefix: AR
+    classification: nh.local_permit_other
+    formKey: ar-form
+    feeScheduleKey: ar-fees
+    conditionLibraryKey: ar-conditions
+    checklistKeys: []
+    templateKeys: [ar-permit]
+    payTiming: at_intake
+    attestationText: I attest that the information in this application is true and complete, and that I am the owner of the property or the owner’s authorized agent.
+    bindings: [town.registration.validity, town.registration.expiration]
+    workflow:
+      switches:
+        nh.direct_issue: true
+      substeps: []
+      closesOn: expiration

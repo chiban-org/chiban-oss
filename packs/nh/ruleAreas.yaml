@@ -1,0 +1,67 @@
+- title: Building permits
+  rules:
+    - nh.bp.decision@1
+    - nh.bp.code_edition@1
+    - nh.bp.code_edition_recorded@1
+    - nh.bp.regional_impact@1
+    - nh.bp.regional_impact_comment@1
+    - town.bp.validity@1
+    - town.bp.expiration@1
+- title: Building code
+  rules: [nh.code.technical_requirements@1]
+- title: Planning Board
+  rules:
+    - nh.pb.filing_lead@1
+    - nh.pb.abutter_list_age@1
+    - nh.pb.completeness@1
+    - nh.pb.decision@1
+    - nh.pb.notice.mail@1
+    - nh.pb.des_500ft@1
+- title: Zoning Board of Adjustment
+  rules:
+    - nh.zba.hearing@1
+    - nh.zba.decision@1
+    - nh.zba.notice.mail@1
+    - nh.zba.notice.newspaper@1
+    - nh.zba.exercise@1
+- title: Regional impact
+  rules: [nh.ri.determination@1, nh.ri.notice.certified@1]
+- title: Board decisions
+  rules: [nh.board.decision_filing@1, nh.ri.transmittal@1, nh.board.written_decision@1]
+- title: Notices
+  rules:
+    - nh.pb.notice_req.mail@1
+    - nh.pb.notice_req.des@1
+    - nh.pb.notice_req.public@1
+    - nh.zba.notice_req.mail@1
+    - nh.zba.notice_req.newspaper@1
+    - nh.ri.notice_req.certified@1
+- title: Appeals
+  rules:
+    - nh.appeal.suspension@1
+    - nh.appeal.admin_to_zba@1
+    - nh.appeal.zba_rehearing@1
+    - nh.appeal.zba_court@1
+    - nh.appeal.pb_court@1
+    - nh.appeal.pb_court_after_zba@1
+    - nh.appeal.amendment_window@1
+- title: Local permits and registrations
+  rules:
+    - town.registration.validity@1
+    - town.registration.expiration@1
+    - town.temporary.validity@1
+    - town.temporary.expiration@1
+- title: Enforcement
+  rules:
+    - nh.enf.cd_zoning@1
+    - nh.enf.cd_building@1
+    - nh.enf.answer_zoning@1
+    - nh.enf.answer_building@1
+    - nh.enf.judgment_appeal_zoning@1
+    - nh.enf.judgment_appeal_building@1
+    - nh.enf.penalty_zoning@1
+    - nh.enf.penalty_building@1
+    - nh.appeal.enforcement_stay@1
+    - nh.appeal.building_enforcement_stay@1
+- title: Right-to-Know requests
+  rules: [nh.rtk.response@1, nh.rtk.stated_time@1, nh.rtk.denial_statement@1]

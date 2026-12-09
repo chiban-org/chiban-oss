@@ -1,0 +1,18 @@
+- key: nh.appeal_of
+  label: Appeal of
+  shape: child
+  from: appeal
+  to: application
+  targetsMove: true
+  mayReopen: true
+  unmetText: Suspended by appeal (RSA 676:6). Resolve the appeal first.
+- key: nh.heard_as
+  label: Heard as
+  shape: heard_as
+  from: appeal
+  to: application
+- key: nh.relies_on_variance
+  label: Relies on a variance
+  shape: prerequisite
+  from: application
+  to: application

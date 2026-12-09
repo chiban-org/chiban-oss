@@ -1,0 +1,126 @@
+- code: IRC
+  edition: "2021"
+  editionKey: nh.edition.2024_07_01
+  section: R105.1
+  title: Required
+  topic: work without a required permit
+  sourceUrl: https://codes.iccsafe.org/content/IRC2021P2/chapter-1-scope-and-administration
+- code: IRC
+  edition: "2021"
+  editionKey: nh.edition.2024_07_01
+  section: R109.3
+  title: Inspection requests
+  topic: failure to call for inspection
+  sourceUrl: https://codes.iccsafe.org/content/IRC2021P2/chapter-1-scope-and-administration
+- code: IRC
+  edition: "2021"
+  editionKey: nh.edition.2024_07_01
+  section: R110.1
+  title: Use and change of occupancy
+  topic: occupancy without a certificate of occupancy
+  sourceUrl: https://codes.iccsafe.org/content/IRC2021P2/chapter-1-scope-and-administration
+- code: IRC
+  edition: "2021"
+  editionKey: nh.edition.2024_07_01
+  section: R113.1
+  title: Unlawful acts
+  topic: work in violation of the code
+  sourceUrl: https://codes.iccsafe.org/content/IRC2021P2/chapter-1-scope-and-administration
+- code: IRC
+  edition: "2021"
+  editionKey: nh.edition.2024_07_01
+  section: R114.1
+  title: Authority
+  topic: stop work order
+  sourceUrl: https://codes.iccsafe.org/content/IRC2021P2/chapter-1-scope-and-administration
+- code: IRC
+  edition: "2021"
+  editionKey: nh.edition.2024_07_01
+  section: R312.1
+  title: Guards
+  topic: missing or unsafe guards
+  sourceUrl: https://codes.iccsafe.org/content/IRC2021P2/chapter-3-building-planning
+- code: IRC
+  edition: "2021"
+  editionKey: nh.edition.2024_07_01
+  section: R314.1
+  title: General
+  topic: smoke alarms
+  sourceUrl: https://codes.iccsafe.org/content/IRC2021P2/chapter-3-building-planning
+- code: IRC
+  edition: "2021"
+  editionKey: nh.edition.2024_07_01
+  section: R315.1
+  title: General
+  topic: carbon monoxide alarms
+  sourceUrl: https://codes.iccsafe.org/content/IRC2021P2/chapter-3-building-planning
+- code: IBC
+  edition: "2021"
+  editionKey: nh.edition.2024_07_01
+  section: "105.1"
+  title: Required
+  topic: work without a required permit
+  sourceUrl: https://codes.iccsafe.org/content/IBC2021P2/chapter-1-scope-and-administration
+- code: IBC
+  edition: "2021"
+  editionKey: nh.edition.2024_07_01
+  section: "110.3"
+  title: Required inspections
+  topic: failure to call for required inspections
+  sourceUrl: https://codes.iccsafe.org/content/IBC2021P2/chapter-1-scope-and-administration
+- code: IBC
+  edition: "2021"
+  editionKey: nh.edition.2024_07_01
+  section: "111.1"
+  title: Change of occupancy
+  topic: occupancy without a certificate of occupancy
+  sourceUrl: https://codes.iccsafe.org/content/IBC2021P2/chapter-1-scope-and-administration
+- code: IBC
+  edition: "2021"
+  editionKey: nh.edition.2024_07_01
+  section: "114.1"
+  title: Unlawful acts
+  topic: work in violation of the code
+  sourceUrl: https://codes.iccsafe.org/content/IBC2021P2/chapter-1-scope-and-administration
+- code: IBC
+  edition: "2021"
+  editionKey: nh.edition.2024_07_01
+  section: "115.1"
+  title: Authority
+  topic: stop work order
+  sourceUrl: https://codes.iccsafe.org/content/IBC2021P2/chapter-1-scope-and-administration
+- code: IBC
+  edition: "2021"
+  editionKey: nh.edition.2024_07_01
+  section: "116.1"
+  title: Unsafe conditions
+  topic: unsafe structures and equipment
+  sourceUrl: https://codes.iccsafe.org/content/IBC2021P2/chapter-1-scope-and-administration
+- code: IRC
+  edition: "2024"
+  editionKey: nh.edition.2026_07_01
+  section: R109.3
+  title: Inspection requests
+  topic: failure to call for inspection
+  sourceUrl: https://codes.iccsafe.org/content/IRC2024V1.0/chapter-1-scope-and-administration
+- code: IRC
+  edition: "2024"
+  editionKey: nh.edition.2026_07_01
+  section: R110.1
+  title: Use and change of occupancy
+  topic: occupancy without a certificate of occupancy
+  sourceUrl: https://codes.iccsafe.org/content/IRC2024V1.0/chapter-1-scope-and-administration
+- code: IRC
+  edition: "2024"
+  editionKey: nh.edition.2026_07_01
+  section: R113.1
+  title: Unlawful acts
+  topic: work in violation of the code
+  sourceUrl: https://codes.iccsafe.org/content/IRC2024V1.0/chapter-1-scope-and-administration
+- code: IRC
+  edition: "2024"
+  editionKey: nh.edition.2026_07_01
+  section: R114.1
+  title: Authority
+  topic: stop work order
+  sourceUrl: https://codes.iccsafe.org/content/IRC2024V1.0/chapter-1-scope-and-administration

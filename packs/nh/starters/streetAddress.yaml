@@ -1,0 +1,57 @@
+- id: nh.starter.street_address
+  version: 1
+  form:
+    key: sa-form
+    label: Street address assignment application
+    fields:
+      - key: description
+        label: Description
+        type: textarea
+        required: true
+      - key: private_road
+        label: Private road name
+        type: text
+        required: true
+      - key: access_description
+        label: Where the driveway meets the road
+        type: textarea
+        required: false
+  feeSchedule:
+    key: sa-fees
+    lines:
+      - code: sa
+        label: Street address assignment fee
+        due: at_intake
+        expr:
+          op: flat
+          cents: 0
+  conditionLibrary:
+    key: sa-conditions
+    conditions:
+      - code: CONFIRMED
+        text: Private road name and access confirmed
+        blocksIssuance: true
+  checklists: []
+  templates:
+    - key: sa-permit
+      label: Street address assignment
+      kind: permit
+      body: "{{town.name}} Street address assignment {{application.number}}. Parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}. Issued {{application.issuedOn}}. Conditions: {{conditions.list}}. Fees: {{fees.totalFormatted}}."
+  applicationType:
+    key: SA
+    label: Street address assignment
+    prefix: SA
+    classification: nh.local_permit_other
+    formKey: sa-form
+    feeScheduleKey: sa-fees
+    conditionLibraryKey: sa-conditions
+    checklistKeys: []
+    templateKeys: [sa-permit]
+    payTiming: at_intake
+    attestationText: I attest that the information in this application is true and complete, and that I am the owner of the property or the owner’s authorized agent.
+    bindings: []
+    workflow:
+      switches:
+        nh.direct_issue: true
+      substeps: []
+      closesOn: issuance

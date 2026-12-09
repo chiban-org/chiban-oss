@@ -1,0 +1,90 @@
+- id: nh.starter.driveway
+  version: 2
+  form:
+    key: dw-form
+    label: Driveway permit application
+    fields:
+      - key: description
+        label: Description
+        type: textarea
+        required: true
+      - key: road_name
+        label: Road the driveway meets
+        type: text
+        required: true
+      - key: culvert
+        label: Culvert needed
+        type: checkbox
+        required: false
+      - key: access_kind
+        label: What will the driveway serve?
+        type: select
+        required: false
+        options:
+          - value: residential
+            label: A home
+          - value: commercial
+            label: A business
+          - value: subdivision
+            label: A subdivision road or several lots
+  feeSchedule:
+    key: dw-fees
+    lines:
+      - code: dw
+        label: Driveway permit fee
+        due: at_approval
+        expr:
+          op: flat
+          cents: 5000
+  conditionLibrary:
+    key: dw-conditions
+    conditions:
+      - code: CONFIRMED
+        text: Culvert and sight distance reviewed
+        blocksIssuance: true
+  checklists:
+    - key: driveway_final
+      inspectionType: final
+      label: Driveway final inspection
+      final: true
+      items:
+        - key: final-1
+          label: Driveway built as permitted
+          required: true
+  templates:
+    - key: dw-permit
+      label: Driveway permit
+      kind: permit
+      body: "{{town.name}} Driveway permit {{application.number}}. Parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}. Issued {{application.issuedOn}}. Conditions: {{conditions.list}}. Fees: {{fees.totalFormatted}}."
+  applicationType:
+    key: DW
+    label: Driveway permit
+    prefix: DW
+    classification: nh.local_permit_other
+    formKey: dw-form
+    feeScheduleKey: dw-fees
+    conditionLibraryKey: dw-conditions
+    checklistKeys: [driveway_final]
+    templateKeys: [dw-permit]
+    payTiming: at_approval
+    attestationText: I attest that the information in this application is true and complete, and that I am the owner of the property or the owner’s authorized agent.
+    bindings: []
+    workflow:
+      switches:
+        nh.direct_issue: false
+      substeps: []
+      closesOn: final_inspection_passed
+    documents:
+      - key: driveway_sketch
+        label: Driveway sketch
+        stage: to_file
+        waivable: false
+        help: Show the location, width, grade, and any culvert.
+      - key: engineered_drawings
+        label: Engineered drawings
+        stage: to_file
+        waivable: false
+        requiredIf:
+          field: access_kind
+          op: in
+          value: [commercial, subdivision]

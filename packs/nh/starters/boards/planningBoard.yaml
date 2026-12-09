@@ -1,0 +1,2264 @@
+- id: nh.starter.pb_site_plan
+  version: 3
+  form:
+    key: spr-form
+    label: Site plan review (major) application
+    fields:
+      - key: project_description
+        label: Project description
+        type: textarea
+        required: true
+      - key: applicant_name
+        label: Applicant name
+        type: text
+        required: true
+      - key: applicant_mailing_address
+        label: Applicant mailing address
+        type: textarea
+        required: true
+      - key: is_owner
+        label: Are you the property owner?
+        type: select
+        required: false
+        options:
+          - value: yes
+            label: Yes
+          - value: no
+            label: No
+      - key: owner_authorization
+        label: The owner has authorized this application
+        type: checkbox
+        required: false
+        showIf:
+          field: is_owner
+          op: not_equals
+          value: yes
+        requireIf:
+          field: is_owner
+          op: not_equals
+          value: yes
+      - key: gross_floor_area_sq_ft
+        label: Gross floor area (square feet)
+        type: integer
+        required: true
+        validation:
+          min: 0
+      - key: parking_spaces
+        label: Parking spaces
+        type: integer
+        required: true
+        validation:
+          min: 0
+      - key: sealed_professionals
+        label: Names and addresses of every professional whose seal is on the plan
+        type: textarea
+        required: false
+      - key: easement_holders
+        label: Holders of conservation, preservation or agricultural easements on the land
+        type: textarea
+        required: false
+      - key: prior_zba_decisions
+        label: The project relies on earlier ZBA decisions
+        type: checkbox
+        required: false
+      - key: wetlands_work
+        label: The work is in or next to wetlands
+        type: checkbox
+        required: false
+      - key: near_water
+        label: The work is within 250 feet of a lake, pond or river
+        type: checkbox
+        required: false
+      - key: alteration_of_terrain
+        label: The project needs an NHDES Alteration of Terrain permit
+        type: checkbox
+        required: false
+      - key: state_road
+        label: The site has access on a state road
+        type: checkbox
+        required: false
+  feeSchedule:
+    key: spr-fees
+    lines:
+      - code: application
+        label: Application fee
+        due: at_intake
+        expr:
+          op: flat
+          cents: 25000
+      - code: notice_mail
+        label: Mailed notice to abutters
+        due: at_notice
+        expr:
+          op: per_unit
+          source:
+            kind: count_of
+            what: abutters_on_issued_list
+          centsPerUnit: 1000
+  conditionLibrary:
+    key: spr-conditions
+    conditions:
+      - code: CONDITIONS_MET
+        text: Conditions of approval completed
+        blocksIssuance: false
+  checklists: []
+  templates:
+    - key: spr-hearing-notice
+      label: Site plan review (major) hearing notice
+      kind: hearing_notice
+      body: |-
+        {{town.name}}
+
+        {{notice.recipientName}}
+
+        {{notice.recipientAddress}}
+
+        Notice of {{hearing.kind}} to {{notice.recipientName}}.
+
+        The {{board.name}} will hold a {{hearing.kind}} on {{meeting.date}} at {{meeting.time}}, {{meeting.location}}, on {{application.typeLabel}} {{application.number}}, {{project.title}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}.
+
+        This notice is mailed to abutters and other parties entitled to notice, and is posted on the Town website and bulletin boards. The application is available for inspection at the town offices.
+    - key: spr-notice-of-decision
+      label: Site plan review (major) notice of decision
+      kind: notice_of_decision
+      body: |-
+        {{town.name}}
+
+        Notice of decision of the {{board.name}} on {{application.typeLabel}} {{application.number}}, {{project.title}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}.
+
+        Decision: {{decision.outcome}}, voted {{decision.votedOn}}.
+
+        Findings of fact: {{decision.findings}}
+
+        {{decision.conditionsSection}}
+
+        {{decision.reasonsSection}}
+
+        {{decision.appealRights}}
+    - key: spr-decision-letter
+      label: Site plan review (major) decision letter
+      kind: decision_letter
+      body: |-
+        {{town.name}}
+
+        Dear {{party.applicant.name}}:
+
+        On {{decision.votedOn}} the {{board.name}} voted on {{application.typeLabel}} {{application.number}} for {{parcel.siteAddress}}. The decision is: {{decision.outcome}}.
+
+        Findings of fact: {{decision.findings}}
+
+        {{decision.conditionsSection}}
+
+        {{decision.reasonsSection}}
+
+        {{decision.appealRights}}
+    - key: spr-decision
+      label: Site plan review (major) decision notice letter
+      kind: letter
+      body: "{{town.name}} notice of decision on {{application.typeLabel}} {{application.number}}, {{project.title}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}. Conditions: {{conditions.list}}."
+  applicationType:
+    key: SPR
+    label: Site plan review (major)
+    prefix: SPR
+    classification: nh.pb_site_plan
+    formKey: spr-form
+    feeScheduleKey: spr-fees
+    conditionLibraryKey: spr-conditions
+    checklistKeys: []
+    templateKeys: [spr-hearing-notice, spr-notice-of-decision, spr-decision-letter, spr-decision]
+    payTiming: at_intake
+    attestationText: I attest that the information in this application is true and complete, and that I am the owner of the property or the owner’s authorized agent.
+    bindings:
+      - nh.pb.filing_lead
+      - nh.pb.abutter_list_age
+      - nh.pb.completeness
+      - nh.pb.decision
+      - nh.pb.notice.mail
+      - nh.pb.des_500ft
+      - nh.ri.determination
+      - nh.ri.notice.certified
+      - nh.board.written_decision
+      - nh.board.decision_filing
+      - nh.ri.transmittal
+      - nh.appeal.pb_court
+      - nh.appeal.pb_court_after_zba
+      - nh.appeal.amendment_window
+      - nh.appeal.suspension
+    workflow:
+      substeps:
+        - state: submitted
+          key: filed
+          label: Filed
+        - state: submitted
+          key: acceptance_scheduled
+          label: Acceptance meeting set
+        - state: under_review
+          key: hearing
+          label: Hearing
+        - state: under_review
+          key: deliberation
+          label: Deliberation
+        - state: decided
+          key: conditions_precedent
+          label: Conditions precedent
+        - state: decided
+          key: certified_by_selectmen
+          label: Certified by the selectmen
+      closesOn: staff_closes
+    documents:
+      - key: plan
+        label: Plat or site plan
+        stage: to_file
+        waivable: false
+      - key: owner_authorization_letter
+        label: Owner authorization
+        stage: to_file
+        waivable: false
+        help: A signed letter from the owner allowing you to apply.
+        requiredIf:
+          field: is_owner
+          op: equals
+          value: no
+      - key: waiver_requests
+        label: Waiver requests
+        stage: to_file
+        waivable: false
+        help: If you ask the board to waive any regulation, upload the written request.
+        optional: true
+      - key: prior_zba_decisions
+        label: Prior ZBA decisions
+        stage: to_file
+        waivable: false
+        requiredIf:
+          field: prior_zba_decisions
+          op: is_true
+      - key: project_narrative
+        label: Project narrative
+        stage: to_file
+        waivable: false
+      - key: stormwater_plan
+        label: Stormwater and erosion control plan
+        stage: to_file
+        waivable: true
+      - key: lighting_plan
+        label: Lighting plan
+        stage: to_file
+        waivable: true
+      - key: landscaping_plan
+        label: Landscaping plan
+        stage: to_file
+        waivable: true
+      - key: alteration_of_terrain_permit
+        label: Alteration of Terrain permit
+        stage: before_decision
+        waivable: false
+        stateOrFederalPermit: true
+        requiredIf:
+          field: alteration_of_terrain
+          op: is_true
+      - key: wetlands_permit
+        label: Wetlands permit
+        stage: before_decision
+        waivable: false
+        stateOrFederalPermit: true
+        requiredIf:
+          field: wetlands_work
+          op: is_true
+      - key: shoreland_permit
+        label: Shoreland permit
+        stage: before_decision
+        waivable: false
+        stateOrFederalPermit: true
+        requiredIf:
+          field: near_water
+          op: is_true
+      - key: nhdot_driveway_permit
+        label: NHDOT driveway permit
+        stage: before_decision
+        waivable: false
+        stateOrFederalPermit: true
+        requiredIf:
+          field: state_road
+          op: is_true
+      - key: board_study
+        label: Traffic or drainage study
+        stage: before_decision
+        waivable: false
+        help: Only when the board asks for one.
+        optional: true
+- id: nh.starter.pb_minor_site_plan
+  version: 3
+  form:
+    key: msp-form
+    label: Minor site plan application
+    fields:
+      - key: project_description
+        label: Project description
+        type: textarea
+        required: true
+      - key: applicant_name
+        label: Applicant name
+        type: text
+        required: true
+      - key: applicant_mailing_address
+        label: Applicant mailing address
+        type: textarea
+        required: true
+      - key: is_owner
+        label: Are you the property owner?
+        type: select
+        required: false
+        options:
+          - value: yes
+            label: Yes
+          - value: no
+            label: No
+      - key: owner_authorization
+        label: The owner has authorized this application
+        type: checkbox
+        required: false
+        showIf:
+          field: is_owner
+          op: not_equals
+          value: yes
+        requireIf:
+          field: is_owner
+          op: not_equals
+          value: yes
+      - key: gross_floor_area_sq_ft
+        label: Gross floor area (square feet)
+        type: integer
+        required: true
+        validation:
+          min: 0
+      - key: sealed_professionals
+        label: Names and addresses of every professional whose seal is on the plan
+        type: textarea
+        required: false
+      - key: easement_holders
+        label: Holders of conservation, preservation or agricultural easements on the land
+        type: textarea
+        required: false
+      - key: prior_zba_decisions
+        label: The project relies on earlier ZBA decisions
+        type: checkbox
+        required: false
+      - key: wetlands_work
+        label: The work is in or next to wetlands
+        type: checkbox
+        required: false
+      - key: near_water
+        label: The work is within 250 feet of a lake, pond or river
+        type: checkbox
+        required: false
+      - key: alteration_of_terrain
+        label: The project needs an NHDES Alteration of Terrain permit
+        type: checkbox
+        required: false
+      - key: state_road
+        label: The site has access on a state road
+        type: checkbox
+        required: false
+  feeSchedule:
+    key: msp-fees
+    lines:
+      - code: application
+        label: Application fee
+        due: at_intake
+        expr:
+          op: flat
+          cents: 10000
+      - code: notice_mail
+        label: Mailed notice to abutters
+        due: at_notice
+        expr:
+          op: per_unit
+          source:
+            kind: count_of
+            what: abutters_on_issued_list
+          centsPerUnit: 1000
+  conditionLibrary:
+    key: msp-conditions
+    conditions:
+      - code: CONDITIONS_MET
+        text: Conditions of approval completed
+        blocksIssuance: false
+  checklists: []
+  templates:
+    - key: msp-hearing-notice
+      label: Minor site plan hearing notice
+      kind: hearing_notice
+      body: |-
+        {{town.name}}
+
+        {{notice.recipientName}}
+
+        {{notice.recipientAddress}}
+
+        Notice of {{hearing.kind}} to {{notice.recipientName}}.
+
+        The {{board.name}} will hold a {{hearing.kind}} on {{meeting.date}} at {{meeting.time}}, {{meeting.location}}, on {{application.typeLabel}} {{application.number}}, {{project.title}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}.
+
+        This notice is mailed to abutters and other parties entitled to notice, and is posted on the Town website and bulletin boards. The application is available for inspection at the town offices.
+    - key: msp-notice-of-decision
+      label: Minor site plan notice of decision
+      kind: notice_of_decision
+      body: |-
+        {{town.name}}
+
+        Notice of decision of the {{board.name}} on {{application.typeLabel}} {{application.number}}, {{project.title}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}.
+
+        Decision: {{decision.outcome}}, voted {{decision.votedOn}}.
+
+        Findings of fact: {{decision.findings}}
+
+        {{decision.conditionsSection}}
+
+        {{decision.reasonsSection}}
+
+        {{decision.appealRights}}
+    - key: msp-decision-letter
+      label: Minor site plan decision letter
+      kind: decision_letter
+      body: |-
+        {{town.name}}
+
+        Dear {{party.applicant.name}}:
+
+        On {{decision.votedOn}} the {{board.name}} voted on {{application.typeLabel}} {{application.number}} for {{parcel.siteAddress}}. The decision is: {{decision.outcome}}.
+
+        Findings of fact: {{decision.findings}}
+
+        {{decision.conditionsSection}}
+
+        {{decision.reasonsSection}}
+
+        {{decision.appealRights}}
+    - key: msp-decision
+      label: Minor site plan decision notice letter
+      kind: letter
+      body: "{{town.name}} notice of decision on {{application.typeLabel}} {{application.number}}, {{project.title}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}. Conditions: {{conditions.list}}."
+  applicationType:
+    key: MSP
+    label: Minor site plan
+    prefix: MSP
+    classification: nh.pb_site_plan
+    formKey: msp-form
+    feeScheduleKey: msp-fees
+    conditionLibraryKey: msp-conditions
+    checklistKeys: []
+    templateKeys: [msp-hearing-notice, msp-notice-of-decision, msp-decision-letter, msp-decision]
+    payTiming: at_intake
+    attestationText: I attest that the information in this application is true and complete, and that I am the owner of the property or the owner’s authorized agent.
+    bindings:
+      - nh.pb.filing_lead
+      - nh.pb.abutter_list_age
+      - nh.pb.completeness
+      - nh.pb.decision
+      - nh.pb.notice.mail
+      - nh.pb.des_500ft
+      - nh.ri.determination
+      - nh.ri.notice.certified
+      - nh.board.written_decision
+      - nh.board.decision_filing
+      - nh.ri.transmittal
+      - nh.appeal.pb_court
+      - nh.appeal.pb_court_after_zba
+      - nh.appeal.amendment_window
+      - nh.appeal.suspension
+    workflow:
+      substeps:
+        - state: submitted
+          key: filed
+          label: Filed
+        - state: submitted
+          key: acceptance_scheduled
+          label: Acceptance meeting set
+        - state: under_review
+          key: hearing
+          label: Hearing
+        - state: under_review
+          key: deliberation
+          label: Deliberation
+        - state: decided
+          key: conditions_precedent
+          label: Conditions precedent
+        - state: decided
+          key: certified_by_selectmen
+          label: Certified by the selectmen
+      closesOn: staff_closes
+    documents:
+      - key: plan
+        label: Plat or site plan
+        stage: to_file
+        waivable: false
+      - key: owner_authorization_letter
+        label: Owner authorization
+        stage: to_file
+        waivable: false
+        help: A signed letter from the owner allowing you to apply.
+        requiredIf:
+          field: is_owner
+          op: equals
+          value: no
+      - key: waiver_requests
+        label: Waiver requests
+        stage: to_file
+        waivable: false
+        help: If you ask the board to waive any regulation, upload the written request.
+        optional: true
+      - key: prior_zba_decisions
+        label: Prior ZBA decisions
+        stage: to_file
+        waivable: false
+        requiredIf:
+          field: prior_zba_decisions
+          op: is_true
+      - key: project_narrative
+        label: Project narrative
+        stage: to_file
+        waivable: false
+      - key: stormwater_plan
+        label: Stormwater and erosion control plan
+        stage: to_file
+        waivable: true
+      - key: lighting_plan
+        label: Lighting plan
+        stage: to_file
+        waivable: true
+      - key: landscaping_plan
+        label: Landscaping plan
+        stage: to_file
+        waivable: true
+      - key: alteration_of_terrain_permit
+        label: Alteration of Terrain permit
+        stage: before_decision
+        waivable: false
+        stateOrFederalPermit: true
+        requiredIf:
+          field: alteration_of_terrain
+          op: is_true
+      - key: wetlands_permit
+        label: Wetlands permit
+        stage: before_decision
+        waivable: false
+        stateOrFederalPermit: true
+        requiredIf:
+          field: wetlands_work
+          op: is_true
+      - key: shoreland_permit
+        label: Shoreland permit
+        stage: before_decision
+        waivable: false
+        stateOrFederalPermit: true
+        requiredIf:
+          field: near_water
+          op: is_true
+      - key: nhdot_driveway_permit
+        label: NHDOT driveway permit
+        stage: before_decision
+        waivable: false
+        stateOrFederalPermit: true
+        requiredIf:
+          field: state_road
+          op: is_true
+      - key: board_study
+        label: Traffic or drainage study
+        stage: before_decision
+        waivable: false
+        help: Only when the board asks for one.
+        optional: true
+- id: nh.starter.pb_site_plan_amendment
+  version: 3
+  form:
+    key: spa-form
+    label: Site plan amendment or change of use application
+    fields:
+      - key: project_description
+        label: Project description
+        type: textarea
+        required: true
+      - key: applicant_name
+        label: Applicant name
+        type: text
+        required: true
+      - key: applicant_mailing_address
+        label: Applicant mailing address
+        type: textarea
+        required: true
+      - key: is_owner
+        label: Are you the property owner?
+        type: select
+        required: false
+        options:
+          - value: yes
+            label: Yes
+          - value: no
+            label: No
+      - key: owner_authorization
+        label: The owner has authorized this application
+        type: checkbox
+        required: false
+        showIf:
+          field: is_owner
+          op: not_equals
+          value: yes
+        requireIf:
+          field: is_owner
+          op: not_equals
+          value: yes
+      - key: prior_approval_reference
+        label: Prior approval reference
+        type: text
+        required: true
+      - key: proposed_use
+        label: Proposed use
+        type: text
+        required: true
+      - key: sealed_professionals
+        label: Names and addresses of every professional whose seal is on the plan
+        type: textarea
+        required: false
+      - key: easement_holders
+        label: Holders of conservation, preservation or agricultural easements on the land
+        type: textarea
+        required: false
+      - key: prior_zba_decisions
+        label: The project relies on earlier ZBA decisions
+        type: checkbox
+        required: false
+      - key: wetlands_work
+        label: The work is in or next to wetlands
+        type: checkbox
+        required: false
+      - key: near_water
+        label: The work is within 250 feet of a lake, pond or river
+        type: checkbox
+        required: false
+      - key: alteration_of_terrain
+        label: The project needs an NHDES Alteration of Terrain permit
+        type: checkbox
+        required: false
+      - key: state_road
+        label: The site has access on a state road
+        type: checkbox
+        required: false
+  feeSchedule:
+    key: spa-fees
+    lines:
+      - code: application
+        label: Application fee
+        due: at_intake
+        expr:
+          op: flat
+          cents: 7500
+      - code: notice_mail
+        label: Mailed notice to abutters
+        due: at_notice
+        expr:
+          op: per_unit
+          source:
+            kind: count_of
+            what: abutters_on_issued_list
+          centsPerUnit: 1000
+  conditionLibrary:
+    key: spa-conditions
+    conditions:
+      - code: CONDITIONS_MET
+        text: Conditions of approval completed
+        blocksIssuance: false
+  checklists: []
+  templates:
+    - key: spa-hearing-notice
+      label: Site plan amendment or change of use hearing notice
+      kind: hearing_notice
+      body: |-
+        {{town.name}}
+
+        {{notice.recipientName}}
+
+        {{notice.recipientAddress}}
+
+        Notice of {{hearing.kind}} to {{notice.recipientName}}.
+
+        The {{board.name}} will hold a {{hearing.kind}} on {{meeting.date}} at {{meeting.time}}, {{meeting.location}}, on {{application.typeLabel}} {{application.number}}, {{project.title}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}.
+
+        This notice is mailed to abutters and other parties entitled to notice, and is posted on the Town website and bulletin boards. The application is available for inspection at the town offices.
+    - key: spa-notice-of-decision
+      label: Site plan amendment or change of use notice of decision
+      kind: notice_of_decision
+      body: |-
+        {{town.name}}
+
+        Notice of decision of the {{board.name}} on {{application.typeLabel}} {{application.number}}, {{project.title}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}.
+
+        Decision: {{decision.outcome}}, voted {{decision.votedOn}}.
+
+        Findings of fact: {{decision.findings}}
+
+        {{decision.conditionsSection}}
+
+        {{decision.reasonsSection}}
+
+        {{decision.appealRights}}
+    - key: spa-decision-letter
+      label: Site plan amendment or change of use decision letter
+      kind: decision_letter
+      body: |-
+        {{town.name}}
+
+        Dear {{party.applicant.name}}:
+
+        On {{decision.votedOn}} the {{board.name}} voted on {{application.typeLabel}} {{application.number}} for {{parcel.siteAddress}}. The decision is: {{decision.outcome}}.
+
+        Findings of fact: {{decision.findings}}
+
+        {{decision.conditionsSection}}
+
+        {{decision.reasonsSection}}
+
+        {{decision.appealRights}}
+    - key: spa-decision
+      label: Site plan amendment or change of use decision notice letter
+      kind: letter
+      body: "{{town.name}} notice of decision on {{application.typeLabel}} {{application.number}}, {{project.title}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}. Conditions: {{conditions.list}}."
+  applicationType:
+    key: SPA
+    label: Site plan amendment or change of use
+    prefix: SPA
+    classification: nh.pb_site_plan
+    formKey: spa-form
+    feeScheduleKey: spa-fees
+    conditionLibraryKey: spa-conditions
+    checklistKeys: []
+    templateKeys: [spa-hearing-notice, spa-notice-of-decision, spa-decision-letter, spa-decision]
+    payTiming: at_intake
+    attestationText: I attest that the information in this application is true and complete, and that I am the owner of the property or the owner’s authorized agent.
+    bindings:
+      - nh.pb.filing_lead
+      - nh.pb.abutter_list_age
+      - nh.pb.completeness
+      - nh.pb.decision
+      - nh.pb.notice.mail
+      - nh.pb.des_500ft
+      - nh.ri.determination
+      - nh.ri.notice.certified
+      - nh.board.written_decision
+      - nh.board.decision_filing
+      - nh.ri.transmittal
+      - nh.appeal.pb_court
+      - nh.appeal.pb_court_after_zba
+      - nh.appeal.amendment_window
+      - nh.appeal.suspension
+    workflow:
+      substeps:
+        - state: submitted
+          key: filed
+          label: Filed
+        - state: submitted
+          key: acceptance_scheduled
+          label: Acceptance meeting set
+        - state: under_review
+          key: hearing
+          label: Hearing
+        - state: under_review
+          key: deliberation
+          label: Deliberation
+        - state: decided
+          key: conditions_precedent
+          label: Conditions precedent
+        - state: decided
+          key: certified_by_selectmen
+          label: Certified by the selectmen
+      closesOn: staff_closes
+    documents:
+      - key: plan
+        label: Plat or site plan
+        stage: to_file
+        waivable: false
+      - key: owner_authorization_letter
+        label: Owner authorization
+        stage: to_file
+        waivable: false
+        help: A signed letter from the owner allowing you to apply.
+        requiredIf:
+          field: is_owner
+          op: equals
+          value: no
+      - key: waiver_requests
+        label: Waiver requests
+        stage: to_file
+        waivable: false
+        help: If you ask the board to waive any regulation, upload the written request.
+        optional: true
+      - key: prior_zba_decisions
+        label: Prior ZBA decisions
+        stage: to_file
+        waivable: false
+        requiredIf:
+          field: prior_zba_decisions
+          op: is_true
+      - key: project_narrative
+        label: Project narrative
+        stage: to_file
+        waivable: false
+      - key: stormwater_plan
+        label: Stormwater and erosion control plan
+        stage: to_file
+        waivable: true
+      - key: lighting_plan
+        label: Lighting plan
+        stage: to_file
+        waivable: true
+      - key: landscaping_plan
+        label: Landscaping plan
+        stage: to_file
+        waivable: true
+      - key: alteration_of_terrain_permit
+        label: Alteration of Terrain permit
+        stage: before_decision
+        waivable: false
+        stateOrFederalPermit: true
+        requiredIf:
+          field: alteration_of_terrain
+          op: is_true
+      - key: wetlands_permit
+        label: Wetlands permit
+        stage: before_decision
+        waivable: false
+        stateOrFederalPermit: true
+        requiredIf:
+          field: wetlands_work
+          op: is_true
+      - key: shoreland_permit
+        label: Shoreland permit
+        stage: before_decision
+        waivable: false
+        stateOrFederalPermit: true
+        requiredIf:
+          field: near_water
+          op: is_true
+      - key: nhdot_driveway_permit
+        label: NHDOT driveway permit
+        stage: before_decision
+        waivable: false
+        stateOrFederalPermit: true
+        requiredIf:
+          field: state_road
+          op: is_true
+      - key: board_study
+        label: Traffic or drainage study
+        stage: before_decision
+        waivable: false
+        help: Only when the board asks for one.
+        optional: true
+- id: nh.starter.pb_subdivision
+  version: 3
+  form:
+    key: sub-form
+    label: Subdivision (major) application
+    fields:
+      - key: project_description
+        label: Project description
+        type: textarea
+        required: true
+      - key: applicant_name
+        label: Applicant name
+        type: text
+        required: true
+      - key: applicant_mailing_address
+        label: Applicant mailing address
+        type: textarea
+        required: true
+      - key: is_owner
+        label: Are you the property owner?
+        type: select
+        required: false
+        options:
+          - value: yes
+            label: Yes
+          - value: no
+            label: No
+      - key: owner_authorization
+        label: The owner has authorized this application
+        type: checkbox
+        required: false
+        showIf:
+          field: is_owner
+          op: not_equals
+          value: yes
+        requireIf:
+          field: is_owner
+          op: not_equals
+          value: yes
+      - key: lot_count
+        label: Number of lots
+        type: integer
+        required: true
+        validation:
+          min: 4
+      - key: sealed_professionals
+        label: Names and addresses of every professional whose seal is on the plan
+        type: textarea
+        required: false
+      - key: easement_holders
+        label: Holders of conservation, preservation or agricultural easements on the land
+        type: textarea
+        required: false
+      - key: prior_zba_decisions
+        label: The project relies on earlier ZBA decisions
+        type: checkbox
+        required: false
+      - key: wetlands_work
+        label: The work is in or next to wetlands
+        type: checkbox
+        required: false
+      - key: near_water
+        label: The work is within 250 feet of a lake, pond or river
+        type: checkbox
+        required: false
+      - key: alteration_of_terrain
+        label: The project needs an NHDES Alteration of Terrain permit
+        type: checkbox
+        required: false
+      - key: state_road
+        label: The site has access on a state road
+        type: checkbox
+        required: false
+      - key: lot_under_5_acres
+        label: Any proposed lot is smaller than 5 acres
+        type: checkbox
+        required: false
+  feeSchedule:
+    key: sub-fees
+    lines:
+      - code: application
+        label: Application fee
+        due: at_intake
+        expr:
+          op: sum
+          of:
+            - op: flat
+              cents: 20000
+            - op: per_unit
+              source:
+                kind: field
+                field: lot_count
+              centsPerUnit: 5000
+      - code: notice_mail
+        label: Mailed notice to abutters
+        due: at_notice
+        expr:
+          op: per_unit
+          source:
+            kind: count_of
+            what: abutters_on_issued_list
+          centsPerUnit: 1000
+  conditionLibrary:
+    key: sub-conditions
+    conditions:
+      - code: CONDITIONS_MET
+        text: Conditions of approval completed
+        blocksIssuance: false
+  checklists: []
+  templates:
+    - key: sub-hearing-notice
+      label: Subdivision (major) hearing notice
+      kind: hearing_notice
+      body: |-
+        {{town.name}}
+
+        {{notice.recipientName}}
+
+        {{notice.recipientAddress}}
+
+        Notice of {{hearing.kind}} to {{notice.recipientName}}.
+
+        The {{board.name}} will hold a {{hearing.kind}} on {{meeting.date}} at {{meeting.time}}, {{meeting.location}}, on {{application.typeLabel}} {{application.number}}, {{project.title}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}.
+
+        This notice is mailed to abutters and other parties entitled to notice, and is posted on the Town website and bulletin boards. The application is available for inspection at the town offices.
+    - key: sub-notice-of-decision
+      label: Subdivision (major) notice of decision
+      kind: notice_of_decision
+      body: |-
+        {{town.name}}
+
+        Notice of decision of the {{board.name}} on {{application.typeLabel}} {{application.number}}, {{project.title}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}.
+
+        Decision: {{decision.outcome}}, voted {{decision.votedOn}}.
+
+        Findings of fact: {{decision.findings}}
+
+        {{decision.conditionsSection}}
+
+        {{decision.reasonsSection}}
+
+        {{decision.appealRights}}
+    - key: sub-decision-letter
+      label: Subdivision (major) decision letter
+      kind: decision_letter
+      body: |-
+        {{town.name}}
+
+        Dear {{party.applicant.name}}:
+
+        On {{decision.votedOn}} the {{board.name}} voted on {{application.typeLabel}} {{application.number}} for {{parcel.siteAddress}}. The decision is: {{decision.outcome}}.
+
+        Findings of fact: {{decision.findings}}
+
+        {{decision.conditionsSection}}
+
+        {{decision.reasonsSection}}
+
+        {{decision.appealRights}}
+    - key: sub-decision
+      label: Subdivision (major) decision notice letter
+      kind: letter
+      body: "{{town.name}} notice of decision on {{application.typeLabel}} {{application.number}}, {{project.title}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}. Conditions: {{conditions.list}}."
+  applicationType:
+    key: SUB
+    label: Subdivision (major)
+    prefix: SUB
+    classification: nh.pb_subdivision
+    formKey: sub-form
+    feeScheduleKey: sub-fees
+    conditionLibraryKey: sub-conditions
+    checklistKeys: []
+    templateKeys: [sub-hearing-notice, sub-notice-of-decision, sub-decision-letter, sub-decision]
+    payTiming: at_intake
+    attestationText: I attest that the information in this application is true and complete, and that I am the owner of the property or the owner’s authorized agent.
+    bindings:
+      - nh.pb.filing_lead
+      - nh.pb.abutter_list_age
+      - nh.pb.completeness
+      - nh.pb.decision
+      - nh.pb.notice.mail
+      - nh.pb.des_500ft
+      - nh.ri.determination
+      - nh.ri.notice.certified
+      - nh.board.written_decision
+      - nh.board.decision_filing
+      - nh.ri.transmittal
+      - nh.appeal.pb_court
+      - nh.appeal.pb_court_after_zba
+      - nh.appeal.amendment_window
+      - nh.appeal.suspension
+    workflow:
+      substeps:
+        - state: submitted
+          key: filed
+          label: Filed
+        - state: submitted
+          key: acceptance_scheduled
+          label: Acceptance meeting set
+        - state: under_review
+          key: hearing
+          label: Hearing
+        - state: under_review
+          key: deliberation
+          label: Deliberation
+        - state: decided
+          key: conditions_precedent
+          label: Conditions precedent
+        - state: decided
+          key: certified_by_selectmen
+          label: Certified by the selectmen
+      closesOn: staff_closes
+    documents:
+      - key: plan
+        label: Plat or site plan
+        stage: to_file
+        waivable: false
+      - key: owner_authorization_letter
+        label: Owner authorization
+        stage: to_file
+        waivable: false
+        help: A signed letter from the owner allowing you to apply.
+        requiredIf:
+          field: is_owner
+          op: equals
+          value: no
+      - key: waiver_requests
+        label: Waiver requests
+        stage: to_file
+        waivable: false
+        help: If you ask the board to waive any regulation, upload the written request.
+        optional: true
+      - key: prior_zba_decisions
+        label: Prior ZBA decisions
+        stage: to_file
+        waivable: false
+        requiredIf:
+          field: prior_zba_decisions
+          op: is_true
+      - key: des_subdivision_approval
+        label: NHDES subdivision approval
+        stage: before_decision
+        waivable: false
+        stateOrFederalPermit: true
+        requiredIf:
+          field: lot_under_5_acres
+          op: is_true
+      - key: alteration_of_terrain_permit
+        label: Alteration of Terrain permit
+        stage: before_decision
+        waivable: false
+        stateOrFederalPermit: true
+        requiredIf:
+          field: alteration_of_terrain
+          op: is_true
+      - key: wetlands_permit
+        label: Wetlands permit
+        stage: before_decision
+        waivable: false
+        stateOrFederalPermit: true
+        requiredIf:
+          field: wetlands_work
+          op: is_true
+      - key: shoreland_permit
+        label: Shoreland permit
+        stage: before_decision
+        waivable: false
+        stateOrFederalPermit: true
+        requiredIf:
+          field: near_water
+          op: is_true
+      - key: nhdot_driveway_permit
+        label: NHDOT driveway permit
+        stage: before_decision
+        waivable: false
+        stateOrFederalPermit: true
+        requiredIf:
+          field: state_road
+          op: is_true
+      - key: board_study
+        label: Traffic or drainage study
+        stage: before_decision
+        waivable: false
+        help: Only when the board asks for one.
+        optional: true
+- id: nh.starter.pb_minor_subdivision
+  version: 3
+  form:
+    key: msub-form
+    label: Minor subdivision application
+    fields:
+      - key: project_description
+        label: Project description
+        type: textarea
+        required: true
+      - key: applicant_name
+        label: Applicant name
+        type: text
+        required: true
+      - key: applicant_mailing_address
+        label: Applicant mailing address
+        type: textarea
+        required: true
+      - key: is_owner
+        label: Are you the property owner?
+        type: select
+        required: false
+        options:
+          - value: yes
+            label: Yes
+          - value: no
+            label: No
+      - key: owner_authorization
+        label: The owner has authorized this application
+        type: checkbox
+        required: false
+        showIf:
+          field: is_owner
+          op: not_equals
+          value: yes
+        requireIf:
+          field: is_owner
+          op: not_equals
+          value: yes
+      - key: lot_count
+        label: Number of lots
+        type: integer
+        required: true
+        validation:
+          min: 1
+          max: 3
+      - key: sealed_professionals
+        label: Names and addresses of every professional whose seal is on the plan
+        type: textarea
+        required: false
+      - key: easement_holders
+        label: Holders of conservation, preservation or agricultural easements on the land
+        type: textarea
+        required: false
+      - key: prior_zba_decisions
+        label: The project relies on earlier ZBA decisions
+        type: checkbox
+        required: false
+      - key: wetlands_work
+        label: The work is in or next to wetlands
+        type: checkbox
+        required: false
+      - key: near_water
+        label: The work is within 250 feet of a lake, pond or river
+        type: checkbox
+        required: false
+      - key: alteration_of_terrain
+        label: The project needs an NHDES Alteration of Terrain permit
+        type: checkbox
+        required: false
+      - key: state_road
+        label: The site has access on a state road
+        type: checkbox
+        required: false
+      - key: lot_under_5_acres
+        label: Any proposed lot is smaller than 5 acres
+        type: checkbox
+        required: false
+  feeSchedule:
+    key: msub-fees
+    lines:
+      - code: application
+        label: Application fee
+        due: at_intake
+        expr:
+          op: sum
+          of:
+            - op: flat
+              cents: 10000
+            - op: per_unit
+              source:
+                kind: field
+                field: lot_count
+              centsPerUnit: 5000
+      - code: notice_mail
+        label: Mailed notice to abutters
+        due: at_notice
+        expr:
+          op: per_unit
+          source:
+            kind: count_of
+            what: abutters_on_issued_list
+          centsPerUnit: 1000
+  conditionLibrary:
+    key: msub-conditions
+    conditions:
+      - code: CONDITIONS_MET
+        text: Conditions of approval completed
+        blocksIssuance: false
+  checklists: []
+  templates:
+    - key: msub-hearing-notice
+      label: Minor subdivision hearing notice
+      kind: hearing_notice
+      body: |-
+        {{town.name}}
+
+        {{notice.recipientName}}
+
+        {{notice.recipientAddress}}
+
+        Notice of {{hearing.kind}} to {{notice.recipientName}}.
+
+        The {{board.name}} will hold a {{hearing.kind}} on {{meeting.date}} at {{meeting.time}}, {{meeting.location}}, on {{application.typeLabel}} {{application.number}}, {{project.title}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}.
+
+        This notice is mailed to abutters and other parties entitled to notice, and is posted on the Town website and bulletin boards. The application is available for inspection at the town offices.
+    - key: msub-notice-of-decision
+      label: Minor subdivision notice of decision
+      kind: notice_of_decision
+      body: |-
+        {{town.name}}
+
+        Notice of decision of the {{board.name}} on {{application.typeLabel}} {{application.number}}, {{project.title}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}.
+
+        Decision: {{decision.outcome}}, voted {{decision.votedOn}}.
+
+        Findings of fact: {{decision.findings}}
+
+        {{decision.conditionsSection}}
+
+        {{decision.reasonsSection}}
+
+        {{decision.appealRights}}
+    - key: msub-decision-letter
+      label: Minor subdivision decision letter
+      kind: decision_letter
+      body: |-
+        {{town.name}}
+
+        Dear {{party.applicant.name}}:
+
+        On {{decision.votedOn}} the {{board.name}} voted on {{application.typeLabel}} {{application.number}} for {{parcel.siteAddress}}. The decision is: {{decision.outcome}}.
+
+        Findings of fact: {{decision.findings}}
+
+        {{decision.conditionsSection}}
+
+        {{decision.reasonsSection}}
+
+        {{decision.appealRights}}
+    - key: msub-decision
+      label: Minor subdivision decision notice letter
+      kind: letter
+      body: "{{town.name}} notice of decision on {{application.typeLabel}} {{application.number}}, {{project.title}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}. Conditions: {{conditions.list}}."
+  applicationType:
+    key: MSUB
+    label: Minor subdivision
+    prefix: MSUB
+    classification: nh.pb_subdivision
+    formKey: msub-form
+    feeScheduleKey: msub-fees
+    conditionLibraryKey: msub-conditions
+    checklistKeys: []
+    templateKeys:
+      - msub-hearing-notice
+      - msub-notice-of-decision
+      - msub-decision-letter
+      - msub-decision
+    payTiming: at_intake
+    attestationText: I attest that the information in this application is true and complete, and that I am the owner of the property or the owner’s authorized agent.
+    bindings:
+      - nh.pb.filing_lead
+      - nh.pb.abutter_list_age
+      - nh.pb.completeness
+      - nh.pb.decision
+      - nh.pb.notice.mail
+      - nh.pb.des_500ft
+      - nh.ri.determination
+      - nh.ri.notice.certified
+      - nh.board.written_decision
+      - nh.board.decision_filing
+      - nh.ri.transmittal
+      - nh.appeal.pb_court
+      - nh.appeal.pb_court_after_zba
+      - nh.appeal.amendment_window
+      - nh.appeal.suspension
+    workflow:
+      substeps:
+        - state: submitted
+          key: filed
+          label: Filed
+        - state: submitted
+          key: acceptance_scheduled
+          label: Acceptance meeting set
+        - state: under_review
+          key: hearing
+          label: Hearing
+        - state: under_review
+          key: deliberation
+          label: Deliberation
+        - state: decided
+          key: conditions_precedent
+          label: Conditions precedent
+        - state: decided
+          key: certified_by_selectmen
+          label: Certified by the selectmen
+      closesOn: staff_closes
+    documents:
+      - key: plan
+        label: Plat or site plan
+        stage: to_file
+        waivable: false
+      - key: owner_authorization_letter
+        label: Owner authorization
+        stage: to_file
+        waivable: false
+        help: A signed letter from the owner allowing you to apply.
+        requiredIf:
+          field: is_owner
+          op: equals
+          value: no
+      - key: waiver_requests
+        label: Waiver requests
+        stage: to_file
+        waivable: false
+        help: If you ask the board to waive any regulation, upload the written request.
+        optional: true
+      - key: prior_zba_decisions
+        label: Prior ZBA decisions
+        stage: to_file
+        waivable: false
+        requiredIf:
+          field: prior_zba_decisions
+          op: is_true
+      - key: des_subdivision_approval
+        label: NHDES subdivision approval
+        stage: before_decision
+        waivable: false
+        stateOrFederalPermit: true
+        requiredIf:
+          field: lot_under_5_acres
+          op: is_true
+      - key: alteration_of_terrain_permit
+        label: Alteration of Terrain permit
+        stage: before_decision
+        waivable: false
+        stateOrFederalPermit: true
+        requiredIf:
+          field: alteration_of_terrain
+          op: is_true
+      - key: wetlands_permit
+        label: Wetlands permit
+        stage: before_decision
+        waivable: false
+        stateOrFederalPermit: true
+        requiredIf:
+          field: wetlands_work
+          op: is_true
+      - key: shoreland_permit
+        label: Shoreland permit
+        stage: before_decision
+        waivable: false
+        stateOrFederalPermit: true
+        requiredIf:
+          field: near_water
+          op: is_true
+      - key: nhdot_driveway_permit
+        label: NHDOT driveway permit
+        stage: before_decision
+        waivable: false
+        stateOrFederalPermit: true
+        requiredIf:
+          field: state_road
+          op: is_true
+      - key: board_study
+        label: Traffic or drainage study
+        stage: before_decision
+        waivable: false
+        help: Only when the board asks for one.
+        optional: true
+- id: nh.starter.pb_lot_line_adjustment
+  version: 3
+  form:
+    key: lla-form
+    label: Lot line adjustment application
+    fields:
+      - key: project_description
+        label: Project description
+        type: textarea
+        required: true
+      - key: applicant_name
+        label: Applicant name
+        type: text
+        required: true
+      - key: applicant_mailing_address
+        label: Applicant mailing address
+        type: textarea
+        required: true
+      - key: is_owner
+        label: Are you the property owner?
+        type: select
+        required: false
+        options:
+          - value: yes
+            label: Yes
+          - value: no
+            label: No
+      - key: owner_authorization
+        label: The owner has authorized this application
+        type: checkbox
+        required: false
+        showIf:
+          field: is_owner
+          op: not_equals
+          value: yes
+        requireIf:
+          field: is_owner
+          op: not_equals
+          value: yes
+      - key: area_transferred_sq_ft
+        label: Area transferred (square feet)
+        type: integer
+        required: true
+        validation:
+          min: 0
+      - key: sealed_professionals
+        label: Names and addresses of every professional whose seal is on the plan
+        type: textarea
+        required: false
+      - key: easement_holders
+        label: Holders of conservation, preservation or agricultural easements on the land
+        type: textarea
+        required: false
+      - key: prior_zba_decisions
+        label: The project relies on earlier ZBA decisions
+        type: checkbox
+        required: false
+      - key: wetlands_work
+        label: The work is in or next to wetlands
+        type: checkbox
+        required: false
+      - key: near_water
+        label: The work is within 250 feet of a lake, pond or river
+        type: checkbox
+        required: false
+      - key: alteration_of_terrain
+        label: The project needs an NHDES Alteration of Terrain permit
+        type: checkbox
+        required: false
+      - key: state_road
+        label: The site has access on a state road
+        type: checkbox
+        required: false
+  feeSchedule:
+    key: lla-fees
+    lines:
+      - code: application
+        label: Application fee
+        due: at_intake
+        expr:
+          op: flat
+          cents: 7500
+      - code: notice_mail
+        label: Mailed notice to abutters
+        due: at_notice
+        expr:
+          op: per_unit
+          source:
+            kind: count_of
+            what: abutters_on_issued_list
+          centsPerUnit: 1000
+  conditionLibrary:
+    key: lla-conditions
+    conditions:
+      - code: CONDITIONS_MET
+        text: Conditions of approval completed
+        blocksIssuance: false
+  checklists: []
+  templates:
+    - key: lla-hearing-notice
+      label: Lot line adjustment hearing notice
+      kind: hearing_notice
+      body: |-
+        {{town.name}}
+
+        {{notice.recipientName}}
+
+        {{notice.recipientAddress}}
+
+        Notice of {{hearing.kind}} to {{notice.recipientName}}.
+
+        The {{board.name}} will hold a {{hearing.kind}} on {{meeting.date}} at {{meeting.time}}, {{meeting.location}}, on {{application.typeLabel}} {{application.number}}, {{project.title}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}.
+
+        This notice is mailed to abutters and other parties entitled to notice, and is posted on the Town website and bulletin boards. The application is available for inspection at the town offices.
+    - key: lla-notice-of-decision
+      label: Lot line adjustment notice of decision
+      kind: notice_of_decision
+      body: |-
+        {{town.name}}
+
+        Notice of decision of the {{board.name}} on {{application.typeLabel}} {{application.number}}, {{project.title}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}.
+
+        Decision: {{decision.outcome}}, voted {{decision.votedOn}}.
+
+        Findings of fact: {{decision.findings}}
+
+        {{decision.conditionsSection}}
+
+        {{decision.reasonsSection}}
+
+        {{decision.appealRights}}
+    - key: lla-decision-letter
+      label: Lot line adjustment decision letter
+      kind: decision_letter
+      body: |-
+        {{town.name}}
+
+        Dear {{party.applicant.name}}:
+
+        On {{decision.votedOn}} the {{board.name}} voted on {{application.typeLabel}} {{application.number}} for {{parcel.siteAddress}}. The decision is: {{decision.outcome}}.
+
+        Findings of fact: {{decision.findings}}
+
+        {{decision.conditionsSection}}
+
+        {{decision.reasonsSection}}
+
+        {{decision.appealRights}}
+    - key: lla-decision
+      label: Lot line adjustment decision notice letter
+      kind: letter
+      body: "{{town.name}} notice of decision on {{application.typeLabel}} {{application.number}}, {{project.title}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}. Conditions: {{conditions.list}}."
+  applicationType:
+    key: LLA
+    label: Lot line adjustment
+    prefix: LLA
+    classification: nh.pb_subdivision
+    formKey: lla-form
+    feeScheduleKey: lla-fees
+    conditionLibraryKey: lla-conditions
+    checklistKeys: []
+    templateKeys: [lla-hearing-notice, lla-notice-of-decision, lla-decision-letter, lla-decision]
+    payTiming: at_intake
+    attestationText: I attest that the information in this application is true and complete, and that I am the owner of the property or the owner’s authorized agent.
+    bindings:
+      - nh.pb.filing_lead
+      - nh.pb.abutter_list_age
+      - nh.pb.completeness
+      - nh.pb.decision
+      - nh.pb.notice.mail
+      - nh.pb.des_500ft
+      - nh.ri.determination
+      - nh.ri.notice.certified
+      - nh.board.written_decision
+      - nh.board.decision_filing
+      - nh.ri.transmittal
+      - nh.appeal.pb_court
+      - nh.appeal.pb_court_after_zba
+      - nh.appeal.amendment_window
+      - nh.appeal.suspension
+    workflow:
+      substeps:
+        - state: submitted
+          key: filed
+          label: Filed
+        - state: submitted
+          key: acceptance_scheduled
+          label: Acceptance meeting set
+        - state: under_review
+          key: hearing
+          label: Hearing
+        - state: under_review
+          key: deliberation
+          label: Deliberation
+        - state: decided
+          key: conditions_precedent
+          label: Conditions precedent
+        - state: decided
+          key: certified_by_selectmen
+          label: Certified by the selectmen
+      closesOn: staff_closes
+    documents:
+      - key: plan
+        label: Plat or site plan
+        stage: to_file
+        waivable: false
+      - key: owner_authorization_letter
+        label: Owner authorization
+        stage: to_file
+        waivable: false
+        help: A signed letter from the owner allowing you to apply.
+        requiredIf:
+          field: is_owner
+          op: equals
+          value: no
+      - key: waiver_requests
+        label: Waiver requests
+        stage: to_file
+        waivable: false
+        help: If you ask the board to waive any regulation, upload the written request.
+        optional: true
+      - key: prior_zba_decisions
+        label: Prior ZBA decisions
+        stage: to_file
+        waivable: false
+        requiredIf:
+          field: prior_zba_decisions
+          op: is_true
+      - key: alteration_of_terrain_permit
+        label: Alteration of Terrain permit
+        stage: before_decision
+        waivable: false
+        stateOrFederalPermit: true
+        requiredIf:
+          field: alteration_of_terrain
+          op: is_true
+      - key: wetlands_permit
+        label: Wetlands permit
+        stage: before_decision
+        waivable: false
+        stateOrFederalPermit: true
+        requiredIf:
+          field: wetlands_work
+          op: is_true
+      - key: shoreland_permit
+        label: Shoreland permit
+        stage: before_decision
+        waivable: false
+        stateOrFederalPermit: true
+        requiredIf:
+          field: near_water
+          op: is_true
+      - key: nhdot_driveway_permit
+        label: NHDOT driveway permit
+        stage: before_decision
+        waivable: false
+        stateOrFederalPermit: true
+        requiredIf:
+          field: state_road
+          op: is_true
+      - key: board_study
+        label: Traffic or drainage study
+        stage: before_decision
+        waivable: false
+        help: Only when the board asks for one.
+        optional: true
+- id: nh.starter.pb_conditional_use
+  version: 3
+  form:
+    key: cup-form
+    label: Conditional use permit application
+    fields:
+      - key: project_description
+        label: Project description
+        type: textarea
+        required: true
+      - key: applicant_name
+        label: Applicant name
+        type: text
+        required: true
+      - key: applicant_mailing_address
+        label: Applicant mailing address
+        type: textarea
+        required: true
+      - key: is_owner
+        label: Are you the property owner?
+        type: select
+        required: false
+        options:
+          - value: yes
+            label: Yes
+          - value: no
+            label: No
+      - key: owner_authorization
+        label: The owner has authorized this application
+        type: checkbox
+        required: false
+        showIf:
+          field: is_owner
+          op: not_equals
+          value: yes
+        requireIf:
+          field: is_owner
+          op: not_equals
+          value: yes
+      - key: ordinance_section
+        label: Ordinance section
+        type: text
+        required: true
+  feeSchedule:
+    key: cup-fees
+    lines:
+      - code: application
+        label: Application fee
+        due: at_intake
+        expr:
+          op: flat
+          cents: 10000
+      - code: notice_mail
+        label: Mailed notice to abutters
+        due: at_notice
+        expr:
+          op: per_unit
+          source:
+            kind: count_of
+            what: abutters_on_issued_list
+          centsPerUnit: 1000
+  conditionLibrary:
+    key: cup-conditions
+    conditions:
+      - code: CONDITIONS_MET
+        text: Conditions of approval completed
+        blocksIssuance: false
+  checklists: []
+  templates:
+    - key: cup-hearing-notice
+      label: Conditional use permit hearing notice
+      kind: hearing_notice
+      body: |-
+        {{town.name}}
+
+        {{notice.recipientName}}
+
+        {{notice.recipientAddress}}
+
+        Notice of {{hearing.kind}} to {{notice.recipientName}}.
+
+        The {{board.name}} will hold a {{hearing.kind}} on {{meeting.date}} at {{meeting.time}}, {{meeting.location}}, on {{application.typeLabel}} {{application.number}}, {{project.title}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}.
+
+        This notice is mailed to abutters and other parties entitled to notice, and is posted on the Town website and bulletin boards. The application is available for inspection at the town offices.
+    - key: cup-notice-of-decision
+      label: Conditional use permit notice of decision
+      kind: notice_of_decision
+      body: |-
+        {{town.name}}
+
+        Notice of decision of the {{board.name}} on {{application.typeLabel}} {{application.number}}, {{project.title}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}.
+
+        Decision: {{decision.outcome}}, voted {{decision.votedOn}}.
+
+        Findings of fact: {{decision.findings}}
+
+        {{decision.conditionsSection}}
+
+        {{decision.reasonsSection}}
+
+        {{decision.appealRights}}
+    - key: cup-decision-letter
+      label: Conditional use permit decision letter
+      kind: decision_letter
+      body: |-
+        {{town.name}}
+
+        Dear {{party.applicant.name}}:
+
+        On {{decision.votedOn}} the {{board.name}} voted on {{application.typeLabel}} {{application.number}} for {{parcel.siteAddress}}. The decision is: {{decision.outcome}}.
+
+        Findings of fact: {{decision.findings}}
+
+        {{decision.conditionsSection}}
+
+        {{decision.reasonsSection}}
+
+        {{decision.appealRights}}
+    - key: cup-decision
+      label: Conditional use permit decision notice letter
+      kind: letter
+      body: "{{town.name}} notice of decision on {{application.typeLabel}} {{application.number}}, {{project.title}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}. Conditions: {{conditions.list}}."
+  applicationType:
+    key: CUP
+    label: Conditional use permit
+    prefix: CUP
+    classification: nh.pb_conditional_use
+    formKey: cup-form
+    feeScheduleKey: cup-fees
+    conditionLibraryKey: cup-conditions
+    checklistKeys: []
+    templateKeys: [cup-hearing-notice, cup-notice-of-decision, cup-decision-letter, cup-decision]
+    payTiming: at_intake
+    attestationText: I attest that the information in this application is true and complete, and that I am the owner of the property or the owner’s authorized agent.
+    bindings:
+      - nh.pb.filing_lead
+      - nh.pb.abutter_list_age
+      - nh.pb.completeness
+      - nh.pb.decision
+      - nh.pb.notice.mail
+      - nh.pb.des_500ft
+      - nh.ri.determination
+      - nh.ri.notice.certified
+      - nh.board.written_decision
+      - nh.board.decision_filing
+      - nh.ri.transmittal
+      - nh.appeal.pb_court
+      - nh.appeal.pb_court_after_zba
+      - nh.appeal.amendment_window
+      - nh.appeal.suspension
+    workflow:
+      substeps:
+        - state: submitted
+          key: filed
+          label: Filed
+        - state: submitted
+          key: acceptance_scheduled
+          label: Acceptance meeting set
+        - state: under_review
+          key: hearing
+          label: Hearing
+        - state: under_review
+          key: deliberation
+          label: Deliberation
+        - state: decided
+          key: conditions_precedent
+          label: Conditions precedent
+        - state: decided
+          key: certified_by_selectmen
+          label: Certified by the selectmen
+      closesOn: staff_closes
+    documents:
+      - key: project_narrative
+        label: Project narrative
+        stage: to_file
+        waivable: false
+      - key: site_sketch
+        label: Site sketch
+        stage: to_file
+        waivable: false
+- id: nh.starter.pb_design_review
+  version: 3
+  form:
+    key: dr-form
+    label: Design review application
+    fields:
+      - key: project_description
+        label: Project description
+        type: textarea
+        required: true
+      - key: applicant_name
+        label: Applicant name
+        type: text
+        required: true
+      - key: applicant_mailing_address
+        label: Applicant mailing address
+        type: textarea
+        required: true
+      - key: is_owner
+        label: Are you the property owner?
+        type: select
+        required: false
+        options:
+          - value: yes
+            label: Yes
+          - value: no
+            label: No
+      - key: owner_authorization
+        label: The owner has authorized this application
+        type: checkbox
+        required: false
+        showIf:
+          field: is_owner
+          op: not_equals
+          value: yes
+        requireIf:
+          field: is_owner
+          op: not_equals
+          value: yes
+      - key: questions_for_board
+        label: Questions for the board
+        type: textarea
+        required: false
+  feeSchedule:
+    key: dr-fees
+    lines:
+      - code: application
+        label: Application fee
+        due: at_intake
+        expr:
+          op: flat
+          cents: 5000
+      - code: notice_mail
+        label: Mailed notice to abutters
+        due: at_notice
+        expr:
+          op: per_unit
+          source:
+            kind: count_of
+            what: abutters_on_issued_list
+          centsPerUnit: 1000
+  conditionLibrary:
+    key: dr-conditions
+    conditions:
+      - code: CONDITIONS_MET
+        text: Conditions of approval completed
+        blocksIssuance: false
+  checklists: []
+  templates:
+    - key: dr-hearing-notice
+      label: Design review hearing notice
+      kind: hearing_notice
+      body: |-
+        {{town.name}}
+
+        {{notice.recipientName}}
+
+        {{notice.recipientAddress}}
+
+        Notice of {{hearing.kind}} to {{notice.recipientName}}.
+
+        The {{board.name}} will hold a {{hearing.kind}} on {{meeting.date}} at {{meeting.time}}, {{meeting.location}}, on {{application.typeLabel}} {{application.number}}, {{project.title}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}.
+
+        This notice is mailed to abutters and other parties entitled to notice, and is posted on the Town website and bulletin boards. The application is available for inspection at the town offices.
+    - key: dr-notice-of-decision
+      label: Design review notice of decision
+      kind: notice_of_decision
+      body: |-
+        {{town.name}}
+
+        Notice of decision of the {{board.name}} on {{application.typeLabel}} {{application.number}}, {{project.title}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}.
+
+        Decision: {{decision.outcome}}, voted {{decision.votedOn}}.
+
+        Findings of fact: {{decision.findings}}
+
+        {{decision.conditionsSection}}
+
+        {{decision.reasonsSection}}
+
+        {{decision.appealRights}}
+    - key: dr-decision-letter
+      label: Design review decision letter
+      kind: decision_letter
+      body: |-
+        {{town.name}}
+
+        Dear {{party.applicant.name}}:
+
+        On {{decision.votedOn}} the {{board.name}} voted on {{application.typeLabel}} {{application.number}} for {{parcel.siteAddress}}. The decision is: {{decision.outcome}}.
+
+        Findings of fact: {{decision.findings}}
+
+        {{decision.conditionsSection}}
+
+        {{decision.reasonsSection}}
+
+        {{decision.appealRights}}
+    - key: dr-decision
+      label: Design review decision notice letter
+      kind: letter
+      body: "{{town.name}} notice of decision on {{application.typeLabel}} {{application.number}}, {{project.title}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}. Conditions: {{conditions.list}}."
+  applicationType:
+    key: DR
+    label: Design review
+    prefix: DR
+    classification: nh.pb_design_review
+    formKey: dr-form
+    feeScheduleKey: dr-fees
+    conditionLibraryKey: dr-conditions
+    checklistKeys: []
+    templateKeys: [dr-hearing-notice, dr-notice-of-decision, dr-decision-letter, dr-decision]
+    payTiming: at_intake
+    attestationText: I attest that the information in this application is true and complete, and that I am the owner of the property or the owner’s authorized agent.
+    bindings: [nh.pb.notice.mail, nh.pb.des_500ft, nh.ri.determination, nh.ri.notice.certified]
+    workflow:
+      substeps:
+        - state: submitted
+          key: filed
+          label: Filed
+        - state: submitted
+          key: acceptance_scheduled
+          label: Acceptance meeting set
+        - state: under_review
+          key: hearing
+          label: Hearing
+        - state: under_review
+          key: deliberation
+          label: Deliberation
+        - state: decided
+          key: conditions_precedent
+          label: Conditions precedent
+        - state: decided
+          key: certified_by_selectmen
+          label: Certified by the selectmen
+      closesOn: staff_closes
+    documents:
+      - key: project_narrative
+        label: Project narrative
+        stage: to_file
+        waivable: false
+      - key: site_sketch
+        label: Site sketch
+        stage: to_file
+        waivable: false
+- id: nh.starter.pb_more_than_one_dwelling
+  version: 3
+  form:
+    key: mdl-form
+    label: More than one dwelling on a lot application
+    fields:
+      - key: project_description
+        label: Project description
+        type: textarea
+        required: true
+      - key: applicant_name
+        label: Applicant name
+        type: text
+        required: true
+      - key: applicant_mailing_address
+        label: Applicant mailing address
+        type: textarea
+        required: true
+      - key: is_owner
+        label: Are you the property owner?
+        type: select
+        required: false
+        options:
+          - value: yes
+            label: Yes
+          - value: no
+            label: No
+      - key: owner_authorization
+        label: The owner has authorized this application
+        type: checkbox
+        required: false
+        showIf:
+          field: is_owner
+          op: not_equals
+          value: yes
+        requireIf:
+          field: is_owner
+          op: not_equals
+          value: yes
+      - key: existing_dwelling_count
+        label: Dwellings on the lot now
+        type: integer
+        required: true
+        validation:
+          min: 0
+      - key: proposed_dwelling_count
+        label: Total dwellings on the lot if approved
+        type: integer
+        required: true
+        validation:
+          min: 2
+      - key: ordinance_section
+        label: Ordinance section
+        type: text
+        required: false
+      - key: septic_system
+        label: The building uses a septic system
+        type: checkbox
+        required: false
+      - key: sealed_professionals
+        label: Names and addresses of every professional whose seal is on a submitted plan
+        type: textarea
+        required: false
+  feeSchedule:
+    key: mdl-fees
+    lines:
+      - code: application
+        label: Application fee
+        due: at_intake
+        expr:
+          op: flat
+          cents: 10000
+      - code: notice_mail
+        label: Mailed notice to abutters
+        due: at_notice
+        expr:
+          op: per_unit
+          source:
+            kind: count_of
+            what: abutters_on_issued_list
+          centsPerUnit: 1000
+  conditionLibrary:
+    key: mdl-conditions
+    conditions:
+      - code: CONDITIONS_MET
+        text: Conditions of approval completed
+        blocksIssuance: false
+  checklists: []
+  templates:
+    - key: mdl-hearing-notice
+      label: More than one dwelling on a lot hearing notice
+      kind: hearing_notice
+      body: |-
+        {{town.name}}
+
+        {{notice.recipientName}}
+
+        {{notice.recipientAddress}}
+
+        Notice of {{hearing.kind}} to {{notice.recipientName}}.
+
+        The {{board.name}} will hold a {{hearing.kind}} on {{meeting.date}} at {{meeting.time}}, {{meeting.location}}, on {{application.typeLabel}} {{application.number}}, {{project.title}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}.
+
+        This notice is mailed to abutters and other parties entitled to notice, and is posted on the Town website and bulletin boards. The application is available for inspection at the town offices.
+    - key: mdl-notice-of-decision
+      label: More than one dwelling on a lot notice of decision
+      kind: notice_of_decision
+      body: |-
+        {{town.name}}
+
+        Notice of decision of the {{board.name}} on {{application.typeLabel}} {{application.number}}, {{project.title}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}.
+
+        Decision: {{decision.outcome}}, voted {{decision.votedOn}}.
+
+        Findings of fact: {{decision.findings}}
+
+        {{decision.conditionsSection}}
+
+        {{decision.reasonsSection}}
+
+        {{decision.appealRights}}
+    - key: mdl-decision-letter
+      label: More than one dwelling on a lot decision letter
+      kind: decision_letter
+      body: |-
+        {{town.name}}
+
+        Dear {{party.applicant.name}}:
+
+        On {{decision.votedOn}} the {{board.name}} voted on {{application.typeLabel}} {{application.number}} for {{parcel.siteAddress}}. The decision is: {{decision.outcome}}.
+
+        Findings of fact: {{decision.findings}}
+
+        {{decision.conditionsSection}}
+
+        {{decision.reasonsSection}}
+
+        {{decision.appealRights}}
+    - key: mdl-decision
+      label: More than one dwelling on a lot decision notice letter
+      kind: letter
+      body: "{{town.name}} notice of decision on {{application.typeLabel}} {{application.number}}, {{project.title}}, parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}. Conditions: {{conditions.list}}."
+  applicationType:
+    key: MDL
+    label: More than one dwelling on a lot
+    prefix: MDL
+    classification: nh.pb_conditional_use
+    formKey: mdl-form
+    feeScheduleKey: mdl-fees
+    conditionLibraryKey: mdl-conditions
+    checklistKeys: []
+    templateKeys: [mdl-hearing-notice, mdl-notice-of-decision, mdl-decision-letter, mdl-decision]
+    payTiming: at_intake
+    attestationText: I attest that the information in this application is true and complete, and that I am the owner of the property or the owner’s authorized agent.
+    bindings:
+      - nh.pb.filing_lead
+      - nh.pb.abutter_list_age
+      - nh.pb.completeness
+      - nh.pb.decision
+      - nh.pb.notice.mail
+      - nh.pb.des_500ft
+      - nh.ri.determination
+      - nh.ri.notice.certified
+      - nh.board.written_decision
+      - nh.board.decision_filing
+      - nh.ri.transmittal
+      - nh.appeal.pb_court
+      - nh.appeal.pb_court_after_zba
+      - nh.appeal.amendment_window
+      - nh.appeal.suspension
+    workflow:
+      substeps:
+        - state: submitted
+          key: filed
+          label: Filed
+        - state: submitted
+          key: acceptance_scheduled
+          label: Acceptance meeting set
+        - state: under_review
+          key: hearing
+          label: Hearing
+        - state: under_review
+          key: deliberation
+          label: Deliberation
+        - state: decided
+          key: conditions_precedent
+          label: Conditions precedent
+        - state: decided
+          key: certified_by_selectmen
+          label: Certified by the selectmen
+      closesOn: staff_closes
+    documents:
+      - key: owner_authorization_letter
+        label: Owner authorization
+        stage: to_file
+        waivable: false
+        help: A signed letter from the owner allowing you to apply.
+        requiredIf:
+          field: is_owner
+          op: equals
+          value: no
+      - key: plot_plan
+        label: Plot plan
+        stage: to_file
+        waivable: false
+        help: Show lot lines, buildings, setbacks, wetlands within 100 feet, and any shoreline.
+      - key: unit_density_calculation
+        label: Unit density calculation sheet
+        stage: to_file
+        waivable: false
+        help: List each lot with its soil type, slope, minimum lot size and the areas excluded, and the total allowable units.
+      - key: inspection_authority
+        label: Authority for inspection or examination of land
+        stage: to_file
+        waivable: false
+        help: Signed by each owner so board members and staff can visit the property.
+      - key: septic_design
+        label: State-approved, signed septic design
+        stage: before_decision
+        waivable: false
+        stateOrFederalPermit: true
+        requiredIf:
+          field: septic_system
+          op: is_true

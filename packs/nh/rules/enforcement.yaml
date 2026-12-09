@@ -1,0 +1,210 @@
+- kind: cease_and_desist
+  key: nh.enf.cd_zoning
+  version: 1
+  label: Cease and desist order for a land use violation
+  citation:
+    label: RSA 676:17-a
+    url: https://gc.nh.gov/rsa/html/LXIV/676/676-17-a.htm
+  contentFields:
+    - provisions
+    - facts
+    - inspectionDate
+    - correctiveAction
+    - correctiveDeadline
+    - motionNotice
+    - lienWarning
+  issuerMustBeDesignated: true
+  recipientRoles:
+    - record_owner
+    - owner_agent
+    - taxpayer
+    - occupying_tenant
+    - person_in_control
+    - mortgagee_of_record
+  ownerRoles: [record_owner, owner_agent]
+  personalServerRoles: [sheriff, deputy_sheriff, local_police_officer, constable]
+  ownerNotFoundFallback:
+    posting: true
+    publicationWeeks: 4
+  answerRuleKey: nh.enf.answer_zoning
+  courtFilingLeadDays: 5
+  judgmentAppealRuleKey: nh.enf.judgment_appeal_zoning
+  penaltyRuleKey: nh.enf.penalty_zoning
+  lifecycle: nh.zoning_order
+  overridePolicy:
+    policy: fixed
+- kind: cease_and_desist
+  key: nh.enf.cd_building
+  version: 1
+  label: Cease and desist order for a building code violation
+  citation:
+    label: RSA 155-A:8-b
+    url: https://gc.nh.gov/rsa/html/XII/155-A/155-A-8-b.htm
+  contentFields:
+    - provisions
+    - facts
+    - inspectionDate
+    - correctiveAction
+    - correctiveDeadline
+    - motionNotice
+    - lienWarning
+  issuerMustBeDesignated: true
+  recipientRoles:
+    - record_owner
+    - owner_agent
+    - taxpayer
+    - occupying_tenant
+    - person_in_control
+    - mortgagee_of_record
+  ownerRoles: [record_owner, owner_agent]
+  personalServerRoles: [sheriff, deputy_sheriff, local_police_officer, constable]
+  ownerNotFoundFallback:
+    posting: true
+    publicationWeeks: 4
+  answerRuleKey: nh.enf.answer_building
+  courtFilingLeadDays: 5
+  judgmentAppealRuleKey: nh.enf.judgment_appeal_building
+  penaltyRuleKey: nh.enf.penalty_building
+  lifecycle: nh.building_order
+  overridePolicy:
+    policy: fixed
+- kind: clock
+  key: nh.enf.answer_zoning
+  version: 1
+  label: Answer to a cease and desist order
+  citation:
+    label: RSA 676:17-a V
+    url: https://gc.nh.gov/rsa/html/LXIV/676/676-17-a.htm
+  clockType: filing_window
+  whose: third_party
+  startEvent: order_served
+  length:
+    unit: days
+    value: 20
+  direction: after
+  consequence:
+    kind: enforcement_step_opens
+    text: If no answer is served, the enforcement official may move the district court to enforce the order.
+  extension:
+    allowed: false
+    note: The statute provides no extension.
+  waivable: false
+  overridePolicy:
+    policy: fixed
+- kind: clock
+  key: nh.enf.answer_building
+  version: 1
+  label: Answer to a cease and desist order
+  citation:
+    label: RSA 155-A:8-b V
+    url: https://gc.nh.gov/rsa/html/XII/155-A/155-A-8-b.htm
+  clockType: filing_window
+  whose: third_party
+  startEvent: order_served
+  length:
+    unit: days
+    value: 20
+  direction: after
+  consequence:
+    kind: enforcement_step_opens
+    text: If no answer is served, the enforcement official may move the district court to enforce the order.
+  extension:
+    allowed: false
+    note: The statute provides no extension.
+  waivable: false
+  overridePolicy:
+    policy: fixed
+- kind: clock
+  key: nh.enf.judgment_appeal_zoning
+  version: 1
+  label: Appeal of a district court enforcement judgment
+  citation:
+    label: RSA 676:17-a X
+    url: https://gc.nh.gov/rsa/html/LXIV/676/676-17-a.htm
+  clockType: filing_window
+  whose: third_party
+  startEvent: judgment_entered
+  length:
+    unit: days
+    value: 15
+  direction: after
+  consequence:
+    kind: enforcement_step_opens
+    text: A party aggrieved by the judgment may appeal to the superior court within 15 days after it is rendered.
+  extension:
+    allowed: false
+    note: The statute provides no extension.
+  waivable: false
+  overridePolicy:
+    policy: fixed
+- kind: clock
+  key: nh.enf.judgment_appeal_building
+  version: 1
+  label: Appeal of a district court enforcement judgment
+  citation:
+    label: RSA 155-A:8-b X
+    url: https://gc.nh.gov/rsa/html/XII/155-A/155-A-8-b.htm
+  clockType: filing_window
+  whose: third_party
+  startEvent: judgment_entered
+  length:
+    unit: days
+    value: 15
+  direction: after
+  consequence:
+    kind: enforcement_step_opens
+    text: A party aggrieved by the judgment may appeal to the superior court within 15 days after it is rendered.
+  extension:
+    allowed: false
+    note: The statute provides no extension.
+  waivable: false
+  overridePolicy:
+    policy: fixed
+- kind: civil_penalty
+  key: nh.enf.penalty_zoning
+  version: 1
+  label: Civil penalty for a land use violation
+  citation:
+    label: RSA 676:17 I
+    url: https://gc.nh.gov/rsa/html/LXIV/676/676-17.htm
+  model: fixed_daily
+  firstOffenseCentsPerDay: 27500
+  subsequentCentsPerDay: 55000
+  accrual: after_earlier_of_conviction_or_written_notice
+  imposedBy: court
+  overridePolicy:
+    policy: fixed
+- kind: civil_penalty
+  key: nh.enf.penalty_building
+  version: 1
+  label: Civil penalty for a building code violation
+  citation:
+    label: RSA 155-A:8-a
+    url: https://gc.nh.gov/rsa/html/XII/155-A/155-A-8-a.htm
+  model: fixed_daily
+  firstOffenseCentsPerDay: 27500
+  subsequentCentsPerDay: 55000
+  accrual: after_earlier_of_conviction_or_written_notice
+  imposedBy: court
+  overridePolicy:
+    policy: fixed
+- kind: effect
+  key: nh.appeal.enforcement_stay
+  version: 1
+  label: Enforcement stayed by appeal (RSA 676:6)
+  citation:
+    label: RSA 676:6
+    url: https://gc.nh.gov/rsa/html/LXIV/676/676-6.htm
+  effect: stay_enforcement_on_appeal
+  overridePolicy:
+    policy: fixed
+- kind: effect
+  key: nh.appeal.building_enforcement_stay
+  version: 1
+  label: Building code enforcement stayed by appeal (RSA 155-A:3-d XXV)
+  citation:
+    label: RSA 155-A:3-d XXV
+    url: https://gc.nh.gov/rsa/html/XII/155-A/155-A-3-d.htm
+  effect: stay_enforcement_on_appeal
+  overridePolicy:
+    policy: fixed

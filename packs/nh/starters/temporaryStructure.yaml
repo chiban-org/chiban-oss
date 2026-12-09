@@ -1,0 +1,74 @@
+- id: nh.starter.temporary_structure
+  version: 2
+  form:
+    key: ts-form
+    label: Temporary structure permit application
+    fields:
+      - key: description
+        label: Description
+        type: textarea
+        required: true
+      - key: structure_kind
+        label: Kind of structure
+        type: text
+        required: true
+      - key: footprint_sq_ft
+        label: Footprint (sq ft)
+        type: decimal
+        required: false
+      - key: is_tent
+        label: The structure is a tent
+        type: checkbox
+        required: false
+  feeSchedule:
+    key: ts-fees
+    lines:
+      - code: ts
+        label: Temporary structure permit fee
+        due: at_approval
+        expr:
+          op: flat
+          cents: 3000
+  conditionLibrary:
+    key: ts-conditions
+    conditions:
+      - code: CONFIRMED
+        text: Removal date acknowledged
+        blocksIssuance: true
+  checklists: []
+  templates:
+    - key: ts-permit
+      label: Temporary structure permit
+      kind: permit
+      body: "{{town.name}} Temporary structure permit {{application.number}}. Parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}. Issued {{application.issuedOn}}, remove by {{application.expiresOn}}. Conditions: {{conditions.list}}. Fees: {{fees.totalFormatted}}."
+  applicationType:
+    key: TS
+    label: Temporary structure permit
+    prefix: TS
+    classification: nh.local_zoning_permit
+    formKey: ts-form
+    feeScheduleKey: ts-fees
+    conditionLibraryKey: ts-conditions
+    checklistKeys: []
+    templateKeys: [ts-permit]
+    payTiming: at_approval
+    attestationText: I attest that the information in this application is true and complete, and that I am the owner of the property or the owner’s authorized agent.
+    bindings: [town.temporary.validity, town.temporary.expiration]
+    workflow:
+      switches:
+        nh.direct_issue: false
+      substeps: []
+      closesOn: expiration
+    documents:
+      - key: structure_site_sketch
+        label: Site sketch
+        stage: to_file
+        waivable: false
+      - key: flameproofing_certificate
+        label: Flameproofing certificate
+        stage: to_file
+        waivable: false
+        help: Tents need a flameproofing certificate (RSA 155:20).
+        requiredIf:
+          field: is_tent
+          op: is_true

@@ -1,0 +1,118 @@
+- id: nh.starter.voluntary_merger
+  version: 1
+  form:
+    key: vmg-form
+    label: Voluntary merger of lots application
+    fields:
+      - key: description
+        label: Description
+        type: textarea
+        required: true
+      - key: lots_to_merge
+        label: Lots to merge (map and lot number of each)
+        type: textarea
+        required: true
+      - key: deed_references
+        label: Deed dates and registry book and page for each lot
+        type: textarea
+        required: true
+      - key: contiguous_same_ownership
+        label: The lots are contiguous and held in the same ownership
+        type: checkbox
+        required: false
+      - key: no_pending_applications
+        label: No application on any of the lots is pending before the town
+        type: checkbox
+        required: false
+      - key: no_ordinance_violation
+        label: The merger will not violate any ordinance or regulation
+        type: checkbox
+        required: false
+      - key: consent_to_merge_and_record
+        label: Every owner consents to the merger and to recording the notice
+        type: checkbox
+        required: false
+      - key: has_mortgage
+        label: A mortgage or lien applies to one or more of the lots
+        type: checkbox
+        required: false
+      - key: lienholders
+        label: Mortgage holders and lienholders, with mailing address and the lot each holds
+        type: textarea
+        required: false
+        requireIf:
+          field: has_mortgage
+          op: is_true
+        showIf:
+          field: has_mortgage
+          op: is_true
+      - key: additional_information
+        label: Additional information
+        type: textarea
+        required: false
+  feeSchedule:
+    key: vmg-fees
+    lines:
+      - code: vmg
+        label: Voluntary merger of lots fee
+        due: at_intake
+        expr:
+          op: flat
+          cents: 5000
+  conditionLibrary:
+    key: vmg-conditions
+    conditions:
+      - code: CONFIRMED
+        text: Mortgage holder consents received, or no mortgage on any lot
+        blocksIssuance: true
+  checklists: []
+  templates:
+    - key: vmg-permit
+      label: Voluntary merger of lots
+      kind: permit
+      body: "{{town.name}} Voluntary merger of lots {{application.number}}. Parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}. Approved {{application.issuedOn}}. The notice of merger is to be recorded at the registry of deeds and a copy mailed to the assessing officials. Conditions: {{conditions.list}}. Fees: {{fees.totalFormatted}}."
+  applicationType:
+    key: VMG
+    label: Voluntary merger of lots
+    prefix: VMG
+    classification: nh.local_permit_other
+    formKey: vmg-form
+    feeScheduleKey: vmg-fees
+    conditionLibraryKey: vmg-conditions
+    checklistKeys: []
+    templateKeys: [vmg-permit]
+    payTiming: at_intake
+    attestationText: I attest that the information in this application is true and complete, and that I am the owner of the property or the owner’s authorized agent.
+    bindings: []
+    workflow:
+      switches:
+        nh.direct_issue: false
+      substeps: []
+      closesOn: staff_closes
+    documents:
+      - key: deeds
+        label: Deeds for each lot
+        stage: to_file
+        waivable: false
+        help: The recorded deeds that show how the owners hold title to each lot.
+      - key: merger_notice
+        label: Signed notice of merger
+        stage: to_file
+        waivable: false
+        help: Signed by every owner, with the signatures acknowledged before a notary or justice of the peace.
+      - key: mortgage_holder_notice
+        label: Written notice to each mortgage holder
+        stage: to_file
+        waivable: false
+        help: Give this notice when you submit the application.
+        requiredIf:
+          field: has_mortgage
+          op: is_true
+      - key: mortgage_holder_consents
+        label: Written consent of each mortgage holder
+        stage: before_decision
+        waivable: false
+        help: Recorded with the notice of merger.
+        requiredIf:
+          field: has_mortgage
+          op: is_true

@@ -1,0 +1,83 @@
+- id: nh.starter.sign
+  version: 2
+  form:
+    key: sg-form
+    label: Sign permit application
+    fields:
+      - key: description
+        label: Description
+        type: textarea
+        required: true
+      - key: sign_area_sq_ft
+        label: Sign area (sq ft)
+        type: decimal
+        required: true
+      - key: illuminated
+        label: Illuminated
+        type: checkbox
+        required: false
+      - key: is_owner
+        label: Are you the property owner?
+        type: select
+        required: false
+        options:
+          - value: yes
+            label: Yes
+          - value: no
+            label: No
+  feeSchedule:
+    key: sg-fees
+    lines:
+      - code: sg
+        label: Sign permit fee
+        due: at_approval
+        expr:
+          op: flat
+          cents: 2500
+  conditionLibrary:
+    key: sg-conditions
+    conditions:
+      - code: CONFIRMED
+        text: Sign size and setback meet the zoning ordinance
+        blocksIssuance: true
+  checklists: []
+  templates:
+    - key: sg-permit
+      label: Sign permit
+      kind: permit
+      body: "{{town.name}} Sign permit {{application.number}}. Parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}. Issued {{application.issuedOn}}. Conditions: {{conditions.list}}. Fees: {{fees.totalFormatted}}."
+  applicationType:
+    key: SG
+    label: Sign permit
+    prefix: SG
+    classification: nh.local_zoning_permit
+    formKey: sg-form
+    feeScheduleKey: sg-fees
+    conditionLibraryKey: sg-conditions
+    checklistKeys: []
+    templateKeys: [sg-permit]
+    payTiming: at_approval
+    attestationText: I attest that the information in this application is true and complete, and that I am the owner of the property or the owner’s authorized agent.
+    bindings: []
+    workflow:
+      switches:
+        nh.direct_issue: false
+      substeps: []
+      closesOn: issuance
+    documents:
+      - key: sign_drawing
+        label: Scaled drawing of the sign
+        stage: to_file
+        waivable: false
+      - key: sign_site_sketch
+        label: Site sketch with setbacks
+        stage: to_file
+        waivable: false
+      - key: landowner_permission
+        label: Landowner permission
+        stage: to_file
+        waivable: false
+        requiredIf:
+          field: is_owner
+          op: equals
+          value: no

@@ -1,0 +1,101 @@
+- kind: notice_requirement
+  version: 1
+  stage: before_hearing
+  overridePolicy:
+    policy: fixed
+  key: nh.pb.notice_req.mail
+  label: Planning Board mailed notice to the parties
+  channel: verified_mail
+  recipients:
+    roles:
+      - applicant
+      - abutter_owner
+      - condo_association_officer
+      - mhp_owner
+      - mhp_tenant
+      - restriction_holder
+      - sealed_professional
+  leadRuleKey: nh.pb.notice.mail
+  citation:
+    label: RSA 676:4 I(d)(1)
+    url: https://gc.nh.gov/rsa/html/LXIV/676/676-4.htm
+- kind: notice_requirement
+  version: 1
+  stage: before_hearing
+  overridePolicy:
+    policy: fixed
+  key: nh.pb.notice_req.des
+  label: Planning Board notice to NH DES
+  channel: first_class_mail
+  recipients:
+    roles: [nh_des]
+  leadRuleKey: nh.pb.notice.mail
+  onlyWhen: nh.des_proximity
+  citation:
+    label: RSA 676:4 I(d)(2)
+    url: https://gc.nh.gov/rsa/html/LXIV/676/676-4.htm
+- kind: notice_requirement
+  version: 1
+  stage: before_hearing
+  overridePolicy:
+    policy: delegated_choice
+    default: 0
+  key: nh.pb.notice_req.public
+  label: Planning Board public notice
+  channel:
+    townChoice: [public_posting, newspaper]
+  recipients:
+    public: true
+  leadRuleKey: nh.pb.notice.mail
+  citation:
+    label: RSA 676:4 I(d)(1)
+    url: https://gc.nh.gov/rsa/html/LXIV/676/676-4.htm
+- kind: notice_requirement
+  version: 1
+  stage: before_hearing
+  overridePolicy:
+    policy: fixed
+  key: nh.zba.notice_req.mail
+  label: ZBA mailed notice to the parties
+  channel: verified_mail
+  recipients:
+    roles:
+      - applicant
+      - abutter_owner
+      - condo_association_officer
+      - mhp_owner
+      - mhp_tenant
+      - restriction_holder
+  leadRuleKey: nh.zba.notice.mail
+  citation:
+    label: RSA 676:7 I(a)
+    url: https://gc.nh.gov/rsa/html/LXIV/676/676-7.htm
+- kind: notice_requirement
+  version: 1
+  stage: before_hearing
+  overridePolicy:
+    policy: fixed
+  key: nh.zba.notice_req.newspaper
+  label: ZBA published notice
+  channel: newspaper
+  recipients:
+    public: true
+  leadRuleKey: nh.zba.notice.newspaper
+  citation:
+    label: RSA 676:7 I(b)
+    url: https://gc.nh.gov/rsa/html/LXIV/676/676-7.htm
+- kind: notice_requirement
+  version: 1
+  stage: before_hearing
+  overridePolicy:
+    policy: fixed
+  key: nh.ri.notice_req.certified
+  label: Regional impact certified notice
+  channel: certified_mail
+  recipients:
+    roles: [regional_planning_commission, affected_municipality]
+  leadRuleKey: nh.ri.notice.certified
+  onlyWhen: nh.regional_impact
+  citation:
+    label: RSA 36:57 III
+    url: https://gc.nh.gov/rsa/html/III/36/36-57.htm

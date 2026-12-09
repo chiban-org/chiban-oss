@@ -1,0 +1,14 @@
+- key: nh.appeal_suspension
+  label: Suspended by appeal (RSA 676:6)
+  statusLabel: Suspended by appeal (RSA 676:6)
+  portalStatusLabel: Suspended by appeal (RSA 676:6)
+  pausesClockGroups: [nh.exercise]
+  onPlace:
+    - type: cancel_open_inspections
+      reason: permit_suspended
+  onRelease:
+    - type: restore_review_period
+  admitsAppeals: false
+  citation:
+    label: RSA 676:6
+    url: https://gc.nh.gov/rsa/html/LXIV/676/676-6.htm

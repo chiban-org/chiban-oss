@@ -1,0 +1,107 @@
+- id: nh.starter.temporary_use
+  version: 1
+  form:
+    key: tup-form
+    label: Temporary use permit application
+    fields:
+      - key: description
+        label: Description
+        type: textarea
+        required: true
+      - key: use_description
+        label: The temporary use
+        type: text
+        required: true
+      - key: start_date
+        label: First day
+        type: date
+        required: true
+      - key: end_date
+        label: Last day
+        type: date
+        required: true
+      - key: hours
+        label: Hours each day
+        type: text
+        required: true
+      - key: lot_location
+        label: Where on the lot
+        type: text
+        required: true
+      - key: expected_attendance
+        label: Expected attendance at one time
+        type: integer
+        required: true
+        validation:
+          min: 1
+      - key: parking
+        label: Parking arrangements
+        type: textarea
+        required: true
+      - key: sanitation
+        label: Sanitation arrangements
+        type: textarea
+        required: true
+      - key: is_owner
+        label: Are you the property owner?
+        type: select
+        required: false
+        options:
+          - value: yes
+            label: Yes
+          - value: no
+            label: No
+  feeSchedule:
+    key: tup-fees
+    lines:
+      - code: tup
+        label: Temporary use permit fee
+        due: at_approval
+        expr:
+          op: flat
+          cents: 2500
+  conditionLibrary:
+    key: tup-conditions
+    conditions:
+      - code: CONFIRMED
+        text: Dates, hours and setup confirmed on site
+        blocksIssuance: true
+  checklists: []
+  templates:
+    - key: tup-permit
+      label: Temporary use permit
+      kind: permit
+      body: "{{town.name}} Temporary use permit {{application.number}}. Parcel {{parcel.displayId}}, {{parcel.siteAddress}}. Applicant {{party.applicant.name}}. Issued {{application.issuedOn}}. Conditions: {{conditions.list}}. Fees: {{fees.totalFormatted}}."
+  applicationType:
+    key: TUP
+    label: Temporary use permit
+    prefix: TUP
+    classification: nh.local_zoning_permit
+    formKey: tup-form
+    feeScheduleKey: tup-fees
+    conditionLibraryKey: tup-conditions
+    checklistKeys: []
+    templateKeys: [tup-permit]
+    payTiming: at_approval
+    attestationText: I attest that the information in this application is true and complete, and that I am the owner of the property or the owner’s authorized agent.
+    bindings: []
+    workflow:
+      switches:
+        nh.direct_issue: false
+      substeps: []
+      closesOn: issuance
+    documents:
+      - key: tup_setup_sketch
+        label: Sketch of the setup
+        stage: to_file
+        waivable: false
+        help: Show the lot, the area used, parking, and any tents, stands or restrooms.
+      - key: property_owner_consent
+        label: Property owner consent
+        stage: to_file
+        waivable: false
+        help: A signed letter from the owner of the lot.
+        requiredIf:
+          field: is_owner
+          op: equals
+          value: no

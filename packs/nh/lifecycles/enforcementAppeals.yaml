@@ -1,0 +1,286 @@
+- key: nh.order_appeal
+  version: 1
+  label: Appeal of a cease and desist order
+  caseKind: appeal
+  initial: lodged
+  states:
+    - key: lodged
+      label: Lodged
+      category: intake
+    - key: filed
+      label: Filed
+      category: open
+    - key: upheld
+      label: Upheld
+      category: closed_approved
+      terminal: true
+    - key: modified
+      label: Modified
+      category: closed_approved
+      terminal: true
+    - key: annulled
+      label: Annulled
+      category: closed_other
+      terminal: true
+    - key: withdrawn
+      label: Withdrawn
+      category: closed_other
+      terminal: true
+  transitions:
+    - key: file
+      label: File the appeal
+      from: lodged
+      to: filed
+      action:
+        type: staff_action
+      actors: [official]
+    - key: decide
+      label: Decide the appeal
+      from: filed
+      to:
+        upheld: upheld
+        modified: modified
+      action:
+        type: staff_action
+        outcomes: [upheld, modified]
+      actors: [official]
+      purpose: uphold
+    - key: decide_annulled
+      label: Annul on appeal
+      from: filed
+      to: annulled
+      action:
+        type: staff_action
+        outcomes: [annulled]
+      actors: [official]
+      purpose: overturn
+      citation:
+        label: RSA 676:6
+        url: https://gc.nh.gov/rsa/html/LXIV/676/676-6.htm
+      effects:
+        - type: move_parent
+          link: nh.order_appeal_of
+          transition: annul
+          ifAvailable: true
+        - type: move_parent
+          link: nh.order_appeal_of
+          transition: annul_terminal
+          ifAvailable: true
+    - key: withdraw
+      label: Withdraw
+      from: filed
+      to: withdrawn
+      purpose: withdraw
+      action:
+        type: staff_action
+      actors: [official]
+- key: nh.notice_appeal
+  version: 1
+  label: Appeal of a notice of violation
+  caseKind: appeal
+  initial: lodged
+  states:
+    - key: lodged
+      label: Lodged
+      category: intake
+    - key: filed
+      label: Filed
+      category: open
+    - key: upheld
+      label: Upheld
+      category: closed_approved
+      terminal: true
+    - key: modified
+      label: Modified
+      category: closed_approved
+      terminal: true
+    - key: annulled
+      label: Annulled
+      category: closed_other
+      terminal: true
+    - key: withdrawn
+      label: Withdrawn
+      category: closed_other
+      terminal: true
+  transitions:
+    - key: file
+      label: File the appeal
+      from: lodged
+      to: filed
+      action:
+        type: staff_action
+      actors: [official]
+    - key: decide
+      label: Decide the appeal
+      from: filed
+      to:
+        upheld: upheld
+        modified: modified
+      action:
+        type: staff_action
+        outcomes: [upheld, modified]
+      actors: [official]
+      purpose: uphold
+    - key: decide_annulled
+      label: Annul on appeal
+      from: filed
+      to: annulled
+      action:
+        type: staff_action
+        outcomes: [annulled]
+      actors: [official]
+      purpose: overturn
+      citation:
+        label: RSA 676:6
+        url: https://gc.nh.gov/rsa/html/LXIV/676/676-6.htm
+    - key: withdraw
+      label: Withdraw
+      from: filed
+      to: withdrawn
+      purpose: withdraw
+      action:
+        type: staff_action
+      actors: [official]
+- key: nh.building_order_appeal
+  version: 1
+  label: Building code appeal of a cease and desist order
+  caseKind: appeal
+  initial: lodged
+  states:
+    - key: lodged
+      label: Lodged
+      category: intake
+    - key: filed
+      label: Filed
+      category: open
+    - key: upheld
+      label: Upheld
+      category: closed_approved
+      terminal: true
+    - key: modified
+      label: Modified
+      category: closed_approved
+      terminal: true
+    - key: annulled
+      label: Annulled
+      category: closed_other
+      terminal: true
+    - key: withdrawn
+      label: Withdrawn
+      category: closed_other
+      terminal: true
+  transitions:
+    - key: file
+      label: File the appeal
+      from: lodged
+      to: filed
+      action:
+        type: staff_action
+      actors: [official]
+    - key: decide
+      label: Decide the appeal
+      from: filed
+      to:
+        upheld: upheld
+        modified: modified
+      action:
+        type: staff_action
+        outcomes: [upheld, modified]
+      actors: [official]
+      purpose: uphold
+    - key: decide_annulled
+      label: Annul on appeal
+      from: filed
+      to: annulled
+      action:
+        type: staff_action
+        outcomes: [annulled]
+      actors: [official]
+      purpose: overturn
+      citation:
+        label: RSA 155-A:3-d XXV
+        url: https://gc.nh.gov/rsa/html/XII/155-A/155-A-3-d.htm
+      effects:
+        - type: move_parent
+          link: nh.order_appeal_of
+          transition: annul
+          ifAvailable: true
+        - type: move_parent
+          link: nh.order_appeal_of
+          transition: annul_terminal
+          ifAvailable: true
+    - key: withdraw
+      label: Withdraw
+      from: filed
+      to: withdrawn
+      purpose: withdraw
+      action:
+        type: staff_action
+      actors: [official]
+- key: nh.building_notice_appeal
+  version: 1
+  label: Building code appeal of a notice of violation
+  caseKind: appeal
+  initial: lodged
+  states:
+    - key: lodged
+      label: Lodged
+      category: intake
+    - key: filed
+      label: Filed
+      category: open
+    - key: upheld
+      label: Upheld
+      category: closed_approved
+      terminal: true
+    - key: modified
+      label: Modified
+      category: closed_approved
+      terminal: true
+    - key: annulled
+      label: Annulled
+      category: closed_other
+      terminal: true
+    - key: withdrawn
+      label: Withdrawn
+      category: closed_other
+      terminal: true
+  transitions:
+    - key: file
+      label: File the appeal
+      from: lodged
+      to: filed
+      action:
+        type: staff_action
+      actors: [official]
+    - key: decide
+      label: Decide the appeal
+      from: filed
+      to:
+        upheld: upheld
+        modified: modified
+      action:
+        type: staff_action
+        outcomes: [upheld, modified]
+      actors: [official]
+      purpose: uphold
+    - key: decide_annulled
+      label: Annul on appeal
+      from: filed
+      to: annulled
+      action:
+        type: staff_action
+        outcomes: [annulled]
+      actors: [official]
+      purpose: overturn
+      citation:
+        label: RSA 155-A:3-d XXV
+        url: https://gc.nh.gov/rsa/html/XII/155-A/155-A-3-d.htm
+    - key: withdraw
+      label: Withdraw
+      from: filed
+      to: withdrawn
+      purpose: withdraw
+      action:
+        type: staff_action
+      actors: [official]

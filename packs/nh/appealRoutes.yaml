@@ -1,0 +1,174 @@
+- key: nh.admin_to_zba
+  label: RSA 676:5 I
+  from:
+    node: administrative_decision
+  lifecycle: nh.board_appeal
+  linkKind: nh.appeal_of
+  openWith: file
+  admittedWhileHeld: true
+  node: board_appeal
+  windowRuleKey: nh.appeal.admin_to_zba
+  citation:
+    label: RSA 676:5 I
+    url: https://gc.nh.gov/rsa/html/LXIV/676/676-5.htm
+- key: nh.issuance_appeal
+  label: RSA 676:5 I
+  from:
+    transitions: [issue, issue_at_counter]
+  excludedClassifications:
+    - nh.pb_site_plan
+    - nh.pb_subdivision
+    - nh.pb_conditional_use
+    - nh.pb_design_review
+    - nh.zba_variance
+    - nh.zba_special_exception
+    - nh.zba_administrative_appeal
+    - nh.zba_equitable_waiver
+    - nh.zba_rehearing_motion
+  lifecycle: nh.board_appeal
+  linkKind: nh.appeal_of
+  openWith: file
+  node: null
+  windowRuleKey: nh.appeal.admin_to_zba
+  citation:
+    label: RSA 676:5 I
+    url: https://gc.nh.gov/rsa/html/LXIV/676/676-5.htm
+- key: nh.zba_rehearing
+  label: RSA 677:2
+  from:
+    node: appeals_decision
+  lifecycle: nh.rehearing
+  linkKind: nh.appeal_of
+  openWith: file
+  node: rehearing_motion
+  windowRuleKey: nh.appeal.zba_rehearing
+  citation:
+    label: RSA 677:2
+    url: https://gc.nh.gov/rsa/html/LXIV/677/677-2.htm
+- key: nh.component_rehearing
+  label: RSA 677:2
+  from:
+    node: appeals_decision
+  when:
+    linkedComponent: true
+    label: a linked zoning component
+  lifecycle: nh.component_rehearing
+  linkKind: nh.appeal_of
+  openWith: file
+  node: rehearing_motion
+  windowRuleKey: nh.appeal.zba_rehearing
+  citation:
+    label: RSA 677:2
+    url: https://gc.nh.gov/rsa/html/LXIV/677/677-2.htm
+- key: nh.zba_court
+  label: RSA 677:4
+  from:
+    node: rehearing_outcome
+  when:
+    outcome: denied
+    label: denied
+  lifecycle: nh.court_petition
+  linkKind: nh.appeal_of
+  openWith: file
+  node: court_petition
+  windowRuleKey: nh.appeal.zba_court
+  citation:
+    label: RSA 677:4
+    url: https://gc.nh.gov/rsa/html/LXIV/677/677-4.htm
+- key: nh.pb_court
+  label: RSA 677:15 I
+  from:
+    node: planning_decision
+  lifecycle: nh.court_petition
+  linkKind: nh.appeal_of
+  openWith: file
+  node: court_petition
+  windowRuleKey: nh.appeal.pb_court
+  citation:
+    label: RSA 677:15 I
+    url: https://gc.nh.gov/rsa/html/LXIV/677/677-15.htm
+- key: nh.pb_to_zba
+  label: RSA 677:15 I-a
+  from:
+    node: planning_decision
+  when:
+    linkedComponent: true
+    label: zoning matters appealable under RSA 676:5 III
+  lifecycle: nh.component_appeal
+  linkKind: nh.appeal_of
+  openWith: file
+  admittedWhileHeld: true
+  node: board_appeal
+  windowRuleKey: nh.appeal.admin_to_zba
+  citation:
+    label: RSA 677:15 I-a
+    url: https://gc.nh.gov/rsa/html/LXIV/677/677-15.htm
+- key: nh.pb_court_after_zba
+  label: RSA 677:15 I-a
+  from:
+    node: rehearing_outcome
+  when:
+    outcome: denied
+    linkedComponent: true
+    label: denied on a linked component
+  lifecycle: nh.court_petition
+  linkKind: nh.appeal_of
+  openWith: file
+  node: court_petition
+  windowRuleKey: nh.appeal.pb_court_after_zba
+  citation:
+    label: RSA 677:15 I-a
+    url: https://gc.nh.gov/rsa/html/LXIV/677/677-15.htm
+- key: nh.order_appeal
+  label: RSA 676:5 I
+  from:
+    transitions: [issue_order]
+  linkKind: nh.order_appeal_of
+  openWith: file
+  node: null
+  parentLifecycles: [nh.zoning_order]
+  lifecycle: nh.order_appeal
+  windowRuleKey: nh.appeal.admin_to_zba
+  citation:
+    label: RSA 676:5 I
+    url: https://gc.nh.gov/rsa/html/LXIV/676/676-5.htm
+- key: nh.building_order_appeal
+  label: Building code board of appeals
+  body: Building code board of appeals
+  from:
+    transitions: [issue_order]
+  linkKind: nh.order_appeal_of
+  openWith: file
+  node: null
+  parentLifecycles: [nh.building_order]
+  lifecycle: nh.building_order_appeal
+  windowRuleKey: null
+  citation:
+    label: RSA 155-A:3-d I
+    url: https://gc.nh.gov/rsa/html/XII/155-A/155-A-3-d.htm
+- key: nh.notice_appeal
+  label: RSA 676:5 I
+  from:
+    transitions: [send_notice]
+  linkKind: nh.notice_appeal_of
+  openWith: file
+  node: null
+  lifecycle: nh.notice_appeal
+  windowRuleKey: nh.appeal.admin_to_zba
+  citation:
+    label: RSA 676:5 I
+    url: https://gc.nh.gov/rsa/html/LXIV/676/676-5.htm
+- key: nh.building_notice_appeal
+  label: Building code board of appeals
+  body: Building code board of appeals
+  from:
+    transitions: [send_notice]
+  linkKind: nh.notice_appeal_of
+  openWith: file
+  node: null
+  findingKinds: [building_code]
+  lifecycle: nh.building_notice_appeal
+  windowRuleKey: null
+  citation:
+    label: RSA 155-A:3-d I
+    url: https://gc.nh.gov/rsa/html/XII/155-A/155-A-3-d.htm
