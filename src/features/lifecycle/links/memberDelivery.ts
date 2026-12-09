@@ -2,6 +2,7 @@ import { and, eq, isNotNull } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
 import { caseEvents } from '@/db/schema'
 import type { DecisionFacts } from '@/features/clocks/startFacts'
+import { refreshDisclosure } from '@/features/disclosure/refresh'
 import type { CaseRef } from '@/features/lifecycle/caseRef'
 import { pinnedLifecycle } from '@/features/lifecycle/pinnedLifecycle'
 import { afterCaseEvents } from '@/features/lifecycle/runner/afterEvents'
@@ -138,6 +139,7 @@ async function deliverOne(tx: Tx, d: Delivery, run: Run): Promise<void> {
     run.signal,
   )
   await afterCaseEvents(tx, d.member, [event], null, run.signal, run.now)
+  await refreshDisclosure(tx, d.member, run.now, run.signal)
 }
 
 async function deliverToMembers(tx: Tx, deliveries: Delivery[], run: Run): Promise<void> {
