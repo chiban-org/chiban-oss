@@ -1,18 +1,8 @@
-import { readdirSync } from 'node:fs'
-import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { typeScriptModules } from '@/test/sourceScan'
 
-const ROOT = fileURLToPath(new URL('../..', import.meta.url))
-const TEST_OR_FIXTURE = /\.(?:test\.tsx?|fixtures\.ts)$/
-
-function typeScriptModules(folder: string): string[] {
-  const base = path.join(ROOT, folder)
-  return readdirSync(base, { recursive: true, encoding: 'utf8' })
-    .filter((file) => /\.tsx?$/.test(file))
-    .map((file) => file.split(path.sep).join('/'))
-    .sort()
-}
+const PACK_DIR = fileURLToPath(new URL('.', import.meta.url))
 
 const NH_KEPT = [
   'abutters/resolver.ts',
@@ -32,6 +22,6 @@ const NH_KEPT = [
 ]
 
 describe('the NH pack folder', () => {
-  it('keeps no pack data in TypeScript', () =>
-    expect(typeScriptModules('packs/nh').filter((f) => !TEST_OR_FIXTURE.test(f))).toEqual(NH_KEPT))
+  it('keeps no pack data in TypeScript', async () =>
+    expect(await typeScriptModules(PACK_DIR)).toEqual(NH_KEPT))
 })

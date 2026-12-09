@@ -12,6 +12,7 @@ const ALLOWED_FILES = new Set([
 const ALLOWED_PREFIXES = ['src/test/', 'src/features/demo/', 'src/features/packs/probes/']
 const TEST_FILE = /\.test\.tsx?$/
 const SOURCE_FILE = /\.tsx?$/
+const SOURCE_OR_YAML_FILE = /\.(?:tsx?|yaml)$/
 const NH_IMPORT = /['"]@packs\/nh[/'"]/
 const NH_KEY_LITERAL = /['"`]nh\./
 const ME_IMPORT = /['"]@packs\/me[/'"]/
@@ -38,11 +39,11 @@ const THIS_FILE = 'src/features/packs/packCoupling.test.ts'
 const DELETED_MECHANISM =
   /'deemed_refused'|'selectmen_certification'|deemed_refusals|\bdeemedRefusals?\b|refuseBySilence|offersCertification|certificationClock/
 
-function sourceFiles(dir: string, acc: string[] = []): string[] {
+function sourceFiles(dir: string, wanted: RegExp = SOURCE_FILE, acc: string[] = []): string[] {
   for (const entry of readdirSync(path.join(ROOT, dir), { withFileTypes: true })) {
     const rel = `${dir}/${entry.name}`
-    if (entry.isDirectory()) sourceFiles(rel, acc)
-    else if (SOURCE_FILE.test(entry.name)) acc.push(rel)
+    if (entry.isDirectory()) sourceFiles(rel, wanted, acc)
+    else if (wanted.test(entry.name)) acc.push(rel)
   }
   return acc
 }
@@ -129,8 +130,10 @@ describe('engine coupling to the New Hampshire pack', () => {
   })
 
   it('no file names a deleted counting citation or roll helper', () => {
-    const hits = [...SCANNED_DIRS, 'packs']
-      .flatMap((dir) => sourceFiles(dir))
+    const hits = [
+      ...SCANNED_DIRS.flatMap((dir) => sourceFiles(dir)),
+      ...sourceFiles('packs', SOURCE_OR_YAML_FILE),
+    ]
       .filter((rel) => rel !== THIS_FILE)
       .flatMap((rel) =>
         readFileSync(path.join(ROOT, rel), 'utf8')

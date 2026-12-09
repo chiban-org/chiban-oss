@@ -7,15 +7,6 @@ const ROOT = fileURLToPath(new URL('../../../..', import.meta.url))
 
 const RUNTIME_YAML_IMPORT = /(?:from|import)\s*\(?\s*['"](?:yaml|[^'"]*scripts\/[^'"]*)['"]/
 
-const TEMPORARY = [
-  'packs/ky/capture.ts',
-  'packs/ky/exportYaml.ts',
-  'packs/me/capture.ts',
-  'packs/me/exportYaml.ts',
-  'packs/nh/capture.ts',
-  'packs/nh/exportYaml.ts',
-]
-
 const NOT_PACK_YAML = ['src/entrypoints/migrateSpreadsheet.ts', 'src/test/packSource.ts']
 
 describe('pack YAML stays out of the app', () => {
@@ -27,7 +18,7 @@ describe('pack YAML stays out of the app', () => {
     expect(
       found
         .map((file) => path.relative(ROOT, file))
-        .filter((file) => !TEMPORARY.includes(file) && !NOT_PACK_YAML.includes(file)),
+        .filter((file) => !NOT_PACK_YAML.includes(file)),
     ).toEqual([])
   })
 

@@ -1,9 +1,8 @@
-import { readdirSync } from 'node:fs'
-import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { typeScriptModules } from '@/test/sourceScan'
 
-const TYPESCRIPT_MODULE = /\.tsx?$/
-const TEST_OR_FIXTURE = /\.(test\.tsx?|fixtures\.ts)$/
+const PACK_DIR = fileURLToPath(new URL('.', import.meta.url))
 
 const KY_KEPT = [
   'abutters/administrativeOfficial.ts',
@@ -21,15 +20,7 @@ const KY_KEPT = [
   'source.ts',
 ]
 
-function typeScriptModules(root: string): string[] {
-  const dir = path.resolve(__dirname, '../..', root)
-  return readdirSync(dir, { recursive: true, encoding: 'utf8' })
-    .filter((file) => TYPESCRIPT_MODULE.test(file))
-    .map((file) => file.split(path.sep).join('/'))
-    .sort()
-}
-
 describe('ky pack data', () => {
-  it('keeps no pack data in TypeScript', () =>
-    expect(typeScriptModules('packs/ky').filter((f) => !TEST_OR_FIXTURE.test(f))).toEqual(KY_KEPT))
+  it('keeps no pack data in TypeScript', async () =>
+    expect(await typeScriptModules(PACK_DIR)).toEqual(KY_KEPT))
 })

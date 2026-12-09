@@ -3,15 +3,18 @@ import { describe, expect, it } from 'vitest'
 import { MOVE_PURPOSES } from '@/features/lifecycle/purposes'
 import { AppealRouteSchema } from '@/features/packs/schema/appealRoutes'
 import { XX_CITATION } from '@/test/packs/xx/phaseFourFields'
-import { filesMatching } from '@/test/sourceScan'
+import { filesMatching, yamlFilesMatching } from '@/test/sourceScan'
 
 const ROOT = path.resolve(__dirname, '../../..')
 
 async function matching(roots: string[], pattern: RegExp): Promise<string[]> {
-  const hits = await filesMatching(
-    roots.map((r) => path.join(ROOT, r)),
-    pattern,
-  )
+  const hits = [
+    ...(await filesMatching(
+      roots.map((r) => path.join(ROOT, r)),
+      pattern,
+    )),
+    ...(await yamlFilesMatching([path.join(ROOT, 'packs')], pattern)),
+  ]
   return hits.map((f) => path.relative(ROOT, f))
 }
 
