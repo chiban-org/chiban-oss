@@ -2,7 +2,6 @@ import { ME_APPEAL_ROUTES } from '@packs/me/appealRoutes'
 import { ME_STATE_CODE_SECTIONS } from '@packs/me/buildingCodeSections'
 import { ME_CLASSIFICATIONS } from '@packs/me/classifications'
 import { ME_COUNTING } from '@packs/me/counting'
-import { meLegalHolidays } from '@packs/me/holidays'
 import { ME_LICENSE_LOOKUP, ME_LICENSE_TYPES, meDefaultLicenseType } from '@packs/me/licenseTypes'
 import { ME_PACK_MANIFEST } from '@packs/me/manifest'
 import { ME_PARCEL_ID_FORMATS } from '@packs/me/parcelIdFormats'
@@ -13,6 +12,7 @@ import { ME_INSPECTION_SETTINGS_DEFAULT, ME_STARTERS } from '@packs/me/starters'
 import { ME_ORDER_TEXTS } from '@packs/me/starters/enforcementTemplates'
 import { ME_RULE_TRANSITIONS } from '@packs/me/transitions'
 import type { PackCommonJob, StatePack } from '@/features/packs/schema'
+import { PACK_CODE } from './code'
 
 const ME_COMMON_JOBS: readonly PackCommonJob[] = [
   {
@@ -48,8 +48,7 @@ export const ME_PACK: StatePack = {
   classificationKeys: ME_CLASSIFICATIONS.map((c) => c.key),
   starters: ME_STARTERS,
   inspectionSettingsDefault: ME_INSPECTION_SETTINGS_DEFAULT,
-  holidays: (year) =>
-    meLegalHolidays(year).map((holiday) => ({ ...holiday, status: 'closed_by_law' as const })),
+  holidays: PACK_CODE.holidays['me.legal_holidays'],
   counting: ME_COUNTING,
   licenseTypes: ME_LICENSE_TYPES,
   defaultLicenseType: meDefaultLicenseType,

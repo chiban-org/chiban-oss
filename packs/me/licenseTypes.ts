@@ -53,10 +53,14 @@ export const ME_LICENSE_TYPES: readonly LicenseTypeGroup[] = [
   },
 ]
 
-const DEFAULT_BY_TYPE: ReadonlyMap<string, string> = new Map([
-  ['IP', 'Master plumber'],
-  ['SSW', 'Master plumber'],
-])
+export const ME_DEFAULT_LICENSE_TYPES: Readonly<Record<string, string>> = {
+  IP: 'Master plumber',
+  SSW: 'Master plumber',
+}
+
+const DEFAULT_BY_TYPE: ReadonlyMap<string, string> = new Map(
+  Object.entries(ME_DEFAULT_LICENSE_TYPES),
+)
 
 export function meDefaultLicenseType(applicationTypeKey: string): string | null {
   return DEFAULT_BY_TYPE.get(applicationTypeKey) ?? null
