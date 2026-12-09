@@ -1,14 +1,24 @@
 import { z } from 'zod'
-import type { InspectionSettingsBody } from '@/features/inspections/settingsSchema'
+import {
+  type InspectionSettingsBody,
+  InspectionSettingsBodySchema,
+} from '@/features/inspections/settingsSchema'
 import type { RuleTransition } from '@/features/packs/ruleTransitions'
 import type { CivilDate } from '@/types/civilDate'
+import { AppealRouteSchema } from './appealRoutes'
 import type { AppealRoute } from './appeals'
-import type { StateCodeSection } from './codeSections'
+import { type StateCodeSection, StateCodeSectionSchema } from './codeSections'
 import { type CountingPolicy, CountingPolicySchema } from './counting'
-import type { RestrictionFee } from './followUps'
-import type { LicenseLookup, LicenseTypeGroup } from './licenses'
+import { type RestrictionFee, RestrictionFeeSchema } from './followUps'
+import {
+  type LicenseLookup,
+  LicenseLookupSchema,
+  type LicenseTypeGroup,
+  LicenseTypeGroupSchema,
+} from './licenses'
 import type { PackManifest, PackRule } from './manifest'
-import type { RtkExemption } from './rtk'
+import { type RtkExemption, RtkExemptionSchema } from './rtk'
+import { RuleTransitionDataSchema } from './ruleTransitionData'
 import type { StarterBundle } from './starterBundle'
 
 export type PackHoliday =
@@ -16,24 +26,31 @@ export type PackHoliday =
   | { date: CivilDate; name: string; citation: string; status: 'office_may_close'; key: string }
   | { date: CivilDate; name: string; citation: string; status: 'legal_holiday'; key: string }
 
-interface PackParcelIdFormatBase {
-  key: string
-  label: string
-  isDisplay: boolean
-  example: string
+const ParcelIdFormatBase = {
+  key: z.string().min(1),
+  label: z.string().min(1),
+  isDisplay: z.boolean(),
+  example: z.string(),
 }
 
-export type PackParcelIdFormat =
-  | (PackParcelIdFormatBase & { kind: 'digits'; width: number })
-  | (PackParcelIdFormatBase & { kind: 'free_text'; width: null })
+export const PackParcelIdFormatSchema = z.discriminatedUnion('kind', [
+  z.object({
+    ...ParcelIdFormatBase,
+    kind: z.literal('digits'),
+    width: z.number().int().positive(),
+  }),
+  z.object({ ...ParcelIdFormatBase, kind: z.literal('free_text'), width: z.null() }),
+])
+export type PackParcelIdFormat = z.infer<typeof PackParcelIdFormatSchema>
 
-export interface OrderTexts {
-  motionNotice: string
-  lienWarning: string
-  ceaseSentence: string
-  noticeOfViolationIntro: string
-  noticeOfViolationRequest: string
-}
+export const OrderTextsSchema = z.object({
+  motionNotice: z.string(),
+  lienWarning: z.string(),
+  ceaseSentence: z.string(),
+  noticeOfViolationIntro: z.string(),
+  noticeOfViolationRequest: z.string(),
+})
+export type OrderTexts = z.infer<typeof OrderTextsSchema>
 
 const ArticleSchema = z.enum(['a', 'an'])
 
@@ -79,35 +96,51 @@ export const PackPortalSchema = z.object({
 })
 export type PackPortal = z.infer<typeof PackPortalSchema>
 
+export const ResidencyCategorySchema = z.object({
+  key: z.string().min(1),
+  label: z.string().min(1),
+  citation: z.string(),
+  inStatement: z.boolean(),
+})
+export type ResidencyCategory = z.infer<typeof ResidencyCategorySchema>
+
+export const ResidencyRuleSchema = z.object({
+  categories: z.array(ResidencyCategorySchema).readonly(),
+  citation: z.string(),
+})
+export type ResidencyRule = z.infer<typeof ResidencyRuleSchema>
+
+export const PackRecordsRequestsSchema = z.object({
+  acknowledgement: z.boolean(),
+  residency: ResidencyRuleSchema.nullable(),
+  delayInspection: z.object({ citation: z.string() }).nullable(),
+})
+export type PackRecordsRequests = z.infer<typeof PackRecordsRequestsSchema>
+
+export const PackSpatialSchema = z.object({
+  projectedSrid: z.number().int().positive(),
+  label: z.string().min(1),
+})
+export type PackSpatial = z.infer<typeof PackSpatialSchema>
+
 export const PackPartsSchema = z.object({
+  inspectionSettingsDefault: InspectionSettingsBodySchema,
   counting: CountingPolicySchema,
   countingProfiles: z.record(z.string().min(1), CountingPolicySchema).optional(),
+  licenseTypes: z.array(LicenseTypeGroupSchema).readonly(),
+  licenseLookup: LicenseLookupSchema.nullable(),
+  rtkExemptions: z.array(RtkExemptionSchema).readonly(),
+  appealRoutes: z.array(AppealRouteSchema).readonly(),
+  parcelIdFormats: z.array(PackParcelIdFormatSchema).readonly(),
+  stateCodeSections: z.array(StateCodeSectionSchema).readonly(),
+  ruleTransitions: z.array(RuleTransitionDataSchema).readonly(),
+  orderTexts: OrderTextsSchema,
   labels: PackLabelsSchema,
+  recordsRequests: PackRecordsRequestsSchema,
+  spatial: PackSpatialSchema,
   portal: PackPortalSchema,
+  restrictionFee: RestrictionFeeSchema.nullable(),
 })
-
-export interface ResidencyCategory {
-  key: string
-  label: string
-  citation: string
-  inStatement: boolean
-}
-
-export interface ResidencyRule {
-  categories: readonly ResidencyCategory[]
-  citation: string
-}
-
-export interface PackRecordsRequests {
-  acknowledgement: boolean
-  residency: ResidencyRule | null
-  delayInspection: { citation: string } | null
-}
-
-export interface PackSpatial {
-  projectedSrid: number
-  label: string
-}
 
 export interface RuleArea {
   title: string
@@ -138,4 +171,25 @@ export interface StatePack {
   spatial: PackSpatial
   portal: PackPortal
   restrictionFee: RestrictionFee | null
+}
+
+export function packPartsOf(pack: StatePack) {
+  return {
+    inspectionSettingsDefault: pack.inspectionSettingsDefault,
+    counting: pack.counting,
+    countingProfiles: pack.countingProfiles,
+    licenseTypes: pack.licenseTypes,
+    licenseLookup: pack.licenseLookup,
+    rtkExemptions: pack.rtkExemptions,
+    appealRoutes: pack.appealRoutes,
+    parcelIdFormats: pack.parcelIdFormats,
+    stateCodeSections: pack.stateCodeSections,
+    ruleTransitions: pack.ruleTransitions,
+    orderTexts: pack.orderTexts,
+    labels: pack.labels,
+    recordsRequests: pack.recordsRequests,
+    spatial: pack.spatial,
+    portal: pack.portal,
+    restrictionFee: pack.restrictionFee,
+  } satisfies Record<keyof typeof PackPartsSchema.shape, unknown>
 }

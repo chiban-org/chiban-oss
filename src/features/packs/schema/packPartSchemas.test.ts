@@ -1,13 +1,21 @@
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import { packById } from '@/features/packs/registry'
+import { valueImports } from '@/test/packSource'
 import { XX_PACK } from '@/test/packs/xx'
+import { XX_RECORDING_EXTENSION } from '@/test/packs/xx/vocabulary/ruleReach'
 import { CountingPolicySchema } from './counting'
+import { LicenseTypeGroupSchema } from './licenses'
+import { RtkExemptionSchema } from './rtk'
+import { RuleTransitionDataSchema } from './ruleTransitionData'
 import {
   type PackCommonJob,
   type PackLabels,
   PackLabelsSchema,
+  PackParcelIdFormatSchema,
+  PackPartsSchema,
   type PackPortal,
   PackPortalSchema,
+  packPartsOf,
   type StatePack,
 } from './statePack'
 
@@ -17,6 +25,71 @@ const PACKS: [string, StatePack][] = [
   ['ky', packById('ky')],
   ['xx', XX_PACK],
 ]
+
+const TRANSITION = {
+  id: 'xx.t1',
+  ruleKey: 'xx.bp.decision',
+  fromVersion: 1,
+  toVersion: 2,
+  policy: 'switch',
+  reason: 'Vellmora amended the act',
+}
+
+describe('the remaining pack parts', () => {
+  it.each(PACKS)('%s parts parse', (_id, pack) =>
+    expect(PackPartsSchema.safeParse(packPartsOf(pack)).error?.issues ?? []).toEqual([]))
+
+  it('refuses a digits parcel id format with no width', () =>
+    expect(
+      PackParcelIdFormatSchema.safeParse({ ...XX_PACK.parcelIdFormats[0], width: null }).success,
+    ).toBe(false))
+
+  it('refuses an unknown license trade', () =>
+    expect(
+      LicenseTypeGroupSchema.safeParse({
+        trade: 'carpentry',
+        label: 'Carpentry',
+        source: 'https://laws.example/vellmora',
+        licenses: [],
+        gateAcceptedLicenses: [],
+      }).success,
+    ).toBe(false))
+
+  it('refuses an exemption with no citation url', () =>
+    expect(
+      RtkExemptionSchema.safeParse({
+        ...XX_PACK.rtkExemptions[0],
+        citation: { label: 'Vellmora Records Act 5' },
+      }).success,
+    ).toBe(false))
+
+  it('reads a rule transition without its remediation', () =>
+    expect(RuleTransitionDataSchema.parse({ ...TRANSITION, remediation: () => [] })).toEqual(
+      TRANSITION,
+    ))
+
+  it('reads a rule transition clock window', () =>
+    expect(
+      RuleTransitionDataSchema.parse({
+        ...XX_RECORDING_EXTENSION,
+        onlyClocks: { startedOnOrBefore: '2026-12-31', statuses: ['running', 'overdue'] },
+      }).onlyClocks,
+    ).toEqual({ startedOnOrBefore: '2026-12-31', statuses: ['running', 'overdue'] }))
+
+  it('refuses a clock window status the switch cannot take', () =>
+    expect(
+      RuleTransitionDataSchema.safeParse({
+        ...XX_RECORDING_EXTENSION,
+        onlyClocks: { statuses: ['lapsed'] },
+      }).success,
+    ).toBe(false))
+
+  it('keeps the rule transition schema a leaf', () =>
+    expect(valueImports('src/features/packs/schema/ruleTransitionData.ts')).toEqual([
+      'zod',
+      './primitives',
+    ]))
+})
 
 describe('counting policy schema', () => {
   it.each(PACKS)('parses the %s counting policy', (_id, pack) => {

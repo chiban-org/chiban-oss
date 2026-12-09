@@ -4,7 +4,8 @@ import { FeeScheduleBodySchema } from '@/features/fees/feeSchema'
 import { FormFieldSchema } from '@/features/forms/formSchema'
 import { ChecklistBodySchema } from '@/features/inspections/checklistSchema'
 import { packById, withPackForTest } from '@/features/packs/registry'
-import type { StarterBundle, StatePack } from '@/features/packs/schema'
+import { PackManifestSchema, type StarterBundle, type StatePack } from '@/features/packs/schema'
+import { packPartIssues } from '@/features/packs/schema/packPartIssues'
 import { XX_PACK } from '@/test/packs/xx'
 
 const EXPECTED_LABELS = {
@@ -75,15 +76,25 @@ describe('contract 0.12.0 pack fields', () => {
   for (const id of ['nh', 'me', 'ky'] as const) {
     it(`${id} common jobs name starter prefixes`, () => {
       const pack = packById(id)
-      const prefixes = new Set(pack.starters.map((s) => s.applicationType.prefix))
       expect(pack.portal.commonJobs.length).toBeGreaterThan(0)
-      for (const job of pack.portal.commonJobs) expect(prefixes).toContain(job.key)
+      expect(packPartIssues(PackManifestSchema.parse(pack.manifest), pack)).toEqual([])
     })
   }
 
-  it('the fictional pack names only common jobs it has a starter for', () => {
-    const prefixes = new Set(XX_PACK.starters.map((s) => s.applicationType.prefix))
-    for (const job of XX_PACK.portal.commonJobs) expect(prefixes).toContain(job.key)
+  it('the fictional pack names only common jobs it has a starter for', () =>
+    expect(packPartIssues(PackManifestSchema.parse(XX_PACK.manifest), XX_PACK)).toEqual([]))
+
+  it('names a common job with no starter at the job', () => {
+    const pack: StatePack = {
+      ...XX_PACK,
+      portal: { ...XX_PACK.portal, commonJobs: [{ key: 'ZZ', title: 'Zed', description: 'Zed' }] },
+    }
+    expect(packPartIssues(PackManifestSchema.parse(pack.manifest), pack)).toEqual([
+      {
+        path: ['portal', 'commonJobs', 0],
+        message: 'portal common job ZZ names no starter prefix',
+      },
+    ])
   })
 
   it('moves the New Hampshire common jobs into the pack', () => {

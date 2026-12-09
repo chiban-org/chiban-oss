@@ -1,3 +1,5 @@
+import { z } from 'zod'
+
 export const LICENSE_TRADES = [
   'electrical',
   'plumbing',
@@ -7,15 +9,17 @@ export const LICENSE_TRADES = [
 ] as const
 export type LicenseTrade = (typeof LICENSE_TRADES)[number]
 
-export interface LicenseTypeGroup {
-  trade: LicenseTrade
-  label: string
-  source: string
-  licenses: readonly string[]
-  gateAcceptedLicenses?: readonly string[]
-}
+export const LicenseTypeGroupSchema = z.object({
+  trade: z.enum(LICENSE_TRADES),
+  label: z.string().min(1),
+  source: z.string().url(),
+  licenses: z.array(z.string().min(1)).readonly(),
+  gateAcceptedLicenses: z.array(z.string().min(1)).readonly().optional(),
+})
+export type LicenseTypeGroup = z.infer<typeof LicenseTypeGroupSchema>
 
-export interface LicenseLookup {
-  label: string
-  url: string
-}
+export const LicenseLookupSchema = z.object({
+  label: z.string().min(1),
+  url: z.string().url(),
+})
+export type LicenseLookup = z.infer<typeof LicenseLookupSchema>

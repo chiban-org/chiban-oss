@@ -21,27 +21,18 @@ import { lockClosuresShared } from '@/features/officeClosures/closureLock'
 import { loadTownCalendar } from '@/features/officeClosures/loadTownCalendar'
 import { loadPack, type Pack, ruleByKey } from '@/features/packs/loadPack'
 import type { ClockRule } from '@/features/packs/schema'
+import type { ClockWindow, RuleTransitionData } from '@/features/packs/schema/ruleTransitionData'
 import type { CivilDate } from '@/types/civilDate'
 import { err, ok, type Result } from '@/types/result'
 
-export interface RuleTransition {
-  id: string
-  ruleKey: string
-  fromVersion: number
-  toVersion: number
-  policy: 'keep_old' | 'switch'
-  reason: string
+export type RuleTransition = RuleTransitionData & {
   remediation?: (app: ApplicationContext) => { kind: string; description: string }[]
-  onlyClocks?: ClockWindow
 }
 
-export type SwitchableClockStatus = 'running' | 'overdue'
-
-export interface ClockWindow {
-  startedOnOrAfter?: CivilDate
-  startedOnOrBefore?: CivilDate
-  statuses?: SwitchableClockStatus[]
-}
+export type {
+  ClockWindow,
+  SwitchableClockStatus,
+} from '@/features/packs/schema/ruleTransitionData'
 
 export interface TransitionPreviewRow {
   applicationId: string | null

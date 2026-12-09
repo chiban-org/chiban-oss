@@ -12,7 +12,8 @@ import { loadPack } from '@/features/packs/loadPack'
 import { packInfo } from '@/features/packs/packInfo'
 import { setActivePackForTest, withPackForTest } from '@/features/packs/registry'
 import { packRoles } from '@/features/packs/roles'
-import { appealRouteIssues } from '@/features/packs/schema/appealRoutes'
+import { PackManifestSchema } from '@/features/packs/schema'
+import { packPartIssues } from '@/features/packs/schema/packPartIssues'
 import { groupPortalTypes } from '@/features/portal/typeGroups'
 import { XX_PACK } from '@/test/packs/xx'
 import { XX_FOLLOW_UPS } from '@/test/packs/xx/followUps'
@@ -123,6 +124,6 @@ describe('a fictional pack with no building permit', () => {
       XX_SIGNIFICANT_ROUTES,
     ]
     for (const pack of packs)
-      expect(appealRouteIssues(pack.appealRoutes, pack.manifest)).toEqual([])
+      expect(packPartIssues(PackManifestSchema.parse(pack.manifest), pack)).toEqual([])
   })
 })

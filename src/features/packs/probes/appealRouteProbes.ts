@@ -65,14 +65,16 @@ const servedParent: Observe = (route) =>
   }).length
 
 const sentence: Observe = (route) =>
-  withPackForTest({ ...XX_LIFECYCLE, appealRoutes: [route] }, () =>
+  withPackForTest({ ...XX_LIFECYCLE, manifest: MANIFEST, appealRoutes: [route] }, () =>
     appealRightsFromRoutes('administrative_decision', null, null),
   )
 
 const issues: Observe = (route) => appealRouteIssues([route], MANIFEST)
 
 const body: Observe = (route) =>
-  withPackForTest({ ...XX_LIFECYCLE, appealRoutes: [route] }, () => routeBody(route.key))
+  withPackForTest({ ...XX_LIFECYCLE, manifest: MANIFEST, appealRoutes: [route] }, () =>
+    routeBody(route.key),
+  )
 
 function routeProbe(
   mutate: (route: AppealRoute) => AppealRoute,

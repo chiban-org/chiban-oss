@@ -10,6 +10,8 @@ import {
   setActivePackForTest,
   withPackForTest,
 } from '@/features/packs/registry'
+import { PackManifestSchema } from '@/features/packs/schema'
+import { packPartIssues } from '@/features/packs/schema/packPartIssues'
 import { XX_PACK } from '@/test/packs/xx'
 import type { CivilDate } from '@/types/civilDate'
 
@@ -68,26 +70,11 @@ describe('pack registry', () => {
   it.each([
     ['nh'],
     ['me'],
-    ['xx'],
-  ])('declares every appeal route finalReviewBoard is a declared board type for %s', (id) => {
-    const pack = id === 'xx' ? XX_PACK : packById(id)
-    const declared = pack.manifest.boardTypes.map((t) => t.key)
-    const named = pack.appealRoutes.flatMap((r) =>
-      r.when?.finalReviewBoard === undefined ? [] : [r.when.finalReviewBoard],
-    )
-    expect(named.filter((kind) => !declared.includes(kind))).toEqual([])
-  })
-
-  it.each([
-    ['nh'],
-    ['me'],
     ['ky'],
     ['xx'],
-  ])('names only declared classifications in appeal route exclusions for %s', (id) => {
+  ])('names only declared board types and classifications in the appeal routes of %s', (id) => {
     const pack = id === 'xx' ? XX_PACK : packById(id)
-    const declared = pack.manifest.classifications.map((c) => c.key)
-    const named = pack.appealRoutes.flatMap((r) => r.excludedClassifications ?? [])
-    expect(named.filter((key) => !declared.includes(key))).toEqual([])
+    expect(packPartIssues(PackManifestSchema.parse(pack.manifest), pack)).toEqual([])
   })
 
   it('validates the overriding pack with the manifest schema', () => {

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { packById, withPackForTest } from '@/features/packs/registry'
 import { PackManifestSchema } from '@/features/packs/schema'
-import { appealRouteIssues } from '@/features/packs/schema/appealRoutes'
+import { packPartIssues } from '@/features/packs/schema/packPartIssues'
 import { packVocabulary } from '@/features/packs/vocabulary'
 import { mergeFieldLabelsFor } from '@/features/templates/mergeFieldWords'
 import { KY_PACK } from './index'
@@ -174,6 +174,6 @@ describe('ky pack', () => {
     )
   })
 
-  it('keeps every appeal route valid against the manifest', () =>
-    expect(appealRouteIssues(KY_PACK.appealRoutes, KY_PACK.manifest)).toEqual([]))
+  it('keeps every appeal route and common job valid against the manifest', () =>
+    expect(packPartIssues(PackManifestSchema.parse(KY_PACK.manifest), KY_PACK)).toEqual([]))
 })

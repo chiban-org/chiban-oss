@@ -8,9 +8,10 @@ export const RecurrenceSchema = z.object({
 })
 export type Recurrence = z.infer<typeof RecurrenceSchema>
 
-export interface RestrictionFee {
-  filingFeeCode: string
-  completionFeeCode: string
-  completionMaxCents: number
-  citation: { label: string; url: string }
-}
+export const RestrictionFeeSchema = z.object({
+  filingFeeCode: z.string().min(1),
+  completionFeeCode: z.string().min(1),
+  completionMaxCents: z.number().int().nonnegative(),
+  citation: z.object({ label: z.string().min(1), url: z.string().url() }),
+})
+export type RestrictionFee = z.infer<typeof RestrictionFeeSchema>
