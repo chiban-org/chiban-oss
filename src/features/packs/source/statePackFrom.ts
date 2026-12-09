@@ -32,6 +32,12 @@ export function sourceReferenceIssues(source: PackSourceInput, code: PackCode): 
       })
     }
   })
+  const abutterParams = new Set((source.manifest as PackManifest).abutterParams.map((p) => p.key))
+  for (const key of code.abutterParams ?? []) {
+    if (!abutterParams.has(key)) {
+      issues.push({ path: ['manifest', 'abutterParams'], message: `no abutter params ${key}` })
+    }
+  }
   const rules = rulesByRef(source)
   source.ruleAreas.forEach((area, i) => {
     area.rules.forEach((ref, j) => {

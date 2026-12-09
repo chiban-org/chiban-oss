@@ -1,3 +1,4 @@
+import { KY_ABUTTER_PARAMS_KEY } from '@packs/ky/code'
 import { KY_SOURCE } from '@packs/ky/source'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import {
@@ -30,8 +31,6 @@ export function createKyStrategy(params: AbutterParams): AbutterStrategy {
   }
 }
 
-const KY_STRATEGY_KEY = 'ky.abutters.touching.v1'
-
 function kyAbutterParams(key: string): AbutterParams {
   const params = KY_SOURCE.manifest.abutterParams.find((p) => p.key === key)
   if (params === undefined) {
@@ -42,4 +41,4 @@ function kyAbutterParams(key: string): AbutterParams {
   return params
 }
 
-registerAbutterStrategy(createKyStrategy(kyAbutterParams(KY_STRATEGY_KEY)))
+registerAbutterStrategy(createKyStrategy(kyAbutterParams(KY_ABUTTER_PARAMS_KEY)))

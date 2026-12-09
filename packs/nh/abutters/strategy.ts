@@ -1,3 +1,4 @@
+import { NH_ABUTTER_PARAMS_KEY } from '@packs/nh/code'
 import { NH_SOURCE } from '@packs/nh/source'
 import { AppError, ErrorIds } from '@/constants/errorIds'
 import type { Tx } from '@/db/client'
@@ -123,8 +124,6 @@ export function createNhStrategy(params: AbutterParams): AbutterStrategy {
     },
   }
 }
-
-const NH_ABUTTER_PARAMS_KEY = 'nh.abutters.adjacency_projection'
 
 function sourceParams(): AbutterParams {
   const params = NH_SOURCE.manifest.abutterParams.find((p) => p.key === NH_ABUTTER_PARAMS_KEY)
