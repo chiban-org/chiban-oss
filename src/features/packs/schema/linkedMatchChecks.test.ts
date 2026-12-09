@@ -62,6 +62,30 @@ describe('the states and moves a linked condition names', () => {
   it('keeps the condition text naming where it sits', () =>
     expect(issuesOf(closeGuardedBy({ inState: ['nowhere'] }))[0]).toContain(AT))
 
+  it('accepts a qualifies clause on the linked case itself', () =>
+    expect(
+      issuesOf(
+        closeGuardedBy({ direction: 'incoming', qualifies: { fact: 'category', in: ['open'] } }),
+      ),
+    ).toEqual([]))
+
+  it('refuses a qualifies clause inside the qualifies clause of another link', () =>
+    expect(
+      issuesOf(
+        closeGuardedBy({
+          direction: 'incoming',
+          qualifies: {
+            fact: 'linked',
+            link: XX_APPEAL_OF,
+            quantifier: 'any',
+            match: { qualifies: { fact: 'category', in: ['active'] } },
+          },
+        }),
+      ),
+    ).toEqual([
+      `${AT} condition names link kind ${XX_APPEAL_OF} with match.qualifies inside the match.qualifies of link kind ${XX_APPEAL_OF}; only one linked case is read`,
+    ]))
+
   it('accepts the NH, Maine and Kentucky manifests', () => {
     for (const id of ['nh', 'me', 'ky']) expect(issuesOf(packById(id).manifest)).toEqual([])
   })

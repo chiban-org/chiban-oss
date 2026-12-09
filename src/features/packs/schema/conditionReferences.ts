@@ -214,6 +214,20 @@ function referenceIssue(c: FactCondition, m: PackManifestData, accepted: Readonl
   return caseFactIssue(c, m)
 }
 
+function qualifiedLink(c: FactCondition): c is LinkedCondition {
+  return c.fact === 'linked' && c.match.qualifies !== undefined
+}
+
+function nestedQualifiesIssues(c: FactCondition): string[] {
+  if (!qualifiedLink(c)) return []
+  return flattenConditions(c.match.qualifies)
+    .filter(qualifiedLink)
+    .map(
+      (inner) =>
+        `names link kind ${inner.link} with match.qualifies inside the match.qualifies of link kind ${c.link}; only one linked case is read`,
+    )
+}
+
 export function conditionIssues(
   where: string,
   onlyWhen: OnlyWhen | undefined,
@@ -222,6 +236,8 @@ export function conditionIssues(
   const accepted = acceptedEvents(m)
   return conditionsWithin(onlyWhen).flatMap((c) => {
     const issue = referenceIssue(c, m, accepted)
-    return issue === null ? [] : [`${where} condition ${issue}`]
+    return [...(issue === null ? [] : [issue]), ...nestedQualifiesIssues(c)].map(
+      (text) => `${where} condition ${text}`,
+    )
   })
 }
