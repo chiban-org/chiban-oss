@@ -27,6 +27,7 @@ Open **Record an appeal step** under **Appeals** and fill in:
 - **Step.** Choose **Motion for rehearing**, **Rehearing decision**, **Court petition**, **Appeal to the Zoning Board** or **Zoning Board decision**.
 - **Date.** The date it happened. It cannot be before the step it follows or in the future.
 - **Result, for a rehearing decision or a decision after appeal.** Choose **Rehearing granted**, **Denied** or **Approved**, or leave it as **Not applicable**.
+- **Board vote.** The **Votes for**, **Votes against**, **Abstentions** and **Recusals**, when the step is a board vote that state law counts. In Kentucky a Board of Adjustment decision on an appeal is counted: Chiban asks for the counts ("Enter how many members voted for and against.") and refuses a vote in which the motion did not carry. Elsewhere you can leave them blank.
 - **Is this the Zoning Board part of a Planning Board decision?** Answer **Yes** only for a zoning question sent to the Zoning Board from a Planning Board decision. Otherwise leave it as **No**.
 
 Select **Record**.
@@ -83,6 +84,17 @@ When an application for an appeal to the Zoning Board comes in after the window 
 
 ### An appealed permit is suspended
 
-When the permit has been issued and the application type is set up to suspend on appeal, recording the **Appeal to the Zoning Board** moves the permit to **Suspended** and names the person in **Who appealed**. Fill that field in, since the suspension shows the name. Anyone who can record board steps can record this one, administrators included.
+When the permit has been issued and the application type is set up to suspend on appeal, recording the **Appeal to the Zoning Board** marks the permit **Suspended by appeal (RSA 676:6)** and names the person in **Who appealed**. Fill that field in, since the suspension shows the name. Anyone who can record board steps can record this one, administrators included.
 
 For what a suspended permit means for the application, see [the life of an application](../land-use-staff/application-life.md).
+
+## Each appeal has its own page
+
+An appeal recorded against a permit or an administrative decision gets a page of its own. Open it with **Open the appeal** in the permit's list of appeals, or from the **Appeal** column under **Boards**, **Appeals**. The page names the appeal, who filed it and when, and shows:
+
+- the stage the appeal is in, such as **Filed** or **Decided by the board**;
+- any hold it has placed on the permit, with the date it started;
+- the clocks running on the appeal;
+- each step recorded on it, in order.
+
+Under that, the page lists the next steps. A step recorded somewhere else says where, for example "Record this vote on the board's decision page." or "Record the appeal outcome on the permit's Appeals panel."

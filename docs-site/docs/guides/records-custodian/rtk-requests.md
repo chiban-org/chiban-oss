@@ -29,7 +29,7 @@ The first response is due five business days after the request is received. The 
 
 The list puts the soonest date first, and requests with no date running come last. A date that has passed is marked **(past due)**. The **Status** filters above the list narrow it to **Overdue**, **Due this week** or **No deadline running**.
 
-Open a request and the sentence under its title says what is waiting and when it is due, for example "Waiting on: Town. Send the first response. First response due November 17, 2026, 6 days left." Under **Due next**, **How it is counted** shows the start date and the counting method.
+Open a request and the sentence under its title says what is waiting and when it is due, for example "Waiting on: Town. Send the first response. First response due November 17, 2026, 6 days left." Under **Due next**, **How it is counted** shows the start date and the counting method. Further down the side panel, the request's stage is shown as a heading, such as **Open** or **Responded**, with its deadlines and a list of each step recorded on it.
 
 You can still record a late response. The request then shows "Sent late" with the due date and the date the response was sent.
 

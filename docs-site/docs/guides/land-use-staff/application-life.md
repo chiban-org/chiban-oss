@@ -35,7 +35,7 @@ A reviewer or a board member sees a shorter page with only the parts they need, 
 | **Under review** | The town is checking the application. |
 | **Decided** | Approved. The permit is not yet issued. |
 | **Issued** | The permit exists and is in force. |
-| **Suspended** | An issued permit that is on hold, for example during an appeal. |
+| **Suspended by appeal (RSA 676:6)** in New Hampshire, **Suspended** in Maine | An issued permit that is on hold: in New Hampshire while an appeal of it is decided, in Maine when staff suspend it under an enforcement development hold on the parcel. Kentucky permits are not suspended this way. |
 | **Closed** | Finished normally, for example after a passed final inspection. |
 | **Denied**, **Withdrawn**, **Expired** | The application ended without a permit, or the permit ran out. |
 

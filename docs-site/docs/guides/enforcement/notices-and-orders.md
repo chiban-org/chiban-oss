@@ -65,4 +65,6 @@ Chiban refuses to issue the order when:
 
 When it works, the case moves to **Order issued**, and the order PDF appears under **Documents and photos** as **Cease and desist order** with its number. The order block shows what it requires, the date issued and who issued it, with **Open order**.
 
+An issued order also has **Order history and moves**, which opens a page for the order alone. It shows the order's stage, such as **Issued, not yet served** or **Served**, the deadlines running on it and each step recorded so far. Service, answers and court steps are still recorded on the case, and the order's page says where each one goes.
+
 After the order is issued, see [serving the order and handling answers](./service-and-answers.md).

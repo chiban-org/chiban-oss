@@ -27,23 +27,20 @@ Most towns change little here: they adopt a starter and edit its form and fees. 
 
 ## Workflow
 
-Choose **Change the steps** on an application type. The workflow page lists the stages an application passes through: **Draft**, **Submitted**, **Under review**, **Decided** and **Issued**. Add, remove and reorder steps inside a stage with **Add a step**, **Move up**, **Move down** and **Remove**. The steps are the ones staff see on the application, such as Plan review and Zoning review.
+Choose **Change the steps** on an application type. The workflow page names the kind of proceeding and has one box for each stage an application of that kind passes through before it ends. State law sets the stages and their names, so the town cannot add or remove one. Most permits and board applications go through **Submitted**, **Under review**, **Decided** and **Issued**. A Kentucky map amendment has its own: **Filed**, **Commission review**, **Commission tie**, **Awaiting transmittal** and **With the legislative body**.
 
-Two more settings sit at the foot of the page.
-
-- **Staff may issue directly at the counter** lets staff issue the permit without waiting on later steps.
-- **Closes** says what ends the application: when the final inspection passes, when the certificate of occupancy is issued, or when staff close it.
-
-### Steps the state sets up
-
-For some kinds of proceeding the state pack lists its own stages, such as **Staff review** or **Site visit**, in place of the five above. The workflow page then shows one box for each stage that is not final, with the stage's name from the state pack. In each box you can:
+In each box you can:
 
 - Type a name in **Name for (stage) in this town**, if the town calls the stage something else. Staff see the town's name beside the stage on the application.
-- Clear **Use the (stage) state** to leave out a stage the state pack allows a town to skip. New applications skip it. Applications already open keep the steps they started with.
+- Add, remove and reorder steps inside the stage with **Add a step**, **Move up**, **Move down** and **Remove**. The steps are the ones staff see on the application, such as Plan review and Zoning review.
 
-Below the boxes, each choice the state pack lets a town make appears as a checkbox, worded as the state pack words it.
+Under the boxes:
 
-A stage can be left out only when the state pack names a way around it. If you clear a stage with no way around it, the page says so beside the stage, and the type cannot be put into use until you tick it again. The same happens if the choices leave a stage that no application could reach, or one that an application could never leave.
+- **Issue at the counter without review** lets staff issue the permit at the counter without waiting for a review. It appears only where the state allows counter issue for that kind of proceeding.
+- **A reviewer must sign off before the decision** holds the decision until a reviewer has signed off.
+- **Closes** says what ends the application: when the final inspection passes, when the certificate of occupancy is issued, or when staff close it.
+
+When something on the page cannot work, such as the same step listed twice in one stage, the page says so beside the stage, and the type cannot be put into use until it is fixed.
 
 **Preview with a sample** asks for the dates an application would have, such as **Received on**, **Accepted on** and **Meeting on**, and shows what the deadlines would be, so you can check a change before it is in use.
 
