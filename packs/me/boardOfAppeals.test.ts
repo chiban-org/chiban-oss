@@ -8,8 +8,9 @@ import { withPackForTest } from '@/features/packs/registry'
 import type { ProceedingClassification } from '@/features/packs/schema'
 import type { CivilDate } from '@/types/civilDate'
 import { ME_PACK } from './index'
-import { ME_RECORD_SERIES_DEFAULTS } from './recordSeries'
-import { ME_ROLES } from './roles'
+
+const ME_RECORD_SERIES_DEFAULTS = ME_PACK.manifest.recordSeriesDefaults
+const ME_ROLES = ME_PACK.manifest.roles
 
 const d = (s: string) => s as CivilDate
 const SECTION_2691 = 'https://legislature.maine.gov/statutes/30-A/title30-Asec2691.html'

@@ -1,10 +1,18 @@
-import { ME_RECORD_SERIES, ME_RECORD_SERIES_DEFAULTS } from '@packs/me/recordSeries'
-import { ME_ROLES } from '@packs/me/roles'
-import { ME_URLS } from '@packs/me/rules/urls'
+import { ME_PACK } from '@packs/me'
 import { describe, expect, it } from 'vitest'
 import { RecordSeriesSchema } from '@/features/packs/schema'
 import { computeRetention } from '@/features/records/computeRetention'
 import type { CivilDate } from '@/types/civilDate'
+
+const ME_RECORD_SERIES = ME_PACK.manifest.recordSeries
+const ME_RECORD_SERIES_DEFAULTS = ME_PACK.manifest.recordSeriesDefaults
+const ME_ROLES = ME_PACK.manifest.roles
+const RETENTION_INTRODUCTION =
+  'https://www1.maine.gov/sos/sites/maine.gov.sos/files/content/assets/LGintroduction.may2024v1.pdf'
+const RETENTION_SECTION_A =
+  'https://www1.maine.gov/sos/sites/maine.gov.sos/files/content/assets/LGSectionA.may2024v1.pdf'
+const RETENTION_SECTION_B =
+  'https://www1.maine.gov/sos/sites/maine.gov.sos/files/content/assets/LGSectionB.may2024v1.pdf'
 
 const d = (s: string) => s as CivilDate
 const seriesOf = (key: string) => {
@@ -59,9 +67,7 @@ describe('ME record series', () => {
     for (const series of SCHEDULED) {
       if (series.key === 'me.rs.enforcement_files') continue
       const sectionB = /, LG12\./.test(series.citation.label)
-      expect(series.citation.url).toBe(
-        sectionB ? ME_URLS.retentionSectionB : ME_URLS.retentionSectionA,
-      )
+      expect(series.citation.url).toBe(sectionB ? RETENTION_SECTION_B : RETENTION_SECTION_A)
     }
   })
 
@@ -194,7 +200,7 @@ describe('ME record series', () => {
     for (const key of ['me.rs.unscheduled_permanent', 'me.rs.enforcement_files']) {
       expect(seriesOf(key).citation).toEqual({
         label: `${SCHEDULES}, Introduction p.5`,
-        url: ME_URLS.retentionIntroduction,
+        url: RETENTION_INTRODUCTION,
       })
     }
   })

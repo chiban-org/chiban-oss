@@ -9,6 +9,7 @@ import { abutterStrategy } from '@/features/abutters/registry'
 import type { CandidateSelection, StaffSelection } from '@/features/abutters/types'
 import { boardSettingsDefault } from '@/features/boards/boardSettings'
 import { setActivePackForTest } from '@/features/packs/registry'
+import { packAbutterParams } from '@/test/packData'
 import '@/features/packs/registryAbutters'
 import { importScenario, namesOf } from '@/test/abutterWorld'
 import { type BoardWorld, setupBoardWorld } from '@/test/boardFixtures'
@@ -19,7 +20,8 @@ import {
   submitMaineApplication,
 } from '@/test/maineAbutterWorld'
 import { ME_PACK } from '../index'
-import { ME_ABUTTER_PARAMS } from './params'
+
+const ME_ABUTTER_PARAMS = packAbutterParams(ME_PACK, 'me.adjacent_buffer.v1')
 
 const signal = new AbortController().signal
 const NOW = new Date('2027-03-24T16:00:00Z')

@@ -16,8 +16,9 @@ import { appTypeBody, saveAndPublish } from '@/test/configFixtures'
 import { makeTestDb, type TestDb } from '@/test/db'
 import { publishLocalOptions } from '@/test/localOptionFixtures'
 import type { CivilDate } from '@/types/civilDate'
-import { ME_CLASSIFICATIONS } from './classifications'
 import { ME_PACK } from './index'
+
+const ME_CLASSIFICATIONS = ME_PACK.manifest.classifications
 
 const signal = new AbortController().signal
 const NOW = new Date('2027-03-02T17:00:00Z')

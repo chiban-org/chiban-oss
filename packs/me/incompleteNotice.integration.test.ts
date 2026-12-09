@@ -1,4 +1,3 @@
-import { ME_STARTERS } from '@packs/me/starters'
 import { and, eq } from 'drizzle-orm'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { applications, documents, incompleteNotices } from '@/db/schema'
@@ -18,6 +17,8 @@ import { staffWith } from '@/test/staffUsers'
 import { clockRows } from '@/test/triggerClockFixtures'
 import type { CivilDate } from '@/types/civilDate'
 import { ME_PACK } from './index'
+
+const ME_STARTERS = ME_PACK.starters
 
 const signal = new AbortController().signal
 const NOW = new Date('2027-03-04T17:00:00Z')

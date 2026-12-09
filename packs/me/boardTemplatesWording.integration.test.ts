@@ -1,5 +1,4 @@
 import { ME_PACK } from '@packs/me'
-import { ME_STARTERS } from '@packs/me/starters'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { generateDecisionDocuments } from '@/features/decisions/decisionDocuments'
 import { renderNoticeLetters } from '@/features/hearings/noticeLetters'
@@ -14,6 +13,8 @@ import { BOA_MEETINGS, decidedBoa, scheduledBoaHearing } from '@/test/maineBoard
 import { downloadObject } from '@/test/objectBytes'
 import { makeTestStore } from '@/test/objectStore'
 import { pdfWording } from '@/test/pdfWording'
+
+const ME_STARTERS = ME_PACK.starters
 
 const signal = new AbortController().signal
 const TYPE_KEY = 'BOA'

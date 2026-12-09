@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { loadPack, ruleByKey } from '@/features/packs/loadPack'
 import { withPackForTest } from '@/features/packs/registry'
-import { ME_CLASSIFICATIONS } from './classifications'
 import { ME_PACK } from './index'
-import { ME_RECORD_SERIES_DEFAULTS } from './recordSeries'
-import { ME_ROLES } from './roles'
+
+const ME_CLASSIFICATIONS = ME_PACK.manifest.classifications
+const ME_RECORD_SERIES_DEFAULTS = ME_PACK.manifest.recordSeriesDefaults
+const ME_ROLES = ME_PACK.manifest.roles
 
 function rule(key: string) {
   return withPackForTest(ME_PACK, () => ruleByKey(loadPack(), key))

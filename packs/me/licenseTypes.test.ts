@@ -1,5 +1,9 @@
-import { ME_LICENSE_LOOKUP, ME_LICENSE_TYPES, meDefaultLicenseType } from '@packs/me/licenseTypes'
+import { ME_PACK } from '@packs/me'
 import { describe, expect, it } from 'vitest'
+
+const ME_LICENSE_TYPES = ME_PACK.licenseTypes
+const ME_LICENSE_LOOKUP = ME_PACK.licenseLookup
+const meDefaultLicenseType = ME_PACK.defaultLicenseType
 
 const allNames = ME_LICENSE_TYPES.flatMap((group) => group.licenses)
 

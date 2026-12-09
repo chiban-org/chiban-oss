@@ -1,4 +1,3 @@
-import { ME_DIRECT_ISSUE_SWITCH } from '@packs/me/lifecycles/shared'
 import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { applications, inspections } from '@/db/schema'
@@ -24,8 +23,9 @@ import { staffMayRecord } from '@/test/purposeAccess'
 import { staffWith } from '@/test/staffUsers'
 import { clockRows } from '@/test/triggerClockFixtures'
 import type { CivilDate } from '@/types/civilDate'
-import { ME_CLASSIFICATIONS } from './classifications'
 import { ME_PACK } from './index'
+
+const ME_CLASSIFICATIONS = ME_PACK.manifest.classifications
 
 const signal = new AbortController().signal
 const d = (s: string) => s as CivilDate
@@ -53,7 +53,7 @@ async function publishType(typeKey: string, prefix: string, classification: stri
     bindings: bindingsOf(classification),
     workflow: {
       ...body.workflow,
-      switches: { [ME_DIRECT_ISSUE_SWITCH]: true },
+      switches: { 'me.direct_issue': true },
     },
   })
 }

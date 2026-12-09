@@ -1,5 +1,4 @@
 import { ME_PACK } from '@packs/me'
-import { ME_STARTERS } from '@packs/me/starters'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { ApplicationTypeBodySchema } from '@/features/applications/applicationTypeSchema'
 import { ConditionLibraryBodySchema } from '@/features/conditions/conditionSchema'
@@ -16,6 +15,8 @@ import type { StarterBundle } from '@/features/packs/schema'
 import { unknownMergeFields } from '@/features/templates/mergeFields'
 import { checkTemplate } from '@/features/templates/templateChecks'
 import { TemplateBodySchema, type TextTemplateBody } from '@/features/templates/templateSchema'
+
+const ME_STARTERS = ME_PACK.starters
 
 const PERMIT_PREFIXES = ['BP', 'SLZ', 'LU', 'IP', 'SSW', 'SC', 'DEM', 'SG']
 const PERMITS = ME_STARTERS.filter((s) => PERMIT_PREFIXES.includes(s.applicationType.prefix))

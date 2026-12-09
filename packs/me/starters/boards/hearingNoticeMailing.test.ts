@@ -1,9 +1,10 @@
 import { ME_PACK } from '@packs/me'
-import { ME_STARTERS } from '@packs/me/starters'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { loadPack } from '@/features/packs/loadPack'
 import { setActivePackForTest } from '@/features/packs/registry'
 import { isDocTemplate } from '@/features/templates/templateSchema'
+
+const ME_STARTERS = ME_PACK.starters
 
 const BOARD_PREFIXES = ['VAR', 'AA', 'SUB', 'SPR']
 

@@ -1,5 +1,4 @@
 import { ME_PACK } from '@packs/me'
-import { ME_STARTERS } from '@packs/me/starters'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { projectParties } from '@/db/schema'
 import { acceptWithoutDocument } from '@/features/applications/documentItems'
@@ -15,6 +14,8 @@ import { makeTestDb, type TestDb } from '@/test/db'
 import { makeTestStore } from '@/test/objectStore'
 import { pdfWording } from '@/test/pdfWording'
 import { staffWith } from '@/test/staffUsers'
+
+const ME_STARTERS = ME_PACK.starters
 
 const signal = new AbortController().signal
 const NOW = new Date('2027-03-02T17:00:00Z')
